@@ -375,7 +375,7 @@ and leaves the two histograms.
 surfeit <- "chr9:136,214,000-136,229,000"
 surfeit_genes <- jbrowse_features(gff, surfeit, assembly = hg19,
   display = genes, width = 1200)
-by_strand <- list(height = 140, pileup = list(show = FALSE),
+by_strand <- list(height = 240, pileup = list(show = FALSE),
   facet = list(field = "firstOfPairStrand"))
 surfeit_reads <- jbrowse_alignments(bam, surfeit, assembly = hg19,
   display = by_strand)
