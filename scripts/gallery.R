@@ -191,7 +191,7 @@ exon_locs <- function(transcript, window = 20) {
 # a track stack
 examples <- list(
   genes_and_reads = list(
-    caption = "Junction arcs join each splice over the coverage band, and the reads split at every intron.",
+    caption = "Junction arcs above the coverage band join each splice, and the reads split at every intron.",
     title = "GENCODE genes over direct RNA reads", locus = gapdh,
     jbrowse = c(fasta, "--gff", gencode, "--bam", rna, "legend.show=true", grow,
       "--loc", gapdh),

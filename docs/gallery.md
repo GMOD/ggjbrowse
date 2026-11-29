@@ -26,10 +26,10 @@ ggjbrowse and by JBrowse.
 `chr12:6,534,201-6,538,700`
 
 <table>
-<tr><td width="50%"><img src="../gallery/genes_and_reads-jbrowse.webp" alt="GENCODE genes over direct RNA reads in JBrowse. Junction arcs join each splice over the coverage band, and the reads split at every intron." width="100%"></td><td width="50%"><img src="../gallery/genes_and_reads-r.webp" alt="GENCODE genes over direct RNA reads drawn by ggjbrowse. Junction arcs join each splice over the coverage band, and the reads split at every intron." width="100%"></td></tr>
+<tr><td width="50%"><img src="../gallery/genes_and_reads-jbrowse.webp" alt="GENCODE genes over direct RNA reads in JBrowse. Junction arcs above the coverage band join each splice, and the reads split at every intron." width="100%"></td><td width="50%"><img src="../gallery/genes_and_reads-r.webp" alt="GENCODE genes over direct RNA reads drawn by ggjbrowse. Junction arcs above the coverage band join each splice, and the reads split at every intron." width="100%"></td></tr>
 </table>
 
-Junction arcs join each splice over the coverage band, and the reads split at every intron.
+Junction arcs above the coverage band join each splice, and the reads split at every intron.
 
 ```r
 reads <- jbrowse_alignments(e("gapdh_direct_rna.bam"),
