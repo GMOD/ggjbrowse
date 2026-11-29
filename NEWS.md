@@ -1,5 +1,12 @@
 # ggjbrowse (development version)
 
+- The engine is jbrowse-components 2c1cbc2929. `unit = "chain"` with no
+  color field set colors the reads by `"insertSizeAndOrientation"`, where it
+  left them grey, so a folded read's two rows take their strands' colors
+  without `encoding = list(color = ...)` beside it; a color field you do set
+  is kept. Folded reads are laid out first, those with the forward strand on
+  the upper row before those with the reverse, so a pile of them is two
+  blocks of one color order each, where the colors alternated row by row.
 - The engine is jbrowse-components 4da3611bec. Under `unit = "chain"`, a read
   whose segments fold back over each other, overlapping by 50 bp or more on
   one contig on opposite strands, takes two rows, one strand each, where it

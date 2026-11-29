@@ -715,6 +715,35 @@ test_that("a read that folds back over itself puts its arms on two rows joined b
   }
 })
 
+test_that("a chain with no color field set is colored by insert size and orientation", {
+  colo <- extdata("colo829_tumor_chr3.bam")
+  locus <- "chr3:25,358,500-25,359,800"
+  alone <- jbrowse_alignments(colo, locus, display = list(unit = "chain"))
+  written <- jbrowse_alignments(colo, locus, display = list(unit = "chain",
+    encoding = list(color = list(field = "insertSizeAndOrientation"))))
+  expect_gt(length(unique(alone$reads$color)), 1)
+  expect_equal(alone$reads$color, written$reads$color)
+  expect_equal(alone$keys$reads, written$keys$reads)
+  plain <- jbrowse_alignments(colo, locus)
+  expect_equal(length(unique(plain$reads$color)), 1)
+})
+
+test_that("folded reads stack in two blocks by the strand on their upper row", {
+  folds <- jbrowse_alignments(extdata("colo829_tumor_chr3.bam"),
+    "chr3:25,358,500-25,359,800",
+    display = list(unit = "chain", filter = list(list(field = "split", equal = TRUE))))
+  reads <- folds$reads
+  upper <- tapply(seq_len(nrow(reads)), reads$name, function(i) {
+    if (length(unique(reads$row[i])) > 1) reads$strand[i][which.min(reads$row[i])] else NA
+  })
+  top_row <- tapply(reads$row, reads$name, min)
+  stacked <- !is.na(upper)
+  down_the_pile <- upper[stacked][order(top_row[stacked])]
+  expect_gt(length(down_the_pile), 4)
+  expect_equal(sum(diff(down_the_pile) != 0), 1)
+  expect_equal(unname(down_the_pile[1]), 1)
+})
+
 test_that("a stacked pileup draws at the width its stack's tracks were read at", {
   locus <- "chr12:6,534,201-6,538,700"
   reads <- jbrowse_alignments(extdata("gapdh_direct_rna.bam"), locus)

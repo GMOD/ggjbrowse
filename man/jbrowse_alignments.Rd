@@ -85,10 +85,13 @@ its own: \code{list(field = "strand")} (or \code{"pairOrientation"},
 \code{"tags.HP"}, ...), with optional \code{sort} (section keys in stacking
 order) and \code{hidden} (keys left out)
 \item \code{unit}: what one row stands for, \code{"read"}, or \code{"chain"} for a read
-with its mate and split segments on one row joined by connectors, and
-the strand colors framed against the chain's own. A read whose
-segments fold back over each other (by 50 bp or more, on opposite
-strands) takes two rows, one strand each, joined by elbows
+with its mate and split segments on one row joined by connectors.
+With no color field set, a chain's reads are colored by
+\code{"insertSizeAndOrientation"}, a split segment by its own strand. A
+read whose segments fold back over each other (by 50 bp or more, on
+opposite strands) takes two rows, one strand each, joined by elbows,
+and such reads are laid out first, those with the forward strand on
+the upper row before those with the reverse
 \item the four bands, each a list with its own \code{show}:
 \code{coverage} (\code{height}; \code{interbase}, whose \code{filter} on \code{depth} and
 \code{fraction} picks the positions that get an indicator; \code{alleles}, whose
