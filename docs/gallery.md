@@ -155,10 +155,10 @@ jb2export --genome hg38 \
 `chr1:197,786,900-197,789,700`
 
 <table>
-<tr><td width="50%"><img src="../gallery/inversion-jbrowse.webp" alt="Split reads chained across an inversion, with their arcs in JBrowse. The split reads, in their own section above the unsplit ones, are colored inverted between the two breakpoints, where inversion-type arcs join their segments." width="100%"></td><td width="50%"><img src="../gallery/inversion-r.webp" alt="Split reads chained across an inversion, with their arcs drawn by ggjbrowse. The split reads, in their own section above the unsplit ones, are colored inverted between the two breakpoints, where inversion-type arcs join their segments." width="100%"></td></tr>
+<tr><td width="50%"><img src="../gallery/inversion-jbrowse.webp" alt="Split reads chained across an inversion, with their arcs in JBrowse. The split reads, in their own section above the unsplit ones, color each segment by its own strand, light red forward and blue reverse, so each read flips to the other color between the two breakpoints, where inversion-type arcs join its segments." width="100%"></td><td width="50%"><img src="../gallery/inversion-r.webp" alt="Split reads chained across an inversion, with their arcs drawn by ggjbrowse. The split reads, in their own section above the unsplit ones, color each segment by its own strand, light red forward and blue reverse, so each read flips to the other color between the two breakpoints, where inversion-type arcs join its segments." width="100%"></td></tr>
 </table>
 
-The split reads, in their own section above the unsplit ones, are colored inverted between the two breakpoints, where inversion-type arcs join their segments.
+The split reads, in their own section above the unsplit ones, color each segment by its own strand, light red forward and blue reverse, so each read flips to the other color between the two breakpoints, where inversion-type arcs join its segments.
 
 ```r
 autoplot(jbrowse_alignments(e("hg00151_chr1_inversion.bam"),

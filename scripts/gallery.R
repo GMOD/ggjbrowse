@@ -250,7 +250,7 @@ autoplot(jbrowse_alignments(e("hg008t_cuzd1_deletion.bam"),
   display = list(sort = list(field = "base", pos = 122835344))))
 )-"),
   inversion = list(
-    caption = "The split reads, in their own section above the unsplit ones, are colored inverted between the two breakpoints, where inversion-type arcs join their segments.",
+    caption = "The split reads, in their own section above the unsplit ones, color each segment by its own strand, light red forward and blue reverse, so each read flips to the other color between the two breakpoints, where inversion-type arcs join its segments.",
     title = "Split reads chained across an inversion, with their arcs",
     locus = "chr1:197,786,900-197,789,700",
     jbrowse = c(hg38, "--bam", inst("hg00151_chr1_inversion.bam"),
