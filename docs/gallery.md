@@ -54,10 +54,10 @@ jb2export --fasta inst/extdata/gapdh_hg38.fa.gz \
 `chr3:25,358,500-25,359,800`
 
 <table>
-<tr><td width="50%"><img src="../gallery/long_reads_sv-jbrowse.webp" alt="COLO829 der(3) split reads chained across its two chr3 breakpoints in JBrowse. Coverage steps down at the first breakpoint, and each read's segments share a row, overlapping in dark grey and colored by strand past it, joined by duplication-type arcs and by connectors looping back under the rows." width="100%"></td><td width="50%"><img src="../gallery/long_reads_sv-r.webp" alt="COLO829 der(3) split reads chained across its two chr3 breakpoints drawn by ggjbrowse. Coverage steps down at the first breakpoint, and each read's segments share a row, overlapping in dark grey and colored by strand past it, joined by duplication-type arcs and by connectors looping back under the rows." width="100%"></td></tr>
+<tr><td width="50%"><img src="../gallery/long_reads_sv-jbrowse.webp" alt="COLO829 der(3) split reads chained across its two chr3 breakpoints in JBrowse. Coverage steps down at the first breakpoint. Each read but the bottom one folds back over itself, so its segments take two rows colored by strand: the upper stops at the first breakpoint and the lower at the second, joined by an elbow along the upper row and by duplication-type arcs." width="100%"></td><td width="50%"><img src="../gallery/long_reads_sv-r.webp" alt="COLO829 der(3) split reads chained across its two chr3 breakpoints drawn by ggjbrowse. Coverage steps down at the first breakpoint. Each read but the bottom one folds back over itself, so its segments take two rows colored by strand: the upper stops at the first breakpoint and the lower at the second, joined by an elbow along the upper row and by duplication-type arcs." width="100%"></td></tr>
 </table>
 
-Coverage steps down at the first breakpoint, and each read's segments share a row, overlapping in dark grey and colored by strand past it, joined by duplication-type arcs and by connectors looping back under the rows.
+Coverage steps down at the first breakpoint. Each read but the bottom one folds back over itself, so its segments take two rows colored by strand: the upper stops at the first breakpoint and the lower at the second, joined by an elbow along the upper row and by duplication-type arcs.
 
 ```r
 autoplot(jbrowse_alignments(e("colo829_tumor_chr3.bam"),
