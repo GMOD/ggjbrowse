@@ -543,11 +543,12 @@ geom_jbrowse_modification_coverage <- function(mapping = NULL, data = NULL,
 }
 
 # Each junction the band draws as its arc's points, its stroke the engine's
-# px as a linewidth at the figure's PX_PER_INCH
+# px as a linewidth at the figure's PX_PER_INCH, at the engine's opacity
 junction_paths <- function(x) {
   j <- shown_junctions(x)
   arcs <- domes(j$start, j$end, j$arcHeight)
   arcs$color <- j$color[arcs$id]
+  arcs$opacity <- j$opacity[arcs$id]
   arcs$section <- j$section[arcs$id]
   arcs$count <- j$count[arcs$id]
   arcs$strand <- j$strand[arcs$id]
@@ -562,7 +563,8 @@ geom_jbrowse_junctions <- function(mapping = NULL, data = NULL, ...) {
   jbrowse_layer(ggplot2::GeomPath, data,
     junction_paths, mapping,
     ggplot2::aes(x = x, y = y, group = id, colour = I(color),
-      linewidth = I(width)), list(lineend = "round", ...))
+      alpha = I(opacity), linewidth = I(width)),
+    list(lineend = "round", ...))
 }
 
 #' @rdname geom_jbrowse_reads

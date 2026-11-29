@@ -197,7 +197,8 @@ alignments_adapter <- function(file, index) {
 #'     `count` (the reads supporting it), `strand` (1, -1, or 0 where neither
 #'     the reads' tags nor the splice motif says) and `motif` (`"GT-AG
 #'     (canonical)"`, `"non-canonical"`, or `""` where the region's sequence
-#'     does not cover both ends)
+#'     does not cover both ends), `shown` (whether the display draws it),
+#'     `strokeWidth` (the stroke in px) and `opacity`, the stroke's alpha
 #'   * `arcs`: under `display$readConnections`, each connection the band draws:
 #'     `start` and `end` (its feet), `shape` (`"arc"`, or the read cloud's
 #'     `"flat"`, `"flatSplit"` for a split read, and `"unplaced"` for one whose
@@ -221,6 +222,9 @@ alignments_adapter <- function(file, index) {
 #'   `keys` holds `reads`, `bases` (empty while a modifications or bisulfite
 #'   layer greys the bases), `junctions`, `interbase` and `arcs`, and
 #'   `y_scale` the coverage band's depth axis, shared by every section.
+#'   `band_stack` names the bands the display stacks above the pileup, top to
+#'   bottom, by the px each reserves: 0 where a band is hidden, has nothing to
+#'   draw or draws over the coverage band.
 #'   A read's marks (`mismatches`, `gaps`, `insertions`, `clips`,
 #'   `modifications`, `qualities`) name it by `read` and their `region`, and
 #'   take its `row` and `section` from `reads` when drawn, so reassigning
@@ -358,7 +362,9 @@ alignments_result <- function(t, assembly) {
       ramps = ramp_frames(t$ramps), y_scale = y_scale(t$coverageScale),
       fields = list(),
       read_pitch = t$readPitch, glyph = t$glyph, arc_span_max = t$arcSpanMax,
-      arc_scale = t$arcScale),
+      arc_scale = t$arcScale,
+      band_stack = stats::setNames(unlist(t$bandStack$heightPx),
+        unlist(t$bandStack$key))),
     primary = "reads",
     class = c("jbrowse_alignments", "jbrowse_result"))
 }

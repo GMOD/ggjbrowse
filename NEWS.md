@@ -1,5 +1,19 @@
 # ggjbrowse (development version)
 
+- The engine is jbrowse-components 1d8bf387cd. The junction arcs stand in a
+  60 px strip above the coverage by default (`junctions$placement` `"above"`,
+  where they drew over it), and `autoplot()` stacks that strip at the height
+  the engine gives it in the new `band_stack`, so on a short track it takes
+  what the coverage leaves. A junction's stroke runs 1 to 6 px on a log10
+  scale of its reads, and `geom_jbrowse_junctions()` paints it at the new
+  `junctions$opacity`, a wider arc more see-through. A split junction draws
+  only where its reads are 1% or more of the depth at its feet
+  (`junction.splitFraction`). Under `unit = "chain"` a paired read split by
+  an inversion paints a light tint of its LL green or RR blue
+  (`"splitInversionLL"`, `"splitInversionRR"`), keyed under that pair color,
+  where it was purple, and one-row molecules are placed by the SV evidence
+  their reads carry, then widest first, so every chain's rows move. In the
+  read-connection band thin arcs draw over thick ones.
 - The engine is jbrowse-components 2c1cbc2929. `unit = "chain"` with no
   color field set colors the reads by `"insertSizeAndOrientation"`, where it
   left them grey, so a folded read's two rows take their strands' colors

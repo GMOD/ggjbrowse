@@ -153,11 +153,15 @@ test_that("the coverage band draws on the display's depth axis, inset as the dis
 })
 
 test_that("with the pileup hidden, the coverage band takes the height the engine fits it to", {
-  a <- jbrowse_alignments(extdata("gapdh_direct_rna.bam"),
-    "chr12:6,534,201-6,538,700", display = list(pileup = list(show = FALSE)))
+  read <- function(...) jbrowse_alignments(extdata("gapdh_direct_rna.bam"),
+    "chr12:6,534,201-6,538,700", display = list(pileup = list(show = FALSE),
+      ...))
+  a <- read()
+  bare <- read(junctions = list(show = FALSE))
   fitted <- a$y_scale$height_px
   expect_equal(a$display$coverage$height, 45)
-  expect_gt(fitted, 45)
+  expect_gt(bare$y_scale$height_px, 45)
+  expect_equal(fitted, bare$y_scale$height_px - a$band_stack[["junctions"]])
   expect_equal(alignment_px(on_axis(a), alignment_options(a))[["coverage"]],
     fitted)
   built <- ggplot2::ggplot_build(ggplot2::autoplot(a, "coverage"))
@@ -251,7 +255,7 @@ test_that("the display's sort object lays the rows out", {
   expect_false(identical(l$reads$row, bam$reads$row))
 })
 
-test_that("splice junctions arc over the coverage, counted and stranded", {
+test_that("splice junctions arc above the coverage, counted and stranded", {
   s <- jbrowse_alignments(extdata("spliced.bam"), "ctgA:401-1,300",
     assembly = extdata("volvox.fa"))
   expect_equal(nrow(s$junctions), 2)
@@ -715,6 +719,21 @@ test_that("a read that folds back over itself puts its arms on two rows joined b
   }
 })
 
+test_that("a paired read split by an inversion paints the tint of its junction's pair color, keyed under it", {
+  a <- jbrowse_alignments(extdata("volvox-simple-inv-paired.bam"),
+    "ctgA:18,001-32,000", display = list(unit = "chain"))
+  split <- a$reads[a$reads$level == "splitInversionLL", ]
+  expect_gt(nrow(split), 0)
+  expect_equal(unique(split$color), "#94c294")
+  expect_false("splitInverted" %in% a$reads$level)
+  key <- a$keys$reads
+  expect_equal(key$label[1:2], c("LL - Both mates forward strand",
+    "Split paired-end read (LL-type)"))
+  expect_equal(key$color[2], "#94c294")
+  drawn <- ggplot2::layer_data(ggplot2::autoplot(a, "pileup"), 1)
+  expect_true("#94c294" %in% drawn$fill)
+})
+
 test_that("a chain with no color field set is colored by insert size and orientation", {
   colo <- extdata("colo829_tumor_chr3.bam")
   locus <- "chr3:25,358,500-25,359,800"
@@ -848,6 +867,66 @@ test_that("the junction band draws the junctions the display shows, at its heigh
   a$junctions$shown <- TRUE
   every <- ggplot2::layer_data(ggplot2::ggplot(a) + geom_jbrowse_junctions())
   expect_equal(length(unique(every$group)), nrow(j))
+})
+
+test_that("a junction's stroke and opacity are the engine's, 1 to 6 px on a log scale of its reads, a wider one more see-through", {
+  a <- jbrowse_alignments(extdata("gapdh_direct_rna.bam"),
+    "chr12:6,534,201-6,538,700")
+  j <- a$junctions
+  expect_equal(j$strokeWidth, pmin(6, pmax(1, 1.25 * log10(j$count + 1))))
+  expect_equal(j$opacity, 1 - 0.45 * (j$strokeWidth - 1) / 5)
+  expect_equal(j$opacity[j$strokeWidth == 1], rep(1, sum(j$strokeWidth == 1)))
+  expect_lt(min(j$opacity), 1)
+  drawn <- ggplot2::layer_data(ggplot2::ggplot(a) + geom_jbrowse_junctions())
+  expect_equal(tapply(drawn$alpha, drawn$group, unique), j$opacity[j$shown],
+    ignore_attr = TRUE)
+})
+
+test_that("the junction band stands above the coverage by default, at the strip's height", {
+  locus <- "chr12:6,534,201-6,538,700"
+  a <- jbrowse_alignments(extdata("gapdh_direct_rna.bam"), locus)
+  expect_equal(a$display$junctions$placement, "above")
+  expect_equal(names(a$band_stack)[1:2], c("junctions", "coverage"))
+  expect_equal(a$band_stack[["junctions"]], 60)
+  expect_equal(unique(a$junctions$band), "junctions")
+  track <- ggplot2::autoplot(a)
+  expect_equal(track$patches$layout$heights[1:2], c(60, 45))
+  expect_s3_class(track$patches$plots[[1]]$layers[[1]]$geom,
+    "GeomPath")
+  short <- jbrowse_alignments(extdata("gapdh_direct_rna.bam"), locus,
+    display = list(height = 100))
+  expect_equal(short$band_stack[c("junctions", "coverage")],
+    c(junctions = 35, coverage = 45))
+  expect_equal(ggplot2::autoplot(short)$patches$layout$heights[1:2], c(35, 45))
+  overlay <- jbrowse_alignments(extdata("gapdh_direct_rna.bam"), locus,
+    display = list(junctions = list(placement = "overlay")))
+  expect_equal(names(overlay$band_stack)[1], "coverage")
+  expect_equal(overlay$band_stack[["junctions"]], 0)
+  expect_equal(unique(overlay$junctions$band), "coverage")
+})
+
+test_that("a split junction draws at 1% of the depth at its feet by default, and a splice whatever its share", {
+  read <- function(file, locus, gte) jbrowse_alignments(extdata(file), locus,
+    display = list(filter = list(list(field = "junction.splitFraction",
+      gte = gte))))
+  inversion <- function(gte) read("hg00151_chr1_inversion.bam",
+    "chr1:197,786,900-197,789,700", gte)
+  default <- jbrowse_alignments(extdata("hg00151_chr1_inversion.bam"),
+    "chr1:197,786,900-197,789,700")
+  floor <- Filter(function(p) identical(p$field, "junction.splitFraction"),
+    default$display$filter)
+  expect_equal(floor[[1]]$gte, 0.01)
+  expect_equal(default$junctions$shown, inversion(0.01)$junctions$shown)
+  raised <- inversion(0.2)
+  expect_lt(sum(raised$junctions$shown), sum(default$junctions$shown))
+  expect_gt(sum(raised$junctions$shown), 0)
+  arcs <- function(x) length(unique(ggplot2::layer_data(
+    ggplot2::ggplot(x) + geom_jbrowse_junctions())$group))
+  expect_equal(arcs(raised), sum(raised$junctions$shown))
+  splices <- function(x) x$junctions$shown
+  locus <- "chr12:6,534,201-6,538,700"
+  expect_equal(splices(read("gapdh_direct_rna.bam", locus, 0.99)),
+    splices(jbrowse_alignments(extdata("gapdh_direct_rna.bam"), locus)))
 })
 
 test_that("the coverage band stacks the alleles the display shows", {

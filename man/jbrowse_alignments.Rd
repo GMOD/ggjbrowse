@@ -206,7 +206,8 @@ those events number over 30\% of a depth of 8 reads or more:
 region: \code{start}, \code{end},
 \code{count} (the reads supporting it), \code{strand} (1, -1, or 0 where neither
 the reads' tags nor the splice motif says) and \code{motif} (\code{"GT-AG (canonical)"}, \code{"non-canonical"}, or \code{""} where the region's sequence
-does not cover both ends)
+does not cover both ends), \code{shown} (whether the display draws it),
+\code{strokeWidth} (the stroke in px) and \code{opacity}, the stroke's alpha
 \item \code{arcs}: under \code{display$readConnections}, each connection the band draws:
 \code{start} and \code{end} (its feet), \code{shape} (\code{"arc"}, or the read cloud's
 \code{"flat"}, \code{"flatSplit"} for a split read, and \code{"unplaced"} for one whose
@@ -231,6 +232,9 @@ order; ungrouped, one section labelled \code{""}
 \code{keys} holds \code{reads}, \code{bases} (empty while a modifications or bisulfite
 layer greys the bases), \code{junctions}, \code{interbase} and \code{arcs}, and
 \code{y_scale} the coverage band's depth axis, shared by every section.
+\code{band_stack} names the bands the display stacks above the pileup, top to
+bottom, by the px each reserves: 0 where a band is hidden, has nothing to
+draw or draws over the coverage band.
 A read's marks (\code{mismatches}, \code{gaps}, \code{insertions}, \code{clips},
 \code{modifications}, \code{qualities}) name it by \code{read} and their \code{region}, and
 take its \code{row} and \code{section} from \code{reads} when drawn, so reassigning

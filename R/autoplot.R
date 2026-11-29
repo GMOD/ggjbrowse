@@ -316,9 +316,10 @@ connector_key <- function(object) {
 }
 
 # Each band an alignments track draws, top to bottom, by its height in the
-# display's pixels: the coverage and read-connection bands at the heights the
-# engine draws them, the junctions band at its configured height, the pileup its
-# rows at the read pitch
+# display's pixels: the coverage, junctions and read-connection bands at the
+# heights the engine draws them, the junctions band at its configured height
+# where the display draws its arcs over the coverage, the pileup its rows at the
+# read pitch
 alignment_px <- function(object, o) {
   s <- object$display
   pitch <- object$read_pitch$featureHeight + object$read_pitch$featureSpacing
@@ -329,7 +330,8 @@ alignment_px <- function(object, o) {
     coverage = o$coverage,
     arcs = nrow(object$arcs) + nrow(object$arc_ticks) > 0,
     pileup = o$pileup)
-  c(junctions = s[["junctions"]]$height,
+  strip <- object$band_stack[["junctions"]]
+  c(junctions = if (isTRUE(strip > 0)) strip else s[["junctions"]]$height,
     coverage = coverage_px(object),
     arcs = arc_band_px(object),
     pileup = max(30, rows * pitch))[shown]

@@ -58,7 +58,7 @@ the JBrowse authors) with the packages below, minified.
 - @gmod/bgzf-filehandle 6.8.5
   License: MIT
   Copyright: Copyright (c) 2017 Robert Buels, 2026 Colin Diesh
-- @gmod/cram 14.5.0
+- @gmod/cram 14.6.0
   License: MIT
   Copyright: Copyright (c) 2017 Robert Buels, 2026 Colin Diesh
 - @gmod/gff-nostream 5.6.6
