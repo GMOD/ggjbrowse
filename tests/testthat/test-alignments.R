@@ -660,23 +660,59 @@ test_that("a base modification call draws at least a display pixel wide", {
   expect_true(all(d$xmax - d$xmin >= 12000 / 1500 - 1e-9))
 })
 
-test_that("a chain's overlapping segments come back as overlap spans", {
-  colo <- extdata("colo829_tumor_chr3.bam")
-  locus <- "chr3:25,358,500-25,359,800"
-  chained <- jbrowse_alignments(colo, locus,
-    display = list(unit = "chain", filter = list(list(field = "split", equal = TRUE))))
+test_that("a chain's same-strand overlapping segments keep one row and come back as overlap spans", {
+  dup <- extdata("volvox-tandem-dup.bam")
+  locus <- "ctgA:501-4,500"
+  chained <- jbrowse_alignments(dup, locus, display = list(unit = "chain"))
+  expect_equal(nrow(unique(chained$reads[c("name", "row")])), 2)
   expect_gt(nrow(chained$overlaps), 0)
   expect_true(all(chained$overlaps$end > chained$overlaps$start))
+  expect_setequal(chained$overlaps$row, chained$reads$row)
+  expect_equal(unique(chained$overlaps[c("start", "end")]),
+    data.frame(start = 2000, end = 3000))
   key <- chained$keys$reads
   overlap_rows <- grepl("overlap here$", key$label)
   expect_true(any(overlap_rows))
   expect_true(all(which(overlap_rows) > sum(!overlap_rows)))
   expect_setequal(key$color[overlap_rows], unique(chained$overlaps$color))
-  expect_equal(nrow(jbrowse_alignments(colo, locus)$overlaps), 0)
-  thin <- jbrowse_alignments(colo, locus, display = list(unit = "chain",
-    filter = list(list(field = "split", equal = TRUE)), pileup = list(mark = list(height = 2))))
+  expect_equal(nrow(jbrowse_alignments(dup, locus)$overlaps), 0)
+  thin <- jbrowse_alignments(dup, locus, display = list(unit = "chain",
+    pileup = list(mark = list(height = 2))))
   expect_equal(nrow(thin$overlaps), 0)
   expect_false(any(grepl("overlap here$", thin$keys$reads$label)))
+})
+
+test_that("a read that folds back over itself puts its arms on two rows joined by elbows", {
+  folds <- jbrowse_alignments(extdata("colo829_tumor_chr3.bam"),
+    "chr3:25,358,500-25,359,800",
+    display = list(unit = "chain", filter = list(list(field = "split", equal = TRUE))))
+  expect_equal(nrow(folds$overlaps), 0)
+  reads <- folds$reads
+  expect_true(all(tapply(reads$strand, reads$row,
+    function(s) length(unique(s))) == 1))
+  joins <- folds$connectors
+  expect_gt(nrow(joins), 0)
+  from <- reads[match(joins$read, reads$read), ]
+  to <- reads[match(joins$mate, reads$read), ]
+  expect_equal(from$name, to$name)
+  expect_equal(joins$row, from$row)
+  expect_equal(joins$end_row, to$row)
+  expect_true(all(from$row != to$row))
+  expect_equal(from$strand, -to$strand)
+  expect_setequal(joins$kind, c("elbowAlongRow", "elbowAlongEndRow"))
+  path <- ggplot2::layer_data(ggplot2::ggplot(folds) +
+    geom_jbrowse_connectors(), 1)
+  nearest <- function(i, corner) {
+    p <- path[path$group == i, ]
+    along <- (p$x - joins$start[i]) / (joins$end[i] - joins$start[i])
+    down <- (p$y - 0.5 - joins$row[i]) / (joins$end_row[i] - joins$row[i])
+    min(sqrt((along - corner[1])^2 + (down - corner[2])^2))
+  }
+  turn <- function(kind) if (kind == "elbowAlongRow") c(1, 0) else c(0, 1)
+  for (i in seq_len(nrow(joins))) {
+    expect_lt(nearest(i, turn(joins$kind[i])), 0.25)
+    expect_gt(nearest(i, rev(turn(joins$kind[i]))), 0.5)
+  }
 })
 
 test_that("a stacked pileup draws at the width its stack's tracks were read at", {

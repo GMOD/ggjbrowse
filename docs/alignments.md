@@ -47,7 +47,13 @@ JBrowse does:
   `mark = "rule"` plots each abnormal pair at its insert size instead.
 - `unit = "chain"` puts a read's mate or split segments on one row, joined by
   connectors in the connection's color
-  ([COLO829 split reads](gallery.md#long_reads_sv)).
+  ([COLO829 split reads](gallery.md#long_reads_sv)). Where two segments of
+  a read overlap on one strand, as at a tandem duplication, `overlaps` holds
+  the span both align over. A read that folds back over itself, two segments
+  overlapping by 50 bp or more on opposite strands, takes two rows, one
+  strand each, joined by elbows: `connectors$kind` is `"elbowAlongRow"`
+  (along `row`, turning at `end`) or `"elbowAlongEndRow"` (turning at
+  `start`, along `end_row`).
 - `facet = list(field = "split")` splits the reads into the display's stacked
   sections, each packed separately
   ([an inversion](gallery.md#inversion)).

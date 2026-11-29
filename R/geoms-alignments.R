@@ -71,11 +71,14 @@ with_inset <- function(d, model) {
 #' * `geom_jbrowse_skips()`, `geom_jbrowse_deletions()`: the splice gaps'
 #'   lines and the deletions' boxes, and `geom_jbrowse_deletion_lengths()`
 #'   writes a deletion's length in it where the box is wide enough
-#' * `geom_jbrowse_overlaps()`: under `unit = "chain"`, the neutral fill over
-#'   the span where two reads of a chain both align
+#' * `geom_jbrowse_overlaps()`: under `unit = "chain"`, the fill over the span
+#'   where two reads of one row of a chain both align, as a tandem
+#'   duplication's split segments do; a read that folds back over itself puts
+#'   its arms on two rows instead
 #' * `geom_jbrowse_connectors()`: the line from each read to its mate or split
 #'   segment in the connection's arc color: straight, a curve dipping under
-#'   its rows or bowing over them, or a loop with its arrowhead, each curve
+#'   its rows or bowing over them, a loop with its arrowhead, or an elbow
+#'   between the two rows of a folded read, each curve
 #'   placed by the engine's
 #'   `alignmentConnectorCurves` at the figure's pixels per base, so a dip
 #'   flattens as the figure zooms out. A dip below its section's last row

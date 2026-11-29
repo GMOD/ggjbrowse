@@ -92,7 +92,9 @@ alignments_adapter <- function(file, index) {
 #'     order) and `hidden` (keys left out)
 #'   * `unit`: what one row stands for, `"read"`, or `"chain"` for a read
 #'     with its mate and split segments on one row joined by connectors, and
-#'     the strand colors framed against the chain's own
+#'     the strand colors framed against the chain's own. A read whose
+#'     segments fold back over each other (by 50 bp or more, on opposite
+#'     strands) takes two rows, one strand each, joined by elbows
 #'   * the four bands, each a list with its own `show`:
 #'     `coverage` (`height`; `interbase`, whose `filter` on `depth` and
 #'     `fraction` picks the positions that get an indicator; `alleles`, whose
@@ -142,7 +144,10 @@ alignments_adapter <- function(file, index) {
 #'     `unit = "chain"` and otherwise under `pileup$connectors$show`: `start`
 #'     and `end` (the two ends), `row` and `end_row`, `end_region`, `color`
 #'     (the connection's arc color) at `opacity`, `width` (the stroke in px),
-#'     `kind` (`"straight"`, `"curve"`, `"bow"` or `"loop"`), `dip` (the px
+#'     `kind` (`"straight"`, `"curve"`, `"bow"`, `"loop"`, or between the two
+#'     rows of a folded read an elbow: `"elbowAlongRow"` runs along `row` and
+#'     turns at `end`, `"elbowAlongEndRow"` turns at `start` and runs along
+#'     `end_row`), `dip` (the px
 #'     a curve or loop dips, at most half the room between its lower row and
 #'     the bottom of the sections, so a curve in the last section ends above
 #'     its last row; 0 for a bow, which rises over its rows, and for a curve floored
@@ -151,8 +156,10 @@ alignments_adapter <- function(file, index) {
 #'     `leading` (which way each end's curve leaves its read), `arrow` (a
 #'     loop's arrowhead), and `read` and `mate`; empty otherwise
 #'   * `overlaps`: under `unit = "chain"` and a read height of 3 or more,
-#'     each span where two reads of one row both align: `start`, `end`, `row`
-#'     and the neutral `color` the display fills it with, which is neither
+#'     each span where two reads of one row both align, such as a tandem
+#'     duplication's split segments on one strand (a fold's arms sit on two
+#'     rows and give none): `start`, `end`, `row`
+#'     and the `color` the display fills it with, which is neither
 #'     read's color, and the reads' key ends with the display's row for each
 #'     kind of overlap drawn; empty otherwise, as the display draws none
 #'   * `insertions`: `position`, `length`, `sequence`, `read`, `fade`
@@ -166,7 +173,8 @@ alignments_adapter <- function(file, index) {
 #'   * `qualities`: under `pileup$bases` `"baseQuality"`, each aligned base:
 #'     `position`, `read`, `score` (Phred) and the `color` the display
 #'     paints it
-#'   * `coverage`: `start`, `end`, `depth`, `forward`, `reverse`, over the
+#'   * `coverage`: `start`, `end`, `depth`, `forward`, `reverse` and
+#'     `secondary` (the secondary alignments counted in `depth`), over the
 #'     region alone, where the reads reach past it
 #'   * `allele_coverage`: the coverage band's stack at each mismatch position,
 #'     as the display stacks it: `position`, `base`, `from` and `to` (the

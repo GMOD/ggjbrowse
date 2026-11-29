@@ -86,7 +86,9 @@ its own: \code{list(field = "strand")} (or \code{"pairOrientation"},
 order) and \code{hidden} (keys left out)
 \item \code{unit}: what one row stands for, \code{"read"}, or \code{"chain"} for a read
 with its mate and split segments on one row joined by connectors, and
-the strand colors framed against the chain's own
+the strand colors framed against the chain's own. A read whose
+segments fold back over each other (by 50 bp or more, on opposite
+strands) takes two rows, one strand each, joined by elbows
 \item the four bands, each a list with its own \code{show}:
 \code{coverage} (\code{height}; \code{interbase}, whose \code{filter} on \code{depth} and
 \code{fraction} picks the positions that get an indicator; \code{alleles}, whose
@@ -152,7 +154,10 @@ carry that base there, over the depth), \code{quality}, \code{fade}
 \code{unit = "chain"} and otherwise under \code{pileup$connectors$show}: \code{start}
 and \code{end} (the two ends), \code{row} and \code{end_row}, \code{end_region}, \code{color}
 (the connection's arc color) at \code{opacity}, \code{width} (the stroke in px),
-\code{kind} (\code{"straight"}, \code{"curve"}, \code{"bow"} or \code{"loop"}), \code{dip} (the px
+\code{kind} (\code{"straight"}, \code{"curve"}, \code{"bow"}, \code{"loop"}, or between the two
+rows of a folded read an elbow: \code{"elbowAlongRow"} runs along \code{row} and
+turns at \code{end}, \code{"elbowAlongEndRow"} turns at \code{start} and runs along
+\code{end_row}), \code{dip} (the px
 a curve or loop dips, at most half the room between its lower row and
 the bottom of the sections, so a curve in the last section ends above
 its last row; 0 for a bow, which rises over its rows, and for a curve floored
@@ -161,8 +166,10 @@ where its ends sit close on screen), \code{strand}, \code{end_strand} and
 \code{leading} (which way each end's curve leaves its read), \code{arrow} (a
 loop's arrowhead), and \code{read} and \code{mate}; empty otherwise
 \item \code{overlaps}: under \code{unit = "chain"} and a read height of 3 or more,
-each span where two reads of one row both align: \code{start}, \code{end}, \code{row}
-and the neutral \code{color} the display fills it with, which is neither
+each span where two reads of one row both align, such as a tandem
+duplication's split segments on one strand (a fold's arms sit on two
+rows and give none): \code{start}, \code{end}, \code{row}
+and the \code{color} the display fills it with, which is neither
 read's color, and the reads' key ends with the display's row for each
 kind of overlap drawn; empty otherwise, as the display draws none
 \item \code{insertions}: \code{position}, \code{length}, \code{sequence}, \code{read}, \code{fade}
@@ -176,7 +183,8 @@ the display paints it at; empty without \code{display$pileup$bases}
 \item \code{qualities}: under \code{pileup$bases} \code{"baseQuality"}, each aligned base:
 \code{position}, \code{read}, \code{score} (Phred) and the \code{color} the display
 paints it
-\item \code{coverage}: \code{start}, \code{end}, \code{depth}, \code{forward}, \code{reverse}, over the
+\item \code{coverage}: \code{start}, \code{end}, \code{depth}, \code{forward}, \code{reverse} and
+\code{secondary} (the secondary alignments counted in \code{depth}), over the
 region alone, where the reads reach past it
 \item \code{allele_coverage}: the coverage band's stack at each mismatch position,
 as the display stacks it: \code{position}, \code{base}, \code{from} and \code{to} (the

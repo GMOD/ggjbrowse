@@ -1,5 +1,21 @@
 # ggjbrowse (development version)
 
+- The engine is jbrowse-components 4da3611bec. Under `unit = "chain"`, a read
+  whose segments fold back over each other, overlapping by 50 bp or more on
+  one contig on opposite strands, takes two rows, one strand each, where it
+  took one: its two arms no longer come back in `overlaps`, and the joins
+  between the two rows are elbows, `connectors$kind` `"elbowAlongRow"` (along
+  `row`, turning at `end`) or `"elbowAlongEndRow"` (turning at `start`, along
+  `end_row`), which `geom_jbrowse_connectors()` draws, where they were curves
+  under the one row. A same-strand overlap, such as a tandem duplication's
+  split read, keeps one row and its overlap span.
+  `inst/extdata/volvox-tandem-dup.bam` holds two such reads. With color by
+  `insertSizeAndOrientation`, a split read counts as split from its `SA` tag,
+  so a piece whose other pieces lie outside the regions paints its split
+  strand color, where it painted `"normal"`. A secondary alignment paints a
+  pale blue-grey, keyed "Secondary alignment", on rows below the other reads,
+  and `coverage` gains `secondary`, the secondary alignments counted in
+  `depth`.
 - The engine is jbrowse-components 634452e492. The junction key's title is
   "Aggregate arcs", where it was "Junctions"; the `junctions` band and its
   `display` settings keep their names. Under `unit = "chain"` with color by
