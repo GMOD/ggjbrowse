@@ -1,5 +1,15 @@
 # ggjbrowse (development version)
 
+- The engine is jbrowse-components 634452e492. The junction key's title is
+  "Aggregate arcs", where it was "Junctions"; the `junctions` band and its
+  `display` settings keep their names. Under `unit = "chain"` with color by
+  `insertSizeAndOrientation`, an unpaired split segment paints its own
+  mapping strand, light red forward and blue reverse, where it painted its
+  strand against the molecule's: its `level` is `"unpairedSplitForward"` or
+  `"unpairedSplitReverse"`, where it was `"unpairedSplitSameStrand"` or
+  `"unpairedSplitInverted"`, and the read key says "Split segment (forward
+  strand)" and "Split segment (reverse strand)". A `scale$domain` that named
+  the old levels names the new ones instead.
 - The engine is jbrowse-components 32f11eccc6. A gene's description falls
   back to the `product` of its only child, so a RefSeq gene converted by UCSC
   draws a second label line such as "uncharacterized protein"; write

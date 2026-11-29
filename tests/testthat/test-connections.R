@@ -252,14 +252,18 @@ test_that("a track draws every section's connector curves over every section's b
   expect_lt(min(dips), 0)
 })
 
-test_that("a chain over an inversion frames the split segments' strands against each other", {
+test_that("a chain over an inversion paints each unpaired split segment its own mapping strand", {
   chained <- jbrowse_alignments(extdata("hg00151_chr1_inversion.bam"),
     "chr1:197,786,900-197,789,700", display = list(unit = "chain", encoding = list(color = list(field = "insertSizeAndOrientation"))))
   expect_gt(length(unique(chained$reads$color)), 2)
-  expect_true(any(grepl("same strand", chained$keys$reads$label)))
-  expect_true(any(grepl("inverted", chained$keys$reads$label)))
-  expect_true(all(c("unpairedSplitInverted", "unpairedSplitSameStrand") %in%
+  expect_true(all(c("Split segment (forward strand)",
+    "Split segment (reverse strand)") %in% chained$keys$reads$label))
+  expect_true(all(c("unpairedSplitForward", "unpairedSplitReverse") %in%
     chained$reads$level))
+  expect_true(all(chained$reads$strand[chained$reads$level ==
+    "unpairedSplitForward"] == 1))
+  expect_true(all(chained$reads$strand[chained$reads$level ==
+    "unpairedSplitReverse"] == -1))
 })
 
 test_that("each level paints one color, which the read key holds", {

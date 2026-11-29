@@ -68,7 +68,7 @@ The engine decides what each band shows, and `a$display` holds the
 resolved config it decided from:
 
 - Every mark comes back with the `color` the display paints it, and
-  `a$keys` with the browser's keys and titles, such as "Junctions".
+  `a$keys` with the browser's keys and titles, such as "Aggregate arcs".
 - `junctions$shown` marks the arcs the junctions band draws, by
   `filter$junctions`. Each arc rises to its `arcHeight` share of the band and
   strokes `strokeWidth` px, which R draws at 96 px an inch, as the browser does.

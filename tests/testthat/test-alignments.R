@@ -479,7 +479,7 @@ test_that("every mark takes the engine's color, and every key the browser's word
   }
   expect_false(identical(unique(a$gaps$color[a$gaps$type == "skip"]),
     unique(a$gaps$color[a$gaps$type == "deletion"])))
-  expect_equal(attr(a$keys$junctions, "title"), "Junctions")
+  expect_equal(attr(a$keys$junctions, "title"), "Aggregate arcs")
   expect_equal(a$keys$junctions$label, "Forward transcript strand")
   expect_equal(attr(a$keys$interbase, "title"), "Insertions and clips")
   expect_equal(attr(a$keys$bases, "title"), "Base")
@@ -760,9 +760,9 @@ test_that("a stack draws a key two tracks share once, with every entry either ho
   reverse$junctions$strand <- -1
   reverse$junctions$color <- "#8f8fd8"
   reverse$keys$junctions <- key_frame("Reverse transcript strand", "#8f8fd8",
-    "Junctions")
+    "Aggregate arcs")
   text <- collected(jbrowse_stack(forward, reverse))
-  expect_equal(sum(text == "Junctions"), 1)
+  expect_equal(sum(text == "Aggregate arcs"), 1)
   expect_equal(sum(text %in% c("Forward transcript strand",
     "Reverse transcript strand")), 2)
 })
