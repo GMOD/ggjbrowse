@@ -44,8 +44,10 @@ features_adapter <- function(file, index) {
 #'   (parts `name`, `description` and `subfeatures`, each with its `show`,
 #'   such as `list(description = list(show = FALSE))`; `name` and
 #'   `description` take a `field`, `subfeatures` a `placement` of `"auto"`,
-#'   `"below"` or `"overlay"`), `geneGlyphMode` (`"auto"`, `"all"`,
-#'   `"representative"`), `utrs = list(encoding = list(color = ))`,
+#'   `"below"` or `"overlay"` and the `field` a part's name reads, so a gene
+#'   named by `gene_name` names its transcripts by `transcript_name`),
+#'   `geneGlyphMode` (`"auto"`, `"all"`, `"representative"`),
+#'   `utrs = list(encoding = list(color = ))`,
 #'   `mark = list(height = )`, `filter` (jexl expressions, and `"geneLike"`
 #'   for the genes alone), `chevrons = list(show = )`, `facet` (a field such as
 #'   `"strand"` or `"type"`, or `list(field = , sort = , hidden = )`, which

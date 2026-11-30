@@ -39,8 +39,10 @@ the color object's slots, such as \code{list(field = "type")}), \code{displayMod
 (parts \code{name}, \code{description} and \code{subfeatures}, each with its \code{show},
 such as \code{list(description = list(show = FALSE))}; \code{name} and
 \code{description} take a \code{field}, \code{subfeatures} a \code{placement} of \code{"auto"},
-\code{"below"} or \code{"overlay"}), \code{geneGlyphMode} (\code{"auto"}, \code{"all"},
-\code{"representative"}), \code{utrs = list(encoding = list(color = ))},
+\code{"below"} or \code{"overlay"} and the \code{field} a part's name reads, so a gene
+named by \code{gene_name} names its transcripts by \code{transcript_name}),
+\code{geneGlyphMode} (\code{"auto"}, \code{"all"}, \code{"representative"}),
+\code{utrs = list(encoding = list(color = ))},
 \code{mark = list(height = )}, \code{filter} (jexl expressions, and \code{"geneLike"}
 for the genes alone), \code{chevrons = list(show = )}, \code{facet} (a field such as
 \code{"strand"} or \code{"type"}, or \code{list(field = , sort = , hidden = )}, which

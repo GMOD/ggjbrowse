@@ -1,5 +1,15 @@
 # ggjbrowse (development version)
 
+- The engine is jbrowse-components b114b6f2f2. A feature's parts, such as a
+  gene's transcripts, are named by the new `labels$subfeatures$field`, where
+  they read `labels$name`, so a gene named by `gene_name` no longer names
+  each isoform by it; the field defaults to the name, else the ID, and names
+  a part in `labels` and in `subfeatures$name` alike. A repeat's parts label
+  into one shared row, and a part's label that would run over a sibling's is
+  left out of `labels`. A spliced read's exon keeps at least 3 px when zoomed
+  out, an indicator triangle needs 4 insertions and clips at least and its
+  own type's events to pass the fraction, and a junction count stands clear
+  of the band chips.
 - The engine is jbrowse-components 1d8bf387cd. The junction arcs stand in a
   60 px strip above the coverage by default (`junctions$placement` `"above"`,
   where they drew over it), and `autoplot()` stacks that strip at the height

@@ -23,6 +23,18 @@ test_that("a GFF3 region reads as JBrowse's feature display lays it out", {
   expect_gt(nrow(g$arrows), 0)
 })
 
+test_that("a feature's parts read labels.subfeatures.field, not labels.name", {
+  part_labels <- function(subfeatures) {
+    x <- jbrowse_features(gff, "ctgA:1-25,000", display = list(labels = list(
+      name = "jexl:'gene '+get(feature,'name')",
+      subfeatures = c(list(placement = "below"), subfeatures))))
+    x$labels$text[!is.na(x$labels$subfeature)]
+  }
+  expect_true("EDEN.1" %in% part_labels(list()))
+  expect_true("tx EDEN.1" %in%
+    part_labels(list(field = "jexl:'tx '+get(feature,'name')")))
+})
+
 test_that("a chevron flattens to fit its row", {
   flat <- jbrowse_features(gff, "ctgA:1-25,000",
     display = list(displayMode = "superCompact"))

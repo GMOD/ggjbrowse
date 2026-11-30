@@ -7,7 +7,7 @@ the JBrowse authors) with the packages below, minified.
 - Each package's source is on npm under its name and version
 - The Apache-2.0 text: https://www.apache.org/licenses/LICENSE-2.0
 
-- @babel/runtime 7.29.15
+- @babel/runtime 7.29.16
   License: MIT
   Copyright: Copyright (c) 2014-present Sebastian McKenzie and other contributors
 - @emotion/cache 11.14.0
