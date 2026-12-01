@@ -1,0 +1,470 @@
+---
+title: Synteny from an all-vs-all minimap2 alignment (E. coli strains) in R
+jbrowse_tutorial: allvsall_synteny
+---
+
+Strains of one bacterial species share most of their chromosome and differ by
+gene islands one strain picked up and by stretches that flipped. One minimap2
+run aligns every strain against every other and writes a single all-vs-all PAF.
+We'll read that PAF for five _E. coli_ strains in R: stack the strains with
+ggjbrowse, measure how much of each pair aligns and at what identity, find which
+strains lack K-12's phenylacetate (paa) operon, find the Shiga-toxin genes in
+the stretch of Sakai with no alignment to K-12, and locate IAI39's inversions.
+
+- **In:** the all-vs-all PAF, each strain's FASTA index and RefSeq genes.
+- **Out:** a stack of the five strains, an identity and coverage table for the
+  ten pairs, and tables of the paa operon's coverage, the Shiga-toxin island
+  and IAI39's inverted segments, with ggplot figures of each.
+- **The check:** the website page's statements about the paa operon, the
+  Shiga-toxin genes and IAI39 against the tables, and a count of the PAF's
+  records between two strains against the pair tables.
+
+The same analysis in the JBrowse app is the
+[all-vs-all synteny tutorial](https://jbrowse.org/jb2/docs/tutorials/allvsall_synteny/).
+
+## Prerequisites
+
+In R:
+
+```r
+install.packages(c("remotes", "ggplot2", "dplyr"))
+remotes::install_github("GMOD/ggjbrowse")
+```
+
+Every chunk that runs reads its files by URL. Only the optional `minimap2`
+chunk under [aligning the strains](#align-the-strains-into-one-all-vs-all-paf)
+needs minimap2 and the five strain FASTAs.
+
+<!-- jbrowse
+section: The data
+replace:
+  - from: "The page's commands build local files from these, so run the\n[build script](#reproduce-it-end-to-end) first, or follow the same commands on\nassemblies of your own. The tracks with a hosted URL, such as the identity\ntrack, read jbrowse.org's copy."
+    to: "The code below reads jbrowse.org's copies of the PAF, of each strain's FASTA\nindex and of each strain's RefSeq genes by URL, so there is nothing to download\nby hand."
+-->
+
+<!-- jbrowse
+section: Align the strains into one all-vs-all PAF
+drop:
+  - "minimap2 -c -x asm20 -X all.fa all.fa"
+replace:
+  - from: "The JBrowse assemblies use the strain FASTAs as they are; only the concatenated copy minimap2 aligns has PanSN names, with haplotype `1`\nthroughout. The loop keeps each record's name as the contig, so a strain FASTA\nwith several contigs works the same way, and its assembly keeps those names:"
+    to: "The FASTA indexes and gene files on jbrowse.org name that record `chr`; only\nthe concatenated copy minimap2 aligns has PanSN names, with haplotype `1`\nthroughout. The R below writes that copy and runs minimap2 on it. It keeps each\nrecord's name as the contig, so a strain FASTA with several contigs works the\nsame way."
+-->
+
+```{r minimap2, eval = FALSE}
+strains <- c("K12", "Sakai", "CFT073", "NCTC86", "IAI39")
+renamed <- unlist(lapply(strains, function(strain)
+  sub("^>(\\S+).*", paste0(">", strain, "#1#\\1"),
+    readLines(paste0(strain, ".fa")))))
+writeLines(renamed, "all.fa")
+system2("minimap2", c("-c", "-x", "asm20", "-X", "all.fa", "all.fa"),
+  stdout = "all_vs_all.paf")
+```
+
+- **`-x asm20`** presets minimap2 for assemblies up to about 20% divergent.
+- **`-c`** writes each alignment's base-level CIGAR, which the synteny view
+  draws its indels from.
+- **`-X`** skips each sequence's alignment to itself and aligns each pair of
+  strains once, in one direction, but keeps alignments between repeats within
+  one strain.
+
+With minimap2 2.27 on jbrowse.org's copies of the five FASTAs, this writes the
+hosted PAF record for record.
+
+## Reading the PAF in R
+
+The website's identity track reads jbrowse.org's copy of the PAF through
+`MultiGenomePAFAdapter`, listing the five strains:
+
+<!-- jbrowse
+chunk: track
+assign:
+  ava: ecoli_ava_identity.adapter
+  strains: ecoli_ava_identity.assemblyNames
+-->
+
+Given that adapter config, ggjbrowse's readers name each sequence by its PanSN
+sample, so `K12#1#chr` is contig `chr` of assembly `K12`, and a record serves
+either strain's row whichever way round minimap2 wrote it. Given the bare
+`.paf.gz` path, they read the file as one pairwise alignment, with
+`K12#1#chr` as a contig name.
+
+`jbrowse_contigs()` reads each contig's length, which the readers also need,
+from each strain's FASTA index on jbrowse.org. The strain's RefSeq genes sit
+beside it as a tabix-indexed GFF3:
+
+```{r genomes}
+library(ggjbrowse)
+library(ggplot2)
+library(dplyr)
+
+host <- dirname(ava$uri)
+genomes <- lapply(setNames(strains, strains), function(strain)
+  jbrowse_assembly(file.path(host, paste0(strain, ".fa.gz")), name = strain))
+whole <- function(strain) {
+  jbrowse_contigs(genomes[[strain]])[c("chrom", "start", "end")]
+}
+genes <- function(strain, locus, display = NULL) {
+  gff <- file.path(host, paste0(strain, ".gff.gz"))
+  jbrowse_features(gff, locus, display = display,
+    index = paste0(gff, ".csi"))
+}
+bind_rows(lapply(strains, function(strain) mutate(whole(strain), strain)))
+```
+
+<!-- jbrowse
+section: Stack the strains in a defaultSession
+title: The five strains stacked
+level: -1
+only:
+  - "Row order is a free choice"
+-->
+
+`jbrowse_multiway()` draws the stack as JBrowse's multi-way synteny display
+does. K-12's chromosome is the anchor lane, each other strain takes a lane
+below it in that strain's coordinates, and ribbons join adjacent lanes. The filter is
+the website session's, which hides alignments under 10 kb, and the ribbons color by
+strand, so an inverted stretch is blue:
+
+```{r stack}
+stack <- jbrowse_multiway(ava, whole("K12"), "K12", lanes = strains[-1],
+  display = list(ribbons = list(
+    encoding = list(color = list(field = "strand")),
+    filter = list(list(field = "length", gte = 10000)))))
+stack$lanes |> select(assembly, locus, flipped)
+```
+
+```{r stack-plot, fig.height = 4, fig.cap = "The five strains from one all-vs-all PAF, alignments of 10 kb and over: the gutters from K-12 down to NCTC86 are almost all red, forward, and blue ribbons cross between NCTC86 and IAI39 where IAI39 is inverted"}
+autoplot(stack)
+```
+
+## Identity and coverage per strain pair
+
+The ten pairs of strains each take one `jbrowse_synteny()` read, with both
+whole chromosomes as its rows. Each result's `alignments` holds every record
+between the two strains, with its `strand`, its `length` on the top row and
+its `identity`, one minus minimap2's `de` divergence tag:
+
+```{r pairs}
+pairs <- combn(strains, 2, simplify = FALSE)
+alignments <- bind_rows(lapply(pairs, function(pair)
+  jbrowse_synteny(ava, whole(pair[1]), whole(pair[2]),
+    assemblies = pair)$alignments |>
+    mutate(first = pair[1], second = pair[2])))
+count(alignments, first, second)
+```
+
+Alignments overlap where minimap2 reports a secondary hit, so the share of a
+chromosome that aligns counts each base once. `union_bp()` sums the bases a set
+of intervals covers:
+
+```{r identity}
+union_bp <- function(start, end) {
+  o <- order(start)
+  start <- as.numeric(start[o])
+  end <- as.numeric(end[o])
+  sum(pmax(0, end - pmax(start, lag(cummax(end), default = 0))))
+}
+size <- vapply(strains, function(strain) sum(whole(strain)$end), 0)
+
+per_pair <- alignments |>
+  filter(length >= 10000) |>
+  summarise(
+    first_aligned = union_bp(query_start, query_end) / size[first[1]],
+    second_aligned = union_bp(target_start, target_end) / size[second[1]],
+    identity = weighted.mean(identity, length),
+    .by = c(first, second)) |>
+  arrange(desc(identity))
+per_pair |>
+  mutate(across(c(first_aligned, second_aligned, identity),
+    \(x) sprintf("%.1f%%", 100 * x)))
+```
+
+K-12 and NCTC86 align over most of their chromosomes at 99.7% identity. Every
+other pair aligns over 62% to 84% of each chromosome, at 97.3% to 98.3%.
+
+<!-- jbrowse
+section: Draw each strain's alignments as percent identity
+title: K-12 against each strain by identity
+level: -1
+only:
+  - "With **Display types → Marks**"
+replace:
+  - from: "With **Display types → Marks** in the track menu, JBrowse draws each `ecoli_ava`\nalignment as a line at its identity, one row per strain, with nothing to\nconfigure."
+    to: "The website's identity track draws each alignment of K-12 as a line at its\nidentity, one row per strain."
+-->
+
+From the table, ggplot draws the same plot, each K-12 alignment on its
+strain's row:
+
+```{r identity-plot, fig.height = 4.5, fig.cap = "K-12 against each other strain, each alignment a line at its identity along K-12: NCTC86's lines sit near 100% across the chromosome, and the other strains' lines spread from about 90% to 100%"}
+alignments |>
+  filter(first == "K12") |>
+  mutate(second = factor(second, strains)) |>
+  ggplot() +
+  geom_segment(aes(x = query_start / 1e6, xend = query_end / 1e6,
+    y = 100 * identity, yend = 100 * identity), linewidth = 0.8,
+    colour = "#4e79a7") +
+  facet_grid(second ~ .) +
+  labs(x = "K-12 chr (Mb)", y = "identity (%)") +
+  theme_minimal()
+```
+
+<!-- jbrowse
+section: Read one strain against all the others
+title: The paa operon
+only:
+  - "The figure below shows K-12's phenylacetate"
+replace:
+  - from: "The figure below shows"
+    to: "The website's one-vs-all figure shows"
+  - from: ", with a track of the segments of\na minigraph graph of the same strains above the sections. The\n[E. coli pangenome](/docs/tutorials/pangenome_ecoli) build script writes that\ngraph beside its pggb one."
+    to: "."
+-->
+
+K-12's RefSeq genes give the operon's span, from _paaZ_ to _paaY_. For each
+other strain, we'll count the operon's bases its alignments cover, and find
+where its alignments of 2 kb and over stop on either side:
+
+```{r paa}
+paa_locus <- "chr:1,380,001-1,540,000"
+operon <- genes("K12", paa_locus)$features |>
+  filter(startsWith(name, "paa")) |>
+  select(name, start, end, strand)
+span <- c(start = min(operon$start), end = max(operon$end))
+operon$name
+
+k12_pairs <- filter(alignments, first == "K12")
+covered <- k12_pairs |>
+  filter(query_end > span[["start"]], query_start < span[["end"]]) |>
+  summarise(covered = union_bp(pmax(query_start, span[["start"]]),
+    pmin(query_end, span[["end"]])), .by = second)
+flanks <- k12_pairs |>
+  filter(length >= 2000) |>
+  summarise(
+    stops = max(query_end[query_end <= span[["start"]]]),
+    resumes = min(query_start[query_start >= span[["end"]]]),
+    .by = second)
+paa <- tibble(strain = strains[-1]) |>
+  left_join(covered, by = c(strain = "second")) |>
+  left_join(flanks, by = c(strain = "second")) |>
+  mutate(covered = coalesce(covered, 0),
+    share = covered / (span[["end"]] - span[["start"]]))
+paa
+```
+
+The operon spans 13.5 kb of K-12, and NCTC86's alignments cover all of it. Sakai's, CFT073's and IAI39's
+alignments stop within 200 bp of each other at about 1,446,100, 5 kb before
+_paaZ_, and resume 7 kb to 13 kb past _paaY_.
+
+The stack below puts NCTC86 next to K-12, so its ribbon runs through the operon,
+whose genes are drawn over the anchor lane. Each ribbon joins two adjacent
+lanes, so the white gap under NCTC86 is the stretch Sakai lacks:
+
+```{r paa-stack}
+paa_stack <- jbrowse_multiway(ava, paa_locus, "K12",
+  lanes = c("NCTC86", "Sakai", "CFT073", "IAI39"),
+  display = list(ribbons = list(encoding = list(color = list(field = "strand")))))
+paa_stack$lanes |> select(assembly, locus, flipped)
+paa_genes <- genes("K12", paa_locus, display = list(displayMode = "collapsed",
+  filter = list(list(field = "name", oneOf = as.list(operon$name))),
+  labels = list(name = list(show = FALSE), description = list(show = FALSE))))
+```
+
+```{r paa-stack-plot, fig.height = 4.5, fig.cap = "160 kb around K-12's paa operon, its genes above the K-12 lane: NCTC86's ribbon runs through the operon, and the lanes below NCTC86 have no ribbon across the 26 kb stretch that holds it"}
+autoplot(paa_stack, above = list(`paa operon` = paa_genes))
+```
+
+<!-- jbrowse
+section: Add gene tracks to see what a gap holds
+title: The Shiga-toxin island in Sakai
+only:
+  - "Navigate the K-12 row to"
+replace:
+  - from: "Navigate the K-12 row to `chr:1,026,000-1,126,000` and the Sakai row to\n`chr:1,205,000-1,305,000`."
+    to: "The website reads the K-12 row at `chr:1,026,000-1,126,000` and the Sakai row\nat `chr:1,205,000-1,305,000`."
+-->
+
+`jbrowse_synteny()` reads the same two windows as a pair of rows, and
+`autoplot()` stacks each strain's genes over its row. A third track keeps only
+the Shiga-toxin genes, by name, so their labels fit:
+
+```{r stx}
+k12_window <- "chr:1,026,000-1,126,000"
+sakai_window <- "chr:1,205,000-1,305,000"
+island <- jbrowse_synteny(ava, k12_window, sakai_window,
+  assemblies = c("K12", "Sakai"), labels = c(K12 = "K-12", Sakai = "Sakai"),
+  display = list(encoding = list(color = list(field = "strand"))))
+unlabelled <- list(displayMode = "compact", filter = "geneLike",
+  labels = list(name = list(show = FALSE), description = list(show = FALSE)))
+stx_only <- list(
+  filter = list(list(field = "name", oneOf = list("stx2A", "stx2B"))),
+  labels = list(description = list(show = FALSE)))
+fig <- autoplot(island,
+  above = list(`K-12 genes` = genes("K12", k12_window, unlabelled)),
+  below = list(`Sakai genes` = genes("Sakai", sakai_window, unlabelled),
+    `Shiga toxin 2` = genes("Sakai", sakai_window, stx_only)))
+```
+
+```{r stx-plot, fig.height = jbrowse_height(fig), fig.cap = "K-12 over Sakai at the Sp5 prophage: the wide forward ribbons end at Sakai's 1,246,166, and stx2A and stx2B sit in the stretch to their right that has no ribbon"}
+fig
+```
+
+Every K-12 alignment to Sakai, at any length, either ends before _stx2A_ or
+starts after _stx2B_, and the table below gives the nearest of each:
+
+```{r stx-table}
+stx <- genes("Sakai", sakai_window)$features |>
+  filter(name %in% c("stx2A", "stx2B")) |>
+  select(name, start, end, strand)
+stx
+k12_sakai <- filter(alignments, first == "K12", second == "Sakai")
+k12_sakai |>
+  summarise(
+    over_stx = sum(target_end > min(stx$start) & target_start < max(stx$end)),
+    aligned_until = max(target_end[target_end <= min(stx$start)]),
+    aligned_from = min(target_start[target_start >= max(stx$end)])) |>
+  mutate(unaligned_bp = aligned_from - aligned_until)
+```
+
+Short alignments reach into the prophage from either side, but the nearest end
+15 kb before _stx2A_ and start 6 kb after _stx2B_.
+
+## IAI39's inversions
+
+With the ribbons colored by strand, IAI39's inversions show as blue ribbons in
+the stack above. A dotplot of K-12 against IAI39 draws the same alignments as lines,
+an inverted segment running downhill:
+
+```{r dotplot}
+dot <- jbrowse_dotplot(ava, whole("K12"), whole("IAI39"),
+  assemblies = c("K12", "IAI39"), width = 600,
+  labels = c(K12 = "K-12", IAI39 = "IAI39"),
+  display = list(encoding = list(color = list(field = "strand")),
+    filter = list(list(field = "length", gte = 10000))))
+```
+
+```{r dotplot-plot, fig.height = 5.5, fig.width = 6, fig.cap = "K-12 against IAI39, alignments of 10 kb and over: forward lines run up the diagonal, and reverse lines run downhill at four places along K-12, those near 1 Mb and 2 Mb on K-12 far off the diagonal"}
+autoplot(dot)
+```
+
+We'll merge each pair's reverse-strand alignments of 10 kb and over into runs
+along the second strain, joining alignments less than 50 kb apart, and keep the
+runs of 100 kb and over. Every pair with IAI39 has it second:
+
+```{r runs}
+runs_of <- function(start, end, gap = 50000) {
+  o <- order(start)
+  start <- as.numeric(start[o])
+  end <- as.numeric(end[o])
+  run <- cumsum(start > lag(cummax(end), default = -Inf) + gap)
+  tibble(start, end, run) |>
+    summarise(start = min(start), end = max(end), .by = run) |>
+    select(-run)
+}
+reversed <- alignments |>
+  filter(strand == -1, length >= 10000) |>
+  reframe(runs_of(target_start, target_end), .by = c(first, second)) |>
+  filter(end - start >= 100000)
+count(reversed, first, second)
+```
+
+Only the four pairs with IAI39 have such a run. The stretches of IAI39 that all
+four strains see reversed are its inversions, and the K-12 alignments in each
+give its place on K-12:
+
+```{r inversions}
+overlap <- function(a, b) {
+  inner_join(a, b, by = join_by(overlaps(start, end, start, end))) |>
+    transmute(start = pmax(start.x, start.y), end = pmin(end.x, end.y))
+}
+inversions <- Reduce(overlap, split(select(reversed, start, end),
+  reversed$first))
+inversions |>
+  inner_join(filter(alignments, first == "K12", second == "IAI39",
+    strand == -1, length >= 10000) |>
+      select(k12_start = query_start, k12_end = query_end,
+        iai39_start = target_start, iai39_end = target_end),
+    by = join_by(overlaps(start, end, iai39_start, iai39_end))) |>
+  summarise(k12_start = min(k12_start), k12_end = max(k12_end),
+    .by = c(start, end)) |>
+  rename(iai39_start = start, iai39_end = end) |>
+  mutate(kb = round((iai39_end - iai39_start) / 1000))
+```
+
+IAI39 has five segments reversed against all four other strains, from 163 kb
+to 430 kb. The second and fourth have also swapped places: IAI39's segment at
+0.9 Mb lies at 2.1 Mb on K-12, and its segment at 2.1 Mb lies at 0.9 Mb, which
+the dotplot shows as the downhill lines far off the diagonal.
+
+## The check
+
+The website page makes three statements the tables can test:
+
+- NCTC86's alignments run through K-12's paa operon, and other strains stop at
+  its edge.
+- The stretch of Sakai right of the ribbon, which holds _stx2A_ and _stx2B_,
+  has no alignment to K-12.
+- The inversions are IAI39's.
+
+The ten pair tables also have to hold every record minimap2 wrote between two
+different strains, which we count in the PAF itself:
+
+```{r check}
+paf <- tempfile(fileext = ".paf.gz")
+download.file(ava$uri, paf, quiet = TRUE, mode = "wb")
+records <- readLines(paf)
+sample_of <- function(column) {
+  sub("#.*", "", vapply(strsplit(records, "\t", fixed = TRUE), `[`, "",
+    column))
+}
+between_strains <- sum(sample_of(1) != sample_of(6))
+
+cat(sprintf(paste0(
+  "paa operon covered: %s\n",
+  "K-12 alignments over stx2A or stx2B: %d\n",
+  "pairs with a reversed run of 100 kb or more: %s\n",
+  "records between two strains: %d in the PAF, %d in the pair tables\n"),
+  paste0(paa$strain, " ", round(100 * paa$share), "%", collapse = ", "),
+  sum(k12_sakai$target_end > min(stx$start) &
+    k12_sakai$target_start < max(stx$end)),
+  paste(unique(paste(reversed$first, reversed$second, sep = "-")),
+    collapse = ", "),
+  between_strains, nrow(alignments)))
+```
+
+NCTC86 covers the whole operon and the other three strains none of it, no K-12
+alignment reaches the Shiga-toxin genes, and the only pairs with a reversed run
+are IAI39's four. The ten pair tables hold as many records as the PAF has between
+two strains.
+
+<!-- jbrowse
+section: Reproduce it end to end
+replace:
+  - from: "runs everything on this page, download and preparation included, and needs the\ntools under [Prerequisites](#prerequisites):"
+    to: "runs the website tutorial's steps, download and preparation included, with\nNCBI's `datasets` CLI, minimap2, samtools, htslib and the JBrowse CLI:"
+-->
+
+## Your own data
+
+- Name each sequence `sample#haplotype#contig` before aligning, as the
+  `minimap2` chunk does, and set `ava$uri` to your PAF and `ava$assemblyNames`
+  to your samples. `jbrowse make-pif` indexes a large PAF, and the readers take
+  the `.pif.gz` with a `MultiGenomeIndexedPAFAdapter` config.
+- Point `genomes` at your FASTAs, each with its `.fai` beside it, for the
+  contig lengths, and `genes()` at your annotation.
+- `whole()` gives one contig per strain here. With several, `jbrowse_synteny()`
+  lays them end to end on each row, and `union_bp()` takes intervals on one
+  contig, so group by `query_chrom` or `target_chrom` as well.
+- Change `paa_locus` and `operon` for any island of one strain, and the
+  `length` and `gap` thresholds in `runs_of()` for smaller inversions.
+
+## See also
+
+- [Synteny from an all-vs-all minimap2 alignment](https://jbrowse.org/jb2/docs/tutorials/allvsall_synteny/),
+  the same analysis in the JBrowse app
+- [Synteny](../synteny.md), the comparative readers
+- [TP53 in four primates](../gallery.md#multiway), the gallery's multi-way
+  stack
+- [Complex rearrangements and derivative alleles in R](cancer_sv.md), which
+  reads a contig's PIF
