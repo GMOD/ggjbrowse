@@ -55,11 +55,18 @@ sequence_adapter <- function(reference) {
       slot = "fastaLocation"),
     list(pattern = "", type = "IndexedFastaAdapter", slot = "fastaLocation")))
   if (a$type == "TwoBitAdapter") return(a)
-  a$faiLocation <- location(beside(reference, ".fai"))
+  a$faiLocation <- fasta_index(reference, ".fai")
   if (a$type == "BgzipFastaAdapter") {
-    a$gziLocation <- location(beside(reference, ".gzi"))
+    a$gziLocation <- fasta_index(reference, ".gzi")
   }
   a
+}
+
+fasta_index <- function(reference, suffix) {
+  path <- beside(reference, suffix)
+  location(path, sprintf(paste("the FASTA %s has no %s index beside it, as",
+    "%s: create it with `samtools faidx %s`"), reference, suffix,
+    basename(path), basename(reference)))
 }
 
 #' The contigs of an assembly or a file

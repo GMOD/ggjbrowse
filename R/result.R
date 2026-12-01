@@ -74,7 +74,11 @@
 #' * `ggjbrowse_bad_display`: a `display` slot holds a value the display's
 #'   config schema refuses, which the error names
 #' * `ggjbrowse_bad_region`: a region is neither a locus nor a contig of the
-#'   file, or a data frame of regions reads as 1-based
+#'   file, is empty or reversed, lacks its chrom or start, or a data frame of
+#'   regions reads as 1-based
+#' * `ggjbrowse_missing_file`: a local file is not there, or the index, `.fai`
+#'   or `.gzi` it is read through is not beside it; the error names the file
+#'   and holds its path in its `path` field
 #' * `ggjbrowse_forked`: the engine was started in a forked worker
 #' @name jbrowse_result
 NULL

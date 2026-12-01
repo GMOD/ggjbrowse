@@ -368,8 +368,12 @@ list_column <- function(lengths, values) {
 # file:// URL, each segment percent-encoded so a %, ? or # in a name stays in
 # the name, with the file's modification time and size as a query, which
 # read_range() drops, so a file overwritten in place is a new cache key.
-location <- function(path) {
-  uri <- if (is_url(path)) path else {
+# A local path with no file there is refused with `missing`, the message.
+location <- function(path, missing = sprintf("there is no file %s", path)) {
+  uri <- if (is_url(path)) path else if (!file.exists(path)) {
+    rlang::abort(missing, class = "ggjbrowse_missing_file", path = path,
+      call = NULL)
+  } else {
     full <- normalizePath(path, winslash = "/", mustWork = TRUE)
     info <- file.info(full)
     encoded <- paste(vapply(strsplit(full, "/", fixed = TRUE)[[1]],
@@ -383,8 +387,7 @@ location <- function(path) {
 # The adapter config of the first of `formats` whose `pattern` matches
 # `file`'s name, any URL query aside: its `type`, the file's location in its
 # `slot`, and where it names an `index` type, the index (`index`, else the
-# file's name and that type's extension, or a local file's .csi where only
-# that is beside it), CSI where its name says so
+# first of index_beside() there), CSI where its name says so
 guess_adapter <- function(file, index, formats, expected = NULL) {
   name <- tolower(bare_name(file))
   for (format in formats) {
@@ -392,8 +395,17 @@ guess_adapter <- function(file, index, formats, expected = NULL) {
     adapter <- list(type = format$type)
     adapter[[format$slot]] <- location(file)
     if (!is.null(format$index)) {
-      index <- index %||% index_beside(file, tolower(format$index))
-      adapter$index <- list(location = location(index),
+      tried <- index_beside(file, tolower(format$index))
+      names <- basename(tried)
+      missing <- if (is.null(index)) {
+        sprintf(paste("%s has no %s index beside it, as %s: pass its index",
+          "as `index =`, or create it with `%s`"), file, format$index,
+          if (length(names) > 1) paste(paste(utils::head(names, -1),
+            collapse = ", "), "or", utils::tail(names, 1)) else names,
+          if (format$index == "BAI") "samtools index" else "tabix")
+      } else sprintf("the index %s, passed as `index =`, is not there", index)
+      index <- index %||% tried[1]
+      adapter$index <- list(location = location(index, missing),
         indexType = if (grepl("\\.csi$", tolower(bare_name(index)))) "CSI"
           else format$index)
     }
@@ -403,10 +415,17 @@ guess_adapter <- function(file, index, formats, expected = NULL) {
     call. = FALSE)
 }
 
+# The names `file`'s index of `type` goes by beside it: its name and the
+# type's extension, and for a local file also its name with its extension
+# swapped for the type's, as Picard names a BAM's, and its .csi; any there
+# first
 index_beside <- function(file, type) {
   named <- beside(file, paste0(".", type))
-  csi <- beside(file, ".csi")
-  if (!is_url(file) && !file.exists(named) && file.exists(csi)) csi else named
+  if (is_url(file)) named else {
+    near <- unique(c(named, sub("\\.[^./\\\\]*$", paste0(".", type), file),
+      beside(file, ".csi")))
+    c(near[file.exists(near)], near[!file.exists(near)])
+  }
 }
 
 # The adapter config the engine reads `file` through: a track's own adapter

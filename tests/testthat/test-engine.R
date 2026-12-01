@@ -49,6 +49,37 @@ test_that("a local file with only a .csi beside it reads through that index", {
   expect_equal(features_adapter(vcf, NULL)$index$indexType, "TBI")
 })
 
+test_that("a file or index that is not there stops naming it", {
+  dir <- withr::local_tempdir()
+  file.copy(bam, dir)
+  copy <- file.path(dir, basename(bam))
+  expect_error(jbrowse_alignments(copy, "ctgA:1-1000"), paste0(
+    "has no BAI index beside it, as volvox-sorted.bam.bai, volvox-sorted.bai ",
+    "or volvox-sorted.bam.csi: pass its index as `index =`"),
+    class = "ggjbrowse_missing_file")
+  vcf <- file.path(dir, "x.vcf.gz")
+  file.copy(extdata("1000g_dcst2.vcf.gz"), vcf)
+  expect_error(jbrowse_variants(vcf, "chr1:1-1000"),
+    "x.vcf.gz has no TBI index beside it.*`tabix`",
+    class = "ggjbrowse_missing_file")
+  expect_error(jbrowse_alignments(file.path(dir, "nope.bam"), "ctgA:1-1000"),
+    "there is no file .*nope.bam", class = "ggjbrowse_missing_file")
+  expect_error(jbrowse_alignments(bam, "ctgA:1-1000",
+    index = file.path(dir, "nope.bai")), "passed as `index =`, is not there",
+    class = "ggjbrowse_missing_file")
+})
+
+test_that("a BAM's index named as Picard names it, x.bai, is found", {
+  dir <- withr::local_tempdir()
+  copy <- file.path(dir, "x.bam")
+  file.copy(bam, copy)
+  file.copy(paste0(bam, ".bai"), file.path(dir, "x.bai"))
+  expect_match(alignments_adapter(copy, NULL)$index$location$uri,
+    "/x\\.bai\\?")
+  expect_equal(nrow(jbrowse_alignments(copy, "ctgA:1-1000")$reads),
+    nrow(jbrowse_alignments(bam, "ctgA:1-1000")$reads))
+})
+
 test_that("a nested column reads as a list column, a missing row NA", {
   wire <- jsonlite::fromJSON(paste0('{"t": {"n": [1, 2, 3], "x": {"$list": ',
     '{"lengths": [2, -1, 1], "values": [4, 5, 6]}}}}'), simplifyVector = TRUE,

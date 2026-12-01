@@ -85,7 +85,11 @@ and warns, its reason in \code{regions$missing}
 \item \code{ggjbrowse_bad_display}: a \code{display} slot holds a value the display's
 config schema refuses, which the error names
 \item \code{ggjbrowse_bad_region}: a region is neither a locus nor a contig of the
-file, or a data frame of regions reads as 1-based
+file, is empty or reversed, lacks its chrom or start, or a data frame of
+regions reads as 1-based
+\item \code{ggjbrowse_missing_file}: a local file is not there, or the index, \code{.fai}
+or \code{.gzi} it is read through is not beside it; the error names the file
+and holds its path in its \code{path} field
 \item \code{ggjbrowse_forked}: the engine was started in a forked worker
 }
 }

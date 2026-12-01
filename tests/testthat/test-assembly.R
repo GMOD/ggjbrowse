@@ -27,6 +27,21 @@ test_that("an assembly reads each file under its own name and the tables under t
     signal, by_alias))
 })
 
+test_that("a FASTA with no .fai or .gzi beside it stops naming the index", {
+  dir <- withr::local_tempdir()
+  fa <- file.path(dir, "x.fa")
+  file.copy(extdata("volvox.fa"), fa)
+  expect_error(jbrowse_sequence(fa, "ctgA:1-10"), paste(
+    "the FASTA .*x.fa has no .fai index beside it, as x.fa.fai: create it",
+    "with `samtools faidx x.fa`"), class = "ggjbrowse_missing_file")
+  gz <- file.path(dir, "x.fa.gz")
+  file.copy(extdata("gapdh_hg38.fa.gz"), gz)
+  file.copy(extdata("gapdh_hg38.fa.gz.fai"), paste0(gz, ".fai"))
+  expect_error(jbrowse_sequence(gz, "chr12:6,534,201-6,534,210"),
+    "has no .gzi index beside it, as x.fa.gz.gzi",
+    class = "ggjbrowse_missing_file")
+})
+
 test_that("a contig's alias alone reads the file's contig whole", {
   gff <- extdata("gapdh_gencode.gff3.gz")
   whole <- jbrowse_features(gff, "chr12", assembly = hg38)
