@@ -80,6 +80,16 @@ test_that("a BAM's index named as Picard names it, x.bai, is found", {
     nrow(jbrowse_alignments(bam, "ctgA:1-1000")$reads))
 })
 
+test_that("a file whose name has no extension is not its own index", {
+  copy <- file.path(withr::local_tempdir(), "reads")
+  file.copy(bam, copy)
+  expect_error(jbrowse_alignments(copy, "ctgA:1-1000"),
+    "reads has no BAI index beside it", class = "ggjbrowse_missing_file")
+  file.create(paste0(copy, ".csi"))
+  expect_match(alignments_adapter(copy, NULL)$index$location$uri,
+    "/reads\\.csi\\?")
+})
+
 test_that("a nested column reads as a list column, a missing row NA", {
   wire <- jsonlite::fromJSON(paste0('{"t": {"n": [1, 2, 3], "x": {"$list": ',
     '{"lengths": [2, -1, 1], "values": [4, 5, 6]}}}}'), simplifyVector = TRUE,

@@ -183,11 +183,18 @@ with_record_columns <- function(d, x, wanted) {
         values <- parent[[column]][at]
         stated <- !is.na(at) & !is.na(values)
         d[[column]] <- if (is.null(d[[column]])) values
-          else replace(d[[column]], stated, values[stated])
+          else overlaid(d[[column]], values, stated)
       }
     }
   }
   d
+}
+
+overlaid <- function(under, over, stated) {
+  if (is.factor(under) || is.factor(over)) {
+    factor(replace(as.character(under), stated, as.character(over[stated])),
+      levels = union(levels(as.factor(under)), levels(as.factor(over))))
+  } else replace(under, stated, over[stated])
 }
 
 #' @export

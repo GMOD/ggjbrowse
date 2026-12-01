@@ -280,6 +280,28 @@ test_that("a key lists every label, several of one color included", {
   expect_equal(key$label, legend$label)
 })
 
+test_that("a geom takes a constant in its mapping", {
+  reads <- jbrowse_alignments(extdata("volvox-sorted.bam"), "ctgA:1-1,000")
+  drawn <- layer_data(ggplot(reads) + geom_jbrowse_reads(aes(fill = "reads",
+    alpha = 0.5)), 1)
+  expect_equal(length(unique(drawn$fill)), 1)
+  expect_gt(nrow(drawn), 0)
+})
+
+test_that("a factor both parents hold keeps each record's own value", {
+  genes <- jbrowse_features(extdata("volvox.sort.gff3.gz"), "ctgA:1-10,000")
+  genes$features$level <- factor("gene")
+  genes$subfeatures$level <- factor("transcript")
+  expect_no_warning(d <- with_record_columns(genes$rects, genes, "level"))
+  expect_equal(levels(d$level), c("gene", "transcript"))
+  expect_equal(as.character(d$level),
+    ifelse(is.na(d$subfeature), "gene", "transcript"))
+  genes$subfeatures$level <- "transcript"
+  d <- with_record_columns(genes$rects, genes, "level")
+  expect_equal(as.character(d$level),
+    ifelse(is.na(d$subfeature), "gene", "transcript"))
+})
+
 test_that("the multi-layer geoms take any column of their tables", {
   paired <- jbrowse_alignments(extdata("volvox-simple-inv-paired.bam"), "ctgA:18,001-32,000",
      display = list(readConnections = list(show = TRUE)))

@@ -427,8 +427,8 @@ index_location <- function(file, index, type) {
 index_beside <- function(file, type) {
   named <- beside(file, paste0(".", type))
   if (is_url(file)) named else {
-    near <- unique(c(named, sub("\\.[^./\\\\]*$", paste0(".", type), file),
-      if (type != "crai") beside(file, ".csi")))
+    near <- setdiff(c(named, sub("\\.[^./\\\\]*$", paste0(".", type), file),
+      if (type != "crai") beside(file, ".csi")), file)
     c(near[file.exists(near)], near[!file.exists(near)])
   }
 }

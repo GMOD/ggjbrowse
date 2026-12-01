@@ -70,8 +70,10 @@ mapped_names <- function(mapping) {
       unlist(lapply(as.list(expr)[-1], names_in, env))
     }
   }
-  unique(unlist(lapply(mapping, function(quo) {
-    names_in(rlang::quo_get_expr(quo), rlang::quo_get_env(quo))
+  unique(unlist(lapply(mapping, function(value) {
+    if (rlang::is_quosure(value)) {
+      names_in(rlang::quo_get_expr(value), rlang::quo_get_env(value))
+    }
   })))
 }
 
