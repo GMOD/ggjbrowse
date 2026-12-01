@@ -83,8 +83,7 @@ with_inset <- function(d, model) {
 #'   `alignmentConnectorCurves` at the figure's pixels per base, so a dip
 #'   flattens as the figure zooms out. A dip below its section's last row
 #'   runs down over the sections under it, as the display draws it, and
-#'   leaves the panel's y axis on the rows. `geom_jbrowse_chains()` is its
-#'   deprecated name
+#'   leaves the panel's y axis on the rows
 #' * `geom_jbrowse_mismatches()`, `geom_jbrowse_insertions()`,
 #'   `geom_jbrowse_clips()`, `geom_jbrowse_modifications()`: the marks on the
 #'   reads; `geom_jbrowse_letters()` writes the mismatched bases, faded as
@@ -271,13 +270,6 @@ makeContext.ggjbrowse_spill <- function(x) {
 
 # The chords the display's connector strip is built from
 CONNECTOR_SEGMENTS <- 48
-
-#' @rdname geom_jbrowse_reads
-#' @export
-geom_jbrowse_chains <- function(mapping = NULL, data = NULL, ...) {
-  .Deprecated("geom_jbrowse_connectors")
-  geom_jbrowse_connectors(mapping, data, ...)
-}
 
 #' @rdname geom_jbrowse_reads
 #' @export

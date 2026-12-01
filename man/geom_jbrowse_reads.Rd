@@ -5,7 +5,6 @@
 \alias{geom_jbrowse_deletion_lengths}
 \alias{geom_jbrowse_overlaps}
 \alias{geom_jbrowse_connectors}
-\alias{geom_jbrowse_chains}
 \alias{geom_jbrowse_skips}
 \alias{geom_jbrowse_deletions}
 \alias{geom_jbrowse_modifications}
@@ -32,8 +31,6 @@ geom_jbrowse_deletion_lengths(mapping = NULL, data = NULL, width = NULL, ...)
 geom_jbrowse_overlaps(mapping = NULL, data = NULL, ...)
 
 geom_jbrowse_connectors(mapping = NULL, data = NULL, width = NULL, ...)
-
-geom_jbrowse_chains(mapping = NULL, data = NULL, ...)
 
 geom_jbrowse_skips(mapping = NULL, data = NULL, ...)
 
@@ -136,8 +133,7 @@ placed by the engine's
 \code{alignmentConnectorCurves} at the figure's pixels per base, so a dip
 flattens as the figure zooms out. A dip below its section's last row
 runs down over the sections under it, as the display draws it, and
-leaves the panel's y axis on the rows. \code{geom_jbrowse_chains()} is its
-deprecated name
+leaves the panel's y axis on the rows
 \item \code{geom_jbrowse_mismatches()}, \code{geom_jbrowse_insertions()},
 \code{geom_jbrowse_clips()}, \code{geom_jbrowse_modifications()}: the marks on the
 reads; \code{geom_jbrowse_letters()} writes the mismatched bases, faded as
