@@ -395,18 +395,9 @@ guess_adapter <- function(file, index, formats, expected = NULL) {
     adapter <- list(type = format$type)
     adapter[[format$slot]] <- location(file)
     if (!is.null(format$index)) {
-      tried <- index_beside(file, tolower(format$index))
-      names <- basename(tried)
-      missing <- if (is.null(index)) {
-        sprintf(paste("%s has no %s index beside it, as %s: pass its index",
-          "as `index =`, or create it with `%s`"), file, format$index,
-          if (length(names) > 1) paste(paste(utils::head(names, -1),
-            collapse = ", "), "or", utils::tail(names, 1)) else names,
-          if (format$index == "BAI") "samtools index" else "tabix")
-      } else sprintf("the index %s, passed as `index =`, is not there", index)
-      index <- index %||% tried[1]
-      adapter$index <- list(location = location(index, missing),
-        indexType = if (grepl("\\.csi$", tolower(bare_name(index)))) "CSI"
+      at <- index_location(file, index, format$index)
+      adapter$index <- list(location = at,
+        indexType = if (grepl("\\.csi$", tolower(bare_name(at$uri)))) "CSI"
           else format$index)
     }
     return(adapter)
@@ -415,15 +406,29 @@ guess_adapter <- function(file, index, formats, expected = NULL) {
     call. = FALSE)
 }
 
+# The location of `file`'s index of `type` (BAI, CRAI or TBI): `index`, else
+# the first of index_beside() there, refused where it is not there
+index_location <- function(file, index, type) {
+  tried <- index_beside(file, tolower(type))
+  names <- basename(tried)
+  location(index %||% tried[1], if (is.null(index)) {
+    sprintf(paste("%s has no %s index beside it, as %s: pass its index as",
+      "`index =`, or create it with `%s`"), file, type,
+      if (length(names) > 1) paste(paste(utils::head(names, -1),
+        collapse = ", "), "or", utils::tail(names, 1)) else names,
+      if (type == "TBI") "tabix" else "samtools index")
+  } else sprintf("the index %s, passed as `index =`, is not there", index))
+}
+
 # The names `file`'s index of `type` goes by beside it: its name and the
 # type's extension, and for a local file also its name with its extension
-# swapped for the type's, as Picard names a BAM's, and its .csi; any there
-# first
+# swapped for the type's, as Picard names a BAM's, and, but for a CRAM, its
+# .csi; any there first
 index_beside <- function(file, type) {
   named <- beside(file, paste0(".", type))
   if (is_url(file)) named else {
     near <- unique(c(named, sub("\\.[^./\\\\]*$", paste0(".", type), file),
-      beside(file, ".csi")))
+      if (type != "crai") beside(file, ".csi")))
     c(near[file.exists(near)], near[!file.exists(near)])
   }
 }

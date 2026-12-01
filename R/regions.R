@@ -138,10 +138,10 @@ read_regions <- function(table, adapter, regions, assembly, display = NULL,
 # `contigs()` lists, a data frame of `chrom`, `start` and `end`, or a GRanges;
 # loci in one string are split at whitespace, as the location box splits
 # them; refused where none is given, or one lacks its chrom or start, or is
-# empty, reversed or starts before the contig. A contig name `contigs()` lacks matches its `canonical` column
-# through `canonical()`, so "12" reads a file's chr12 under an assembly
-# aliasing them, and keeps the name it was given. An end left `NA` is its
-# reader's to resolve or refuse.
+# empty, reversed or starts before the contig. A contig name `contigs()`
+# lacks matches its `canonical` column through `canonical()`, so "12" reads a
+# file's chr12 under an assembly aliasing them, and keeps the name it was
+# given. An end left `NA` is its reader's to resolve or refuse.
 regions_of <- function(region, contigs = NULL, canonical = NULL) {
   regions <- parsed_regions(region, contigs, canonical)
   unnamed <- is.na(regions$chrom) | is.na(regions$start)

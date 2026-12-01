@@ -305,3 +305,13 @@ test_that("a list column of arrays keeps each row's arrays", {
   rows <- list_column(c(2, 1), list(c(1, 2), 3, 4))
   expect_equal(rows, list(list(c(1, 2), 3), list(4)))
 })
+
+test_that("a CRAM with no .crai beside it stops naming the index", {
+  dir <- withr::local_tempdir()
+  cram <- file.path(dir, "x.cram")
+  file.copy(extdata("volvox-sorted.cram"), cram)
+  expect_error(alignments_adapter(cram, NULL), "has no CRAI index beside it",
+    class = "ggjbrowse_missing_file")
+  file.copy(extdata("volvox-sorted.cram.crai"), file.path(dir, "x.crai"))
+  expect_match(alignments_adapter(cram, NULL)$craiLocation$uri, "/x\\.crai\\?")
+})
