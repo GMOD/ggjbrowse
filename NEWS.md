@@ -1,10 +1,17 @@
 # ggjbrowse (development version)
 
+- `jbrowse_variants()` and `jbrowse_features()` take a VariantAnnotation `VCF`
+  or a `vcfR` object as `file`, so records filtered in R draw without a file
+  to write. VariantAnnotation names a record with no ID by its position and
+  alleles. An object no reader takes stops with an error naming its class.
 - A whole VCF whose header states no contig lengths reads with
   `jbrowse_variants()` where its samples pass 5 million rows, which refused it,
   or for TCGA's 87,574 records of 979 tumors ended R. `jbrowse_features()`
-  refuses that file with `ggjbrowse_too_large`, where it ended R too. A VCF of
-  about twice its text or more can still end R.
+  refuses that file with `ggjbrowse_too_large`, where it ended R too.
+- A bgzipped VCF whose records would fill the engine's heap is refused with
+  `ggjbrowse_too_large`, its `limit` `"heap"`, where it ended R: at about 1.4
+  million records with no INFO, or 1.1 GB of genotypes. A plain VCF of that
+  size can still end R.
 - A local file that is not there, or a BAM's, CRAM's or VCF's index, a
   FASTA's `.fai` or a bgzipped FASTA's `.gzi`, stops with a
   `ggjbrowse_missing_file` error naming it, where `normalizePath()` raised

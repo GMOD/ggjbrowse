@@ -17,7 +17,8 @@ jbrowse_variants(
 }
 \arguments{
 \item{file}{a VCF, bgzipped with a tabix or CSI index beside it, or plain;
-a path or a URL; or a JBrowse track's \code{adapter} config, as a list}
+a path or a URL; a VariantAnnotation \code{VCF} or a \code{vcfR} object, such as one
+filtered in R; or a JBrowse track's \code{adapter} config, as a list}
 
 \item{region}{the regions to read, read as one view and drawn end to end
 on one axis as a JBrowse view lays them out: loci as JBrowse's location

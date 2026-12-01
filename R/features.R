@@ -25,9 +25,10 @@ features_adapter <- function(file, index) {
 #' are the display's pixels, down from the track's top.
 #'
 #' @param file a GFF3, GTF, BED or VCF file (plain, or bgzipped with a tabix
-#'   or CSI index beside it) or a BigBed, a path or a URL; or a JBrowse track's
-#'   `adapter` config, as a list, for an adapter's own settings, or a
-#'   `FromConfigAdapter` whose `features` list them inline
+#'   or CSI index beside it) or a BigBed, a path or a URL; a VariantAnnotation
+#'   `VCF` or a `vcfR` object; or a JBrowse track's `adapter` config, as a
+#'   list, for an adapter's own settings, or a `FromConfigAdapter` whose
+#'   `features` list them inline
 #' @param region the regions to read, read as one view and drawn end to end
 #'   on one axis as a JBrowse view lays them out: loci as JBrowse's location
 #'   box writes them (`"ctgA:1,001-9,000"`, 1-based and inclusive), contig
@@ -164,7 +165,8 @@ jbrowse_features <- function(file, region = NULL, display = NULL,
                              width = DEFAULT_WIDTH, assembly = NULL,
                              color_by_cds = FALSE, amino_acids = TRUE,
                              index = NULL, byte_limit = 2e8) {
-  adapter <- adapter_of(file, function() features_adapter(file, index))
+  adapter <- adapter_of(written_vcf(file), function()
+    features_adapter(file, index))
   assembly <- assembly_config(assembly)
   regions <- to_record_ends(reader_regions(adapter, region, assembly),
     adapter, assembly, byte_limit)
@@ -173,7 +175,7 @@ jbrowse_features <- function(file, region = NULL, display = NULL,
   t <- read_regions("features", adapter, regions, assembly, display,
     bpPerPx = sum(regions$end - regions$start) / width,
     colorByFrame = color_by_cds, aminoAcids = amino_acids,
-    byteLimit = byte_limit)
+    byteLimit = byte_limit, heapLimit = HEAP_LIMIT)
   key <- engine_key(t$legend, t$legendTitle)
   features <- table_of(t, "features")
   features <- cbind(feature = match(features$id, unique(features$id)),

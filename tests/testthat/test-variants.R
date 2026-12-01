@@ -333,3 +333,41 @@ test_that("a matrix cell is at least a display pixel and a device pixel tall", {
   expect_equal(drawn_px("columns", 0.5), c(1, 1), tolerance = 0.02)
   expect_equal(drawn_px("columns", 0.5, res = 48), c(2, 2), tolerance = 0.02)
 })
+
+dcst2_vcf <- function() {
+  system.file("extdata", "1000g_dcst2.vcf.gz", package = "ggjbrowse")
+}
+
+test_that("a filtered VariantAnnotation VCF draws the records it holds", {
+  skip_if_not_installed("VariantAnnotation")
+  locus <- GenomicRanges::GRanges("1", IRanges::IRanges(155000001, 155050000))
+  vcf <- VariantAnnotation::readVcf(dcst2_vcf(), "hg19",
+    param = VariantAnnotation::ScanVcfParam(which = locus))
+  whole <- jbrowse_variants(dcst2_vcf(), locus)
+  expect_setequal(jbrowse_variants(vcf)$variants$name, whole$variants$name)
+  kept <- jbrowse_variants(vcf[1:20])
+  expect_equal(kept$variants$name, names(vcf)[1:20])
+  expect_equal(kept$variants$start, whole$variants$start[1:20])
+  expect_equal(nrow(jbrowse_features(vcf[1:20])$features), 20)
+})
+
+test_that("a filtered vcfR object draws the records it holds", {
+  skip_if_not_installed("vcfR")
+  x <- vcfR::read.vcfR(dcst2_vcf(), verbose = FALSE)[1:20, ]
+  v <- jbrowse_variants(x)
+  expect_equal(v$variants$start, as.numeric(vcfR::getPOS(x)) - 1)
+  expect_equal(nrow(v$rows), ncol(x@gt) - 1)
+})
+
+test_that("an object no reader takes is named in the error", {
+  expect_error(jbrowse_variants(quote(x)), "adapter config, not a name")
+})
+
+test_that("a filter keeping no record says so, and reads empty in a region", {
+  skip_if_not_installed("vcfR")
+  x <- vcfR::read.vcfR(dcst2_vcf(), verbose = FALSE)[0, ]
+  expect_error(jbrowse_variants(x), "holds no records",
+    class = "ggjbrowse_bad_region")
+  expect_warning(v <- jbrowse_variants(dcst2_vcf(), "1:1-100"), NA)
+  expect_equal(nrow(v$variants), 0)
+})

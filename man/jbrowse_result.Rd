@@ -79,8 +79,8 @@ Each error a reader raises has a class, which a \code{\link[=tryCatch]{tryCatch(
 matches:
 \itemize{
 \item \code{ggjbrowse_too_large}: the regions pass \code{span_limit} or \code{byte_limit},
-which the error names, or a whole file or contig passes 5 million rows
-in a table
+which the error names, a whole file or contig passes 5 million rows in
+a table, or a VCF's records would fill the engine's heap
 \item \code{ggjbrowse_missing_contig}: no region's contig is one the file lists. A
 region on such a contig beside others on the file's contigs reads empty
 and warns, its reason in \code{regions$missing}

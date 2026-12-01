@@ -4,11 +4,9 @@ VCF_FORMATS <- list(
     slot = "vcfGzLocation", index = "TBI"))
 
 # A VCF's adapter, read off its extension, any other name read as bgzipped
-variants_adapter <- function(file, index, samples) {
-  adapter <- guess_adapter(file, index, c(VCF_FORMATS, list(list(pattern = "",
+variants_adapter <- function(file, index) {
+  guess_adapter(file, index, c(VCF_FORMATS, list(list(pattern = "",
     type = "VcfTabixAdapter", slot = "vcfGzLocation", index = "TBI"))))
-  if (!is.null(samples)) adapter$samplesTsvLocation <- location(samples)
-  adapter
 }
 
 #' Read a region of a multi-sample VCF as JBrowse paints it
@@ -27,7 +25,8 @@ variants_adapter <- function(file, index, samples) {
 #' FILTER, INFO and FORMAT columns.
 #'
 #' @param file a VCF, bgzipped with a tabix or CSI index beside it, or plain;
-#'   a path or a URL; or a JBrowse track's `adapter` config, as a list
+#'   a path or a URL; a VariantAnnotation `VCF` or a `vcfR` object, such as one
+#'   filtered in R; or a JBrowse track's `adapter` config, as a list
 #' @param region the regions to read, read as one view and drawn end to end
 #'   on one axis as a JBrowse view lays them out: loci as JBrowse's location
 #'   box writes them (`"ctgA:1,001-9,000"`, 1-based and inclusive), contig
@@ -125,12 +124,16 @@ variants_adapter <- function(file, index, samples) {
 jbrowse_variants <- function(file, region = NULL, display = NULL,
                              width = DEFAULT_WIDTH, assembly = NULL,
                              samples = NULL, index = NULL, byte_limit = 2e8) {
-  adapter <- adapter_of(file, function() variants_adapter(file, index, samples))
+  adapter <- adapter_of(written_vcf(file), function()
+    variants_adapter(file, index))
+  if (!is.list(file) && !is.null(samples)) {
+    adapter$samplesTsvLocation <- location(samples)
+  }
   assembly <- assembly_config(assembly)
   regions <- to_record_ends(reader_regions(adapter, region, assembly),
     adapter, assembly, byte_limit)
   t <- read_regions("variants", adapter, regions, assembly, display,
-    byteLimit = byte_limit)
+    byteLimit = byte_limit, heapLimit = HEAP_LIMIT)
   x <- in_one_call(variants_result(t), regions, t, width)
   x$variants$opacity <- density_alpha(x$variants, diff(xlim_of(x)) / width)
   x

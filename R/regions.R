@@ -7,6 +7,10 @@ LOCUS <- "^(.+):([0-9,]+)(-|\\.\\.)([0-9,]+)$"
 # A contig the index shows empty is left out; one it cannot tell about stays.
 WHOLE_FILE_ROWS <- 5e6
 
+# The most of the engine's heap a VCF's records may fill, as it estimates
+# them. V8 ends R at about 1.4e9 bytes.
+HEAP_LIMIT <- 1.2e9
+
 # Each contig a file lists, from 0 to the length the file or `assembly`
 # states, its `canonical` name in the assembly, and whether the file's index
 # shows records there: `NA` where it cannot tell
@@ -80,6 +84,10 @@ reader_regions <- function(adapter, region, assembly = NULL) {
   regions <- if (is.null(region)) {
     all <- contigs()
     all <- all[!all$has_data %in% FALSE, c("chrom", "start", "end")]
+    if (!nrow(all)) {
+      rlang::abort("the file holds no records: pass a region to read it empty",
+        class = "ggjbrowse_bad_region", call = NULL)
+    }
     rownames(all) <- NULL
     structure(all, whole = TRUE)
   } else {

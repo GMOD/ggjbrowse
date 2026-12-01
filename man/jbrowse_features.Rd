@@ -18,9 +18,10 @@ jbrowse_features(
 }
 \arguments{
 \item{file}{a GFF3, GTF, BED or VCF file (plain, or bgzipped with a tabix
-or CSI index beside it) or a BigBed, a path or a URL; or a JBrowse track's
-\code{adapter} config, as a list, for an adapter's own settings, or a
-\code{FromConfigAdapter} whose \code{features} list them inline}
+or CSI index beside it) or a BigBed, a path or a URL; a VariantAnnotation
+\code{VCF} or a \code{vcfR} object; or a JBrowse track's \code{adapter} config, as a
+list, for an adapter's own settings, or a \code{FromConfigAdapter} whose
+\code{features} list them inline}
 
 \item{region}{the regions to read, read as one view and drawn end to end
 on one axis as a JBrowse view lays them out: loci as JBrowse's location

@@ -464,6 +464,15 @@ test_that("the samples past the row limit refuse features and not variants", {
   expect_equal(nrow(jbrowse_variants(vcf)$variants), 3)
 })
 
+test_that("a VCF's records past the engine's heap are refused", {
+  local_mocked_bindings(HEAP_LIMIT = 1000)
+  for (read in list(jbrowse_features, jbrowse_variants)) {
+    e <- expect_error(read(unstated_lengths()), "heap limit; read a smaller",
+      class = "ggjbrowse_too_large")
+    expect_equal(e$limit, "heap")
+  }
+})
+
 vep <- function() {
   vcf <- tempfile(fileext = ".vcf")
   writeLines(c("##fileformat=VCFv4.2",

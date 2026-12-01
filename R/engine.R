@@ -114,9 +114,9 @@ jbrowse_reset <- function() {
 #' engine frees for its next reads.
 #'
 #' The engine's V8 stops at a heap of about 1.4 GB, which files parsed whole
-#' reach first, since a 24 MB plain VCF parses to about 220 MiB. A bgzipped VCF
-#' read whole holds its uncompressed text, so one of 1 GB or more can reach it,
-#' which ends R: read such a file a region at a time.
+#' reach first, since a 24 MB plain VCF parses to about 220 MiB. A bgzipped
+#' VCF's records are refused on an estimate of what they fill. A plain VCF is parsed first,
+#' and one that reaches it ends R: bgzip and index a large one.
 #' @param limit The bound in bytes, `Inf` for none. A smaller one evicts at
 #'   once. `NULL` leaves it as it is.
 #' @return A list: `limit`; `decoded`, the bytes of decoded records held;
@@ -221,6 +221,10 @@ engine_error <- function(message, display = NULL) {
   }
   if (grepl("-row limit", message, fixed = TRUE)) {
     rlang::abort(message, class = "ggjbrowse_too_large", limit = "rows",
+      call = NULL)
+  }
+  if (grepl("-byte heap limit", message, fixed = TRUE)) {
+    rlang::abort(message, class = "ggjbrowse_too_large", limit = "heap",
       call = NULL)
   }
   union <- regmatches(message, regexec("No matching type for union (\\S+)",
@@ -439,8 +443,22 @@ index_beside <- function(file, type) {
 # config as given, each of its locations a path or URL made readable, or else
 # the one `guess` makes of a path or URL
 adapter_of <- function(file, guess) {
-  if (!is.list(file)) return(guess())
-  readable(file)
+  if (is.list(file)) return(readable(file))
+  if (!is.character(file)) {
+    stop("`file` is a path, a URL or an adapter config, not a ",
+      class(file)[1], call. = FALSE)
+  }
+  guess()
+}
+
+# `file`, or where it is a VCF held in R, VariantAnnotation's or vcfR's, the
+# adapter of the temporary file its own package writes it to
+written_vcf <- function(x) {
+  if (!inherits(x, c("VCF", "vcfR"))) return(x)
+  path <- tempfile(fileext = ".vcf")
+  if (inherits(x, "vcfR")) vcfR::write.vcf(x, path)
+  else VariantAnnotation::writeVcf(x, path)
+  list(type = "VcfAdapter", vcfLocation = location(path))
 }
 
 # A config with each location in it, a `uri` or `localPath`, a path or URL
