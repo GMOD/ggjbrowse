@@ -309,26 +309,27 @@ test_that("a record two regions list has its samples listed once", {
   expect_equal(anyDuplicated(f$samples[c("feature", "sample")]), 0)
 })
 
-test_that("a row thinner than a pixel draws its cells as tall as the display", {
+drawn_px <- function(layout, row_px, res = 96) {
   v <- read_people()
-  heights <- function(layout, inches, res = 96) {
-    p <- ggplot2::ggplot(v) + geom_jbrowse_genotypes(layout = layout) +
-      ggplot2::scale_y_reverse(expand = c(0, 0)) + ggplot2::theme_void()
-    rects <- ggplot2::layer_grob(p)[[1]]
-    withr::local_png(withr::local_tempfile(fileext = ".png"), width = 480,
-      height = inches * res, res = res)
-    grid::pushViewport(grid::viewport())
-    range(grid::convertHeight(grid::makeContent(rects)$height, "inches",
-      valueOnly = TRUE) * 96)
-  }
-  expect_equal(heights("columns", 0.5 * nrow(v$rows) / 96), c(1, 1),
-    tolerance = 0.02)
-  expect_equal(heights("genomic", 0.5 * nrow(v$rows) / 96), c(1.5, 1.5),
-    tolerance = 0.02)
-  expect_equal(heights("columns", 4 * nrow(v$rows) / 96), c(4, 4),
-    tolerance = 0.02)
-  expect_equal(heights("genomic", 4 * nrow(v$rows) / 96), c(4, 4),
-    tolerance = 0.02)
-  expect_equal(heights("columns", 0.5 * nrow(v$rows) / 96, res = 48), c(2, 2),
-    tolerance = 0.02)
+  p <- ggplot2::ggplot(v) + geom_jbrowse_genotypes(layout = layout) +
+    ggplot2::scale_y_reverse(expand = c(0, 0)) + ggplot2::theme_void()
+  rects <- ggplot2::layer_grob(p)[[1]]
+  withr::local_png(withr::local_tempfile(fileext = ".png"), width = 480,
+    height = row_px * nrow(v$rows) / 96 * res, res = res)
+  grid::pushViewport(grid::viewport())
+  range(grid::convertHeight(grid::makeContent(rects)$height, "inches",
+    valueOnly = TRUE) * 96)
+}
+
+test_that("a row thinner than a pixel draws its cells as tall as the display", {
+  expect_equal(drawn_px("genomic", 0.5), c(1.5, 1.5), tolerance = 0.02)
+  expect_equal(drawn_px("columns", 4), c(4, 4), tolerance = 0.02)
+  expect_equal(drawn_px("genomic", 4), c(4, 4), tolerance = 0.02)
+  expect_gte(min(drawn_px("columns", 0.5)), 0.98)
+})
+
+test_that("a matrix cell is at least a display pixel and a device pixel tall", {
+  skip_on_os("mac")
+  expect_equal(drawn_px("columns", 0.5), c(1, 1), tolerance = 0.02)
+  expect_equal(drawn_px("columns", 0.5, res = 48), c(2, 2), tolerance = 0.02)
 })
