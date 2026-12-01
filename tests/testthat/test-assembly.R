@@ -100,6 +100,20 @@ test_that("an assembly config as a JBrowse config writes it serves as one", {
     "12:6,534,201-6,538,700", assembly = config)$reads), 73)
 })
 
+test_that("a star of pairwise files lists its shared assembly's contigs and its first mate's", {
+  local <- function(f) list(localPath = extdata(f),
+    locationType = "LocalPathLocation")
+  pif <- function(f, mate) list(type = "PairwiseIndexedPAFAdapter",
+    pifGzLocation = local(f), index = list(location = local(paste0(f, ".csi")),
+      indexType = "CSI"), assemblyNames = c(mate, "hg38"))
+  star <- list(type = "MultiPairwiseSyntenyAdapter", adapters = list(
+    pif("hg38ToPanTro6.over.pif.gz", "panTro6"),
+    pif("hg38ToGorGor6.over.pif.gz", "gorGor6")))
+  contigs <- jbrowse_contigs(star)
+  expect_named(contigs, c("assembly", "chrom", "start", "end"))
+  expect_equal(contigs$assembly, c("hg38", "panTro6"))
+})
+
 test_that("an assembly's locations read as a track adapter's do", {
   local <- function(f) list(localPath = extdata(f),
     locationType = "LocalPathLocation")

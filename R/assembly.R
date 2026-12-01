@@ -82,7 +82,11 @@ fasta_index <- function(reference, suffix) {
 #'   it states: the regions a whole-genome [jbrowse_dotplot()] or
 #'   [jbrowse_synteny()] lays end to end where it is given none. Passed as
 #'   either axis, the frame gives it the rows of its assembly, as a
-#'   comparative result's `regions`, which adds `axis`, does
+#'   comparative result's `regions`, which adds `axis`, does. An adapter
+#'   config over more than two assemblies lists two of them: the first two
+#'   its `assemblyNames` names, else an `MCScanBlocksAdapter`'s first two
+#'   `blockAssemblies`, else a `MultiPairwiseSyntenyAdapter`'s shared
+#'   assembly and its first child's other one
 #' @param x a [jbrowse_assembly()], an assembly as a JBrowse config's
 #'   `assemblies` entry writes it, or a FASTA or 2bit path or URL; or a
 #'   linear or pairwise file, a path or URL, or a JBrowse track's `adapter`
@@ -128,7 +132,8 @@ jbrowse_contigs <- function(x, assembly = NULL, index = NULL) {
 
 PAIRWISE_ADAPTERS <- c("PAFAdapter", "PairwiseIndexedPAFAdapter",
   "DeltaAdapter", "ChainAdapter", "MashMapAdapter", "MCScanAnchorsAdapter",
-  "MCScanSimpleAnchorsAdapter", "BlastTabularAdapter")
+  "MCScanSimpleAnchorsAdapter", "MCScanBlocksAdapter", "BlastTabularAdapter",
+  "MultiPairwiseSyntenyAdapter")
 
 # Whether `x` is an assembly, a pairwise alignment file or a linear file:
 # a list by its adapter `type`, which an assembly config lacks, and a path by
