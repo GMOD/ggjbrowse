@@ -11,7 +11,7 @@ base_colors <- function() {
 read_blocks <- function(x) {
   reads <- x$reads
   skips <- x$gaps[x$gaps$type == "skip", , drop = FALSE]
-  on <- match(paste(skips$read, skips$region), paste(reads$read, reads$region))
+  on <- parent_rows(skips, FAMILIES$jbrowse_alignments$reads, reads)
   skips <- skips[!is.na(on), , drop = FALSE]
   on <- on[!is.na(on)]
   if (!length(on)) return(reads)
