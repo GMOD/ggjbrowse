@@ -1,5 +1,46 @@
 # ggjbrowse (development version)
 
+- A local file that is not there, or a BAM's, CRAM's or VCF's index, a
+  FASTA's `.fai` or a bgzipped FASTA's `.gzi`, stops with a
+  `ggjbrowse_missing_file` error naming it, where `normalizePath()` raised
+  its own. An index's error says to pass `index =` or to make it with
+  `samtools index` or `tabix`. An index named as Picard names it, `x.bai`
+  beside `x.bam` or `x.crai` beside `x.cram`, is found.
+- A region string of several loci apart by spaces, as JBrowse's location box
+  takes them, reads as those loci, where it read as one contig of that name.
+  An empty region, or a frame row with no start or chrom, stops with
+  `ggjbrowse_bad_region` before it reaches the engine, and a single position
+  such as `"chr12:6,534,201"` stops saying a locus needs a start and an end.
+- A geom that draws a record's marks takes any column of the record in its
+  mapping, where it took only the columns it draws with:
+  `geom_jbrowse_glyphs(aes(fill = gene_type))` maps a GFF3 attribute, or a
+  column added to `features` or `subfeatures`, `geom_jbrowse_genotypes()` an
+  INFO column of `variants` or a column of `rows`, a read's marks a column of
+  `reads`, and a ribbon or dotplot segment a column of `alignments`. A
+  transcript's mark takes its transcript's value, or its gene's where the
+  transcript states none. A layer joins only the columns its mapping names,
+  and such a name reads the column where a variable of the same name is in
+  scope too, as ggplot2 masks data; `.env$name` reads the variable.
+- `jbrowse_wiggle()` draws a track grouped by a source attribute,
+  `display = list(rows = list(field = "group"))`, as the display does: a row
+  per value, the sources sharing it overlaid in their own colors, where it
+  drew a row per source. The result gains `rows` (`index`, `name`, `label`),
+  the rows drawn top to bottom, and `rows_field`, and `marks$row` names a row
+  by `rows$index`. Under a grouping field, reorder, relabel or filter `rows`
+  to rearrange them. A `tree` needs a row per source and is an error under
+  any other `rows$field`, the one shared box among them, where it was left
+  undrawn.
+- A `jbrowse_synteny()` or `jbrowse_dotplot()` axis given a
+  `jbrowse_assembly()` takes its contigs and their lengths from the assembly
+  where the file states none, so two genomes of a multi-genome PAF read whole
+  with `assemblies = list(a, b)`, and a `jbrowse_contigs()` frame of either
+  gives its axis its rows. A gzipped `.delta`, `.chain` or MashMap `.out`
+  reads by its name, as a `.bgz` PAF or PIF does.
+- `jbrowse_contigs()` reads an `MCScanBlocksAdapter` or
+  `MultiPairwiseSyntenyAdapter` config as a pairwise file, listing two of its
+  assemblies' contigs, where it listed none.
+- `geom_jbrowse_chains()`, the deprecated name of
+  `geom_jbrowse_connectors()`, is removed.
 - The engine is jbrowse-components b114b6f2f2. A feature's parts, such as a
   gene's transcripts, are named by the new `labels$subfeatures$field`, where
   they read `labels$name`, so a gene named by `gene_name` no longer names

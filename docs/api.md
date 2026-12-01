@@ -14,7 +14,7 @@
 |---|---|---|
 | `jbrowse_alignments()` | BAM, CRAM | `reads`, `mismatches`, `gaps`, `insertions`, `clips`, `coverage`, `allele_coverage`, `junctions`, `arcs`, ... |
 | `jbrowse_features()` | GFF3, GTF, BED, BigBed, VCF | `features`, `subfeatures`, `rects`, `lines`, `chevrons`, `arrows`, `amino_acids`, `labels`, `sections`; for a VCF, `samples` and `annotations` |
-| `jbrowse_wiggle()` | BigWig | `bins`, `marks`, `sources`, `rules` |
+| `jbrowse_wiggle()` | BigWig | `bins`, `marks`, `sources`, `rows`, `rules` |
 | `jbrowse_variants()` | VCF | `variants`, `cells`, `rows`, `bands`, `annotations` |
 | `jbrowse_synteny()` | PAF, PIF, delta, chain, MashMap | `alignments`, `ribbons`, `offscreen*` |
 | `jbrowse_dotplot()` | the same | `alignments`, `segments` |
@@ -79,7 +79,8 @@ Every other slot is a table, but for a few that hold a class's drawing
 state:
 
 - features: `glyph`, `height`, `bp_per_px`
-- wiggle: `rendering`, `origin`, `row_layout`, `height`, `bp_per_px`
+- wiggle: `mark`, `interpolate`, `summary_field`, `origin`, `row_layout`,
+  `rows_field`, `clip_strip`, `height`, `bp_per_px`
 - alignments: `read_pitch`, `glyph`, `arc_span_max`, and `sequence`, each
   region's reference bases where `assembly` has a sequence
 - variants: `height`, `row_height`, and `tree`, where a caller sets it
@@ -125,6 +126,10 @@ ribbon's `upper_region` and `lower_region`, each a row of `regions`.
   `section` (and a chevron's, arrow's or label's `start` and `end`), and a
   cell's record `start`, `end` and `opacity` and row `sample`. Reassigning
   `a$reads$row` moves a read's marks.
+- A geom also joins any other parent column its mapping names, so
+  `geom_jbrowse_glyphs(aes(fill = gene_type))` maps a GFF3 attribute onto a
+  gene's boxes. A transcript's mark takes its transcript's value, or its
+  gene's where the transcript states none.
 - Assigning a parent, `a$reads <- subset(a$reads, mapq >= 20)`, drops the
   children's rows whose record it leaves out, so drawing, `as.matrix()` and
   `saveRDS()` all see the same records. A dplyr tibble assigns the same way.
@@ -143,7 +148,8 @@ ribbon's `upper_region` and `lower_region`, each a row of `regions`.
 | `ggjbrowse_too_large` | the regions pass `span_limit` or `byte_limit`, or a whole file or contig passes 5 million rows in a table |
 | `ggjbrowse_missing_contig` | no region's contig is one the file lists; a region on a missing contig beside others warns and reads empty |
 | `ggjbrowse_bad_display` | a `display` slot holds a value the config schema refuses, which the error names |
-| `ggjbrowse_bad_region` | a region is neither a locus nor a contig of the file, or a frame reads as 1-based |
+| `ggjbrowse_bad_region` | a region is neither a locus nor a contig of the file, is empty or reversed, lacks its chrom or start, or a frame reads as 1-based |
+| `ggjbrowse_missing_file` | a local file is not there, or the index, `.fai` or `.gzi` it is read through is not beside it |
 | `ggjbrowse_parent_data` | a geom is handed a parent table as `data` |
 | `ggjbrowse_forked` | the engine was started in a forked worker |
 
