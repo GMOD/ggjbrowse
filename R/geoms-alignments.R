@@ -176,7 +176,7 @@ geom_jbrowse_connectors <- function(mapping = NULL, data = NULL,
   jbrowse_layer(GeomJbrowseConnectors, data,
     function(x) connector_paths(x, width), mapping,
     ggplot2::aes(x = x, y = y, group = path, colour = I(color),
-      alpha = I(opacity), linewidth = I(px_to_linewidth(width))),
+      alpha = I(opacity), linewidth = I(px_to_linewidth(.data$width))),
     list(lineend = "butt", ...))
 }
 
@@ -627,7 +627,7 @@ geom_jbrowse_arcs <- function(mapping = NULL, data = NULL, width = NULL,
     jbrowse_layer(ggplot2::GeomSegment, data, bars,
       for_geom(mapping, ggplot2::GeomSegment),
       ggplot2::aes(x = start, xend = end, y = y, yend = y, colour = I(color),
-        alpha = I(opacity), linewidth = I(px_to_linewidth(width))),
+        alpha = I(opacity), linewidth = I(px_to_linewidth(.data$width))),
       list(...)),
     jbrowse_layer(ggplot2::GeomPoint, data, feet,
       for_geom(mapping, ggplot2::GeomPoint),
