@@ -515,6 +515,11 @@ undefined_footnotes <- function(prose) {
 knit <- function(name, rmd, out_dir) {
   dir.create(file.path(out_dir, "figures"), recursive = TRUE,
     showWarnings = FALSE)
+  set <- options()
+  on.exit({
+    added <- setdiff(names(options()), names(set))
+    options(c(set, stats::setNames(vector("list", length(added)), added)))
+  })
   input <- file.path(tempdir(), paste0(name, ".Rmd"))
   writeLines(rmd, input, useBytes = TRUE)
   output <- normalizePath(file.path(out_dir, paste0(name, ".md")),
