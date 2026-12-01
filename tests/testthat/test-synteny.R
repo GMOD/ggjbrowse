@@ -500,3 +500,47 @@ test_that("a ribbon's pieces carry every column of their ribbon", {
   none <- ribbon_lines(s$ribbons[0, ], FALSE)
   expect_true(all(c("kind", "alignment", "query_chrom") %in% names(none)))
 })
+
+test_that("an axis on an assembly a multi-genome file's sides leave out takes the assembly's contigs", {
+  dir <- withr::local_tempdir()
+  fasta <- function(name, length) {
+    path <- file.path(dir, paste0(name, ".fa"))
+    writeLines(c(">chr", strrep("A", length)), path)
+    writeLines(sprintf("chr\t%d\t5\t%d\t%d", length, length, length + 1),
+      paste0(path, ".fai"))
+    jbrowse_assembly(path, name = name)
+  }
+  a <- fasta("A", 1000)
+  c3 <- fasta("C", 1200)
+  paf <- file.path(dir, "all.paf")
+  hit <- function(q, ql, t, tl) paste(q, ql, 100, 900, "+", t, tl, 100, 900,
+    800, 800, 60, sep = "\t")
+  writeLines(c(hit("A#1#chr", 1000, "B#1#chr", 1100),
+    hit("A#1#chr", 1000, "C#1#chr", 1200),
+    hit("B#1#chr", 1100, "C#1#chr", 1200)), paf)
+  ava <- list(type = "MultiGenomePAFAdapter", uri = paf,
+    assemblyNames = c("A", "B", "C"))
+  whole <- jbrowse_synteny(ava, assemblies = list(a, c3))
+  expect_equal(whole$regions$assembly, c("A", "C"))
+  expect_equal(whole$regions$end, c(1000, 1200))
+  expect_gt(nrow(whole$ribbons), 0)
+  framed <- jbrowse_synteny(ava, jbrowse_contigs(a), jbrowse_contigs(c3),
+    assemblies = c("A", "C"))
+  expect_equal(framed$regions[c("chrom", "start", "end")],
+    whole$regions[c("chrom", "start", "end")])
+  expect_error(jbrowse_synteny(ava, assemblies = c("A", "C")),
+    "does not state the length", class = "ggjbrowse_bad_region")
+})
+
+test_that("a gzipped chain reads as the plain one does", {
+  plain <- system.file("extdata", "hg002_chr8.chain", package = "ggjbrowse")
+  zipped <- withr::local_tempfile(fileext = ".chain.gz")
+  out <- gzfile(zipped, "wb")
+  writeLines(readLines(plain), out)
+  close(out)
+  read <- function(file) jbrowse_synteny(file,
+    "chr8_PATERNAL:5,250,001-14,250,000", "chr8_MATERNAL:5,250,001-14,250,000")
+  expect_equal(synteny_adapter(zipped, NULL)$type, "ChainAdapter")
+  expect_gt(nrow(read(plain)$ribbons), 0)
+  expect_equal(read(zipped)$ribbons, read(plain)$ribbons)
+})

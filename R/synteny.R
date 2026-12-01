@@ -4,18 +4,23 @@
 # gives two others, in query, target order.
 synteny_adapter <- function(file, index, names = NULL) {
   a <- guess_adapter(file, index, SYNTENY_FORMATS,
-    ".paf (optionally .gz), .pif.gz with its index, .delta, .chain or .out")
+    paste(".paf, .delta, .chain or .out (each optionally .gz), or .pif.gz with",
+      "its index"))
   sides <- c("query", "target")
   named <- length(names) == 2 && !all(names %in% sides)
   c(a, list(assemblyNames = if (named) names else sides))
 }
 
 SYNTENY_FORMATS <- list(
-  list(pattern = "\\.paf(\\.gz)?$", type = "PAFAdapter", slot = "pafLocation"),
-  list(pattern = "\\.delta$", type = "DeltaAdapter", slot = "deltaLocation"),
-  list(pattern = "\\.chain$", type = "ChainAdapter", slot = "chainLocation"),
-  list(pattern = "\\.out$", type = "MashMapAdapter", slot = "outLocation"),
-  list(pattern = "\\.pif\\.gz$", type = "PairwiseIndexedPAFAdapter",
+  list(pattern = "\\.paf(\\.b?gz)?$", type = "PAFAdapter",
+    slot = "pafLocation"),
+  list(pattern = "\\.delta(\\.gz)?$", type = "DeltaAdapter",
+    slot = "deltaLocation"),
+  list(pattern = "\\.chain(\\.gz)?$", type = "ChainAdapter",
+    slot = "chainLocation"),
+  list(pattern = "\\.out(\\.gz)?$", type = "MashMapAdapter",
+    slot = "outLocation"),
+  list(pattern = "\\.pif\\.b?gz$", type = "PairwiseIndexedPAFAdapter",
     slot = "pifGzLocation", index = "TBI"))
 
 # One axis of a comparative view for the engine: its regions, the assembly
@@ -179,13 +184,20 @@ axis_order <- function(chrom, config) {
 # rows narrowed to the axis's assembly where it names an `assembly`, and with
 # none given every contig of the axis's assembly in `axis_order()`, which the
 # `contigs` attribute holds either way. `side` picks the file's side where the
-# axis names no assembly the file has.
+# axis names no assembly the file has, unless `config` has a sequence, whose
+# contigs the axis then takes, as it takes each length the file leaves out.
 axis_regions <- function(given, contigs, assembly, side, config = NULL) {
   all <- contigs()
   named <- length(assembly) && !is.na(assembly) && assembly %in% all$assembly
   name <- if (named) assembly else side
-  own <- all[if (named) all$assembly == assembly else all$side == side, ]
+  stated <- if (has_sequence(config)) assembly_contigs(config)
+  own <- if (named || is.null(stated)) {
+    all[if (named) all$assembly == assembly else all$side == side, ]
+  } else data.frame(chrom = stated$chrom, length = stated$end)
   own <- own[!duplicated(own$chrom), ]
+  unstated <- is.na(own$length) & !is.null(stated)
+  own$length[unstated] <- stated$end[match(
+    canonical_names(config, own$chrom[unstated]), stated$canonical)]
   where <- if (name %in% c("query", "target")) paste(name, "side")
     else paste("assembly", name)
   bad <- function(...) rlang::abort(paste0(...), class = "ggjbrowse_bad_region",
@@ -196,7 +208,8 @@ axis_regions <- function(given, contigs, assembly, side, config = NULL) {
     given <- contigs
   }
   if (is.data.frame(given) && "assembly" %in% names(given)) {
-    mine <- given[as.character(given[["assembly"]]) %in% name, , drop = FALSE]
+    mine <- given[as.character(given[["assembly"]]) %in% c(name, assembly), ,
+      drop = FALSE]
     if (!nrow(mine)) {
       bad("the region frame names assembly ", paste(unique(
         given[["assembly"]]), collapse = ", "), ", none of them this axis's ",
@@ -253,9 +266,9 @@ on_axis_of <- function(regions, axis) {
 #' view's settings give each. Coordinates are 0-based, half-open, on each
 #' assembly.
 #'
-#' @param file a PAF (plain or gzipped), an indexed PIF (`.pif.gz` with its
-#'   tabix index beside it), a MUMmer `.delta`, a UCSC `.chain` or a MashMap
-#'   `.out` file, a path or a URL; or a JBrowse synteny track's `adapter`
+#' @param file a PAF, a MUMmer `.delta`, a UCSC `.chain` or a MashMap `.out`
+#'   file, each plain or gzipped, or an indexed PIF (`.pif.gz` with its tabix
+#'   index beside it), a path or a URL; or a JBrowse synteny track's `adapter`
 #'   config, as a list, such as an `MCScanAnchorsAdapter`'s
 #' @param query,target the regions each row shows, drawn end to end as a
 #'   view lays them out, in any form a linear reader's `region` takes: loci

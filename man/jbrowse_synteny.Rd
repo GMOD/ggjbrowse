@@ -17,9 +17,9 @@ jbrowse_synteny(
 )
 }
 \arguments{
-\item{file}{a PAF (plain or gzipped), an indexed PIF (\code{.pif.gz} with its
-tabix index beside it), a MUMmer \code{.delta}, a UCSC \code{.chain} or a MashMap
-\code{.out} file, a path or a URL; or a JBrowse synteny track's \code{adapter}
+\item{file}{a PAF, a MUMmer \code{.delta}, a UCSC \code{.chain} or a MashMap \code{.out}
+file, each plain or gzipped, or an indexed PIF (\code{.pif.gz} with its tabix
+index beside it), a path or a URL; or a JBrowse synteny track's \code{adapter}
 config, as a list, such as an \code{MCScanAnchorsAdapter}'s}
 
 \item{query, target}{the regions each row shows, drawn end to end as a
