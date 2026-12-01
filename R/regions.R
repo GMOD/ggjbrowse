@@ -136,18 +136,27 @@ read_regions <- function(table, adapter, regions, assembly, display = NULL,
 # JBrowse's location box writes them ("ctgA:1,001-9,000", 1-based and
 # inclusive), contig names alone for the whole contig at the length
 # `contigs()` lists, a data frame of `chrom`, `start` and `end`, or a GRanges;
-# refused where none is given, or one is reversed or starts before the
-# contig. A contig name `contigs()` lacks matches its `canonical` column
+# loci in one string are split at whitespace, as the location box splits
+# them; refused where none is given, or one lacks its chrom or start, or is
+# empty, reversed or starts before the contig. A contig name `contigs()` lacks matches its `canonical` column
 # through `canonical()`, so "12" reads a file's chr12 under an assembly
 # aliasing them, and keeps the name it was given. An end left `NA` is its
 # reader's to resolve or refuse.
 regions_of <- function(region, contigs = NULL, canonical = NULL) {
   regions <- parsed_regions(region, contigs, canonical)
-  bad <- which(regions$start < 0 | regions$end < regions$start)
+  unnamed <- is.na(regions$chrom) | is.na(regions$start)
+  bad <- which(unnamed | regions$start < 0 |
+    (!is.na(regions$end) & regions$end <= regions$start))
   if (!nrow(regions) || length(bad)) {
-    rlang::abort(if (!nrow(regions)) "the region frame has no rows" else
-      sprintf("the region %s is %s", loci_of_layout(regions[bad[1], ]),
-        if (regions$start[bad[1]] < 0) "before the contig's first base, 1"
+    first <- regions[bad[1], ]
+    rlang::abort(if (!nrow(regions)) "the region frame has no rows"
+      else if (unnamed[bad[1]]) sprintf("row %d of the region frame has no %s",
+        bad[1], if (is.na(first$chrom)) "chrom" else "start")
+      else sprintf("the region %s is %s", loci_of_layout(first),
+        if (first$start < 0) "before the contig's first base, 1"
+        else if (first$end == first$start) paste(
+          "empty: its 0-based start and end are both",
+          format(first$start, big.mark = ",", scientific = FALSE))
         else "reversed"), class = "ggjbrowse_bad_region",
       call = NULL)
   }
@@ -162,6 +171,7 @@ parsed_regions <- function(region, contigs = NULL, canonical = NULL) {
   }
   if (is.data.frame(region)) return(region_table(region))
   if (is.factor(region)) region <- as.character(region)
+  if (is.character(region)) region <- unlist(strsplit(trimws(region), "\\s+"))
   if (!is.character(region) || !length(region)) {
     rlang::abort(paste("a region is a locus such as \"ctgA:1,001-9,000\", a",
       "contig name, a data frame of chrom, start and end (0-based,",
@@ -179,9 +189,13 @@ parsed_regions <- function(region, contigs = NULL, canonical = NULL) {
   known <- if (is.null(contigs)) NULL else contigs()
   at <- contig_index(region[!locus], known, canonical)
   if (anyNA(at)) {
-    rlang::abort(sprintf(paste("\"%s\" is neither a locus such as",
+    unknown <- region[!locus][is.na(at)][1]
+    rlang::abort(if (grepl("^.+:[0-9,]+$", unknown)) sprintf(paste("\"%s\"",
+      "names one position, but a locus needs a start and an end, such as",
+      "\"ctgA:1,001-9,000\""), unknown)
+      else sprintf(paste("\"%s\" is neither a locus such as",
       "\"ctgA:1,001-9,000\" nor a contig of the file%s"),
-      region[!locus][is.na(at)][1], if (length(known$chrom)) paste0(
+      unknown, if (length(known$chrom)) paste0(
         ", whose contigs are ", paste(utils::head(unique(known$chrom), 20),
           collapse = ", ")) else ""), class = "ggjbrowse_bad_region",
       call = NULL)

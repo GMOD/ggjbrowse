@@ -36,16 +36,40 @@ test_that("a contig whose length no file states reads to its records' end", {
   expect_equal(framed$regions$end, whole$regions$end)
 })
 
-test_that("a reversed or 0-based locus is refused, an empty one read", {
-  for (bad in c("ctgA:0-100", "ctgA:2,000-1,000", "ctgA:500-498")) {
+test_that("a reversed, empty or 0-based locus is refused, one base read", {
+  for (bad in c("ctgA:0-100", "ctgA:2,000-1,000", "ctgA:500-498",
+    "ctgA:500-499")) {
     expect_error(regions_of(bad), class = "ggjbrowse_bad_region")
   }
   expect_error(regions_of("ctgA:2,000-1,000"), "ctgA:2,000-1,000 is reversed")
   expect_error(regions_of(data.frame(chrom = character(0), start = numeric(0),
     end = numeric(0))), "no rows", class = "ggjbrowse_bad_region")
   expect_equal(regions_of("ctgA:500-500")$end, 500)
-  expect_equal(regions_of(data.frame(chrom = "ctgA", start = 5, end = 5))$end,
-    5)
+  expect_error(regions_of(data.frame(chrom = "ctgA", start = 5, end = 5)),
+    "is empty: its 0-based start and end are both 5",
+    class = "ggjbrowse_bad_region")
+})
+
+test_that("a frame row with no start or chrom is refused before the engine", {
+  expect_error(jbrowse_alignments(bam, data.frame(chrom = "ctgA",
+    start = c(0, NA), end = 100)), "row 2 of the region frame has no start",
+    class = "ggjbrowse_bad_region")
+  expect_error(regions_of(data.frame(chrom = NA, start = 0, end = 100)),
+    "row 1 of the region frame has no chrom", class = "ggjbrowse_bad_region")
+})
+
+test_that("loci in one string, apart by whitespace, read as several", {
+  loci <- c("ctgA:1,001-4,000", "ctgA:6,001-9,000")
+  expect_equal(regions_of(" ctgA:1,001-4,000  ctgA:6,001-9,000\n"),
+    regions_of(loci))
+  expect_equal(jbrowse_alignments(bam, paste(loci, collapse = " "))$regions,
+    jbrowse_alignments(bam, loci)$regions)
+})
+
+test_that("a single position is refused as a locus lacking its end", {
+  expect_error(jbrowse_alignments(bam, "ctgA:6,201"),
+    "\"ctgA:6,201\" names one position, but a locus needs a start and an end",
+    class = "ggjbrowse_bad_region")
 })
 
 test_that("a frame's NA end is the contig's end where the file states it", {
