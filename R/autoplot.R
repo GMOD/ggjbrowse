@@ -2,8 +2,7 @@
 # the reference's bases by
 base_colors <- function() {
   if (is.null(session$base_colors)) {
-    session$base_colors <- unlist(jsonlite::fromJSON(in_engine(function(ctx)
-      ctx$eval("jbrowse.alignmentColors()")))$bases)
+    session$base_colors <- unlist(call_engine("alignmentColors", list())$bases)
   }
   session$base_colors
 }
