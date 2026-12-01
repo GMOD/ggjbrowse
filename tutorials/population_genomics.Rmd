@@ -95,26 +95,26 @@ assign:
   inversion_adapter: in2lt_inversion.adapter
 -->
 
-`jbrowse_wiggle()` reads a bigWig at the zoom its `width` picks. A width of one
-pixel per 2 kb returns the file's own windows, one row of `bins` each, so we can
-read every arm of dm6 into one table per scan:
+`jbrowse_contigs()` lists a bigWig's contigs with their lengths: dm6's six arms
+and three unplaced scaffolds of a few kb, which we leave out. `jbrowse_wiggle()`
+reads a bigWig at the zoom its `width` picks, across every region it is given. A
+width of one pixel per 2 kb returns the file's own windows, one row of `bins`
+each, so we can read every arm of dm6 into one table per scan:
 
 ```{r scans}
 library(ggjbrowse)
 library(ggplot2)
 library(dplyr)
 
-arms <- tibble(chrom = c("2L", "2R", "3L", "3R", "4", "X"),
-  length = c(23513712, 25286936, 28110227, 32079331, 1348131, 23542271))
+arms <- jbrowse_contigs(pi_bw) |>
+  filter(end > 1e6) |>
+  arrange(chrom)
 
 read_scan <- function(bigwig, column) {
-  bind_rows(lapply(seq_len(nrow(arms)), function(i) {
-    scan <- jbrowse_wiggle(bigwig,
-      data.frame(chrom = arms$chrom[i], start = 0, end = arms$length[i]),
-      width = ceiling(arms$length[i] / 2000))
-    tibble(chrom = arms$chrom[i], start = scan$bins$start, end = scan$bins$end,
-      "{column}" := scan$bins$score)
-  }))
+  bins <- jbrowse_wiggle(bigwig, arms,
+    width = ceiling(sum(arms$end) / 2000))$bins
+  tibble(chrom = bins$chrom, start = bins$start, end = bins$end,
+    "{column}" := bins$score)
 }
 
 scans <- read_scan(pi_bw, "pi") |>
@@ -212,7 +212,7 @@ line:
 
 ```{r inversion}
 inversion <- jbrowse_variants(vcf,
-  data.frame(chrom = "2L", start = 0, end = arms$length[1]),
+  data.frame(chrom = "2L", start = 0, end = arms$end[1]),
   samples = karyotypes,
   display = c(vcf_displays[[1]][c("facet", "rows")],
     list(genotypes = list(reference = list(show = TRUE)))))
@@ -268,12 +268,9 @@ ratio <- inner_join(pool(pi_inverted, "inverted"), pool(pi_standard,
   filter(pi_inverted > 0, pi_standard > 0) |>
   mutate(start = bin * 250000, log2_ratio = log2(pi_inverted / pi_standard))
 
-hosted <- bind_rows(lapply(seq_len(nrow(arms)), function(i) {
-  bins <- jbrowse_wiggle(ratio_bw,
-    data.frame(chrom = arms$chrom[i], start = 0, end = arms$length[i]),
-    width = ceiling(arms$length[i] / 250000))$bins
-  tibble(chrom = arms$chrom[i], start = bins$start, hosted = bins$score)
-}))
+hosted <- jbrowse_wiggle(ratio_bw, arms,
+  width = ceiling(sum(arms$end) / 250000))$bins |>
+  transmute(chrom, start, hosted = score)
 compared <- inner_join(ratio, hosted, by = c("chrom", "start"))
 c(bins = nrow(ratio), hosted = nrow(hosted), both = nrow(compared),
   max_difference = max(abs(compared$log2_ratio - compared$hosted)))
@@ -296,7 +293,7 @@ stack it over the Fst scan and the hosted ratio on 2L:
 
 ```{r in2lt-stack}
 arm <- function(chrom) data.frame(chrom = chrom, start = 0,
-  end = arms$length[1])
+  end = arms$end[1])
 extent <- jbrowse_features(inversion_adapter, arm("chr2L"), width = 1200)
 fig <- jbrowse_stack(`In(2L)t` = extent,
   Fst = jbrowse_wiggle(fst_bw, arm("2L"),
@@ -356,8 +353,8 @@ Reading the tables against the figures:
 - Point `fst_bw`, `tajd_bw`, `pi_bw` and `sites_bw` at the bigWigs your
   vcftools run wrote. `jbrowse_wiggle()` takes each file's contig names as the
   file spells them.
-- Replace `arms` with your assembly's contig lengths, the `chrom.sizes` the
-  build wrote.
+- `arms` lists the contigs `pi_bw` names. Change its filter to keep the
+  chromosomes your scans cover.
 - Point `vcf` and `karyotypes` at your own genotyped event and samples file. The
   `facet` field of `jbrowse_variants()`'s `display` names any column of that
   file.
