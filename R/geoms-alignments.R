@@ -45,7 +45,10 @@ with_inset <- function(d, model) {
 #' column painted as it is (`I(color)`), so it trains no scale. Map any
 #' column of the table and ggplot's own scales take it: `aes(fill = mapq)`
 #' fills the reads by mapping quality, beside the other geoms' display
-#' colors. [guides_jbrowse()] adds the display's keys. With `data = NULL` a
+#' colors. A read's marks take any column of `reads` too, so
+#' `geom_jbrowse_mismatches(aes(alpha = mapq))` fades each mismatch by its
+#' read's mapping quality. [guides_jbrowse()] adds the display's keys. With
+#' `data = NULL` a
 #' layer reads the result its plot was made from,
 #' `ggplot(<jbrowse_alignments>)`.
 #'

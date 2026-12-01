@@ -38,7 +38,9 @@ ticks where the view draws them. \code{geom_jbrowse_offscreen_mates()} draws
 the strip the band hangs off a row's edge for the blocks whose mate the
 other row is not showing: the display's own marks, 6 px tall, grey or in
 the mate contig's ribbon color where the ribbons are colored by that
-row's contigs, and the contig names it has room for.
+row's contigs, and the contig names it has room for. A ribbon's mapping
+takes any column of \code{ribbons}, or of its alignment in \code{alignments}, such
+as \code{identity}.
 }
 \examples{
 chain <- system.file("extdata", "hg002_chr8.chain", package = "ggjbrowse")

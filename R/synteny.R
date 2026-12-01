@@ -507,7 +507,9 @@ ribbon_lines <- function(r, curves, feet = band_feet(r)) {
 #' the strip the band hangs off a row's edge for the blocks whose mate the
 #' other row is not showing: the display's own marks, 6 px tall, grey or in
 #' the mate contig's ribbon color where the ribbons are colored by that
-#' row's contigs, and the contig names it has room for.
+#' row's contigs, and the contig names it has room for. A ribbon's mapping
+#' takes any column of `ribbons`, or of its alignment in `alignments`, such
+#' as `identity`.
 #' @param mapping aesthetics that override the defaults
 #' @param data a [jbrowse_synteny()] result, `NULL` for the plot's,
 #'   or a data frame in place of the table the geom draws from the plot's

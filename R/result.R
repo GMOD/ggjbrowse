@@ -85,7 +85,9 @@ NULL
 
 # Each class's parent tables: the column naming each record (`key`), the
 # tables naming a record by it (in `child_key`, `key` where unset), and the
-# parent's columns a child draws with, joined from the parent at draw time
+# parent's columns a child draws with, joined from the parent at draw time.
+# Where two parents of a table hold a column its geom's mapping names, the
+# one listed later gives it, in each row whose record there states it
 FAMILIES <- list(
   jbrowse_alignments = list(
     reads = list(key = "read", columns = c("row", "section"),
@@ -100,10 +102,10 @@ FAMILIES <- list(
       children = c("rects", "lines", "chevrons", "arrows", "amino_acids",
         "labels"))),
   jbrowse_variants = list(
-    variants = list(key = "variant", columns = c("start", "end", "opacity"),
-      children = c("cells", "annotations")),
     rows = list(key = "name", child_key = "row", columns = "sample",
-      children = "cells")),
+      children = "cells"),
+    variants = list(key = "variant", columns = c("start", "end", "opacity"),
+      children = c("cells", "annotations"))),
   jbrowse_wiggle = list(
     sources = list(key = "name", child_key = "source", columns = character(0),
       children = c("marks", "bins"))),
@@ -161,6 +163,29 @@ joined <- function(x, families) {
     }
   }
   x
+}
+
+# `d`, a frame drawn from the on-axis result `x`, with each of `wanted` it
+# lacks that a parent table holds: per row, the value of the nearest record
+# the row names that states one
+with_record_columns <- function(d, x, wanted) {
+  families <- families_of(x)
+  lacking <- setdiff(wanted, names(d))
+  for (name in if (length(lacking)) names(families)) {
+    family <- families[[name]]
+    parent <- x[[name]]
+    held <- intersect(lacking, names(parent))
+    if (length(held) && !is.null(d[[family$child_key %||% family$key]])) {
+      at <- parent_rows(d, family, parent)
+      for (column in held) {
+        values <- parent[[column]][at]
+        stated <- !is.na(at) & !is.na(values)
+        d[[column]] <- if (is.null(d[[column]])) values
+          else replace(d[[column]], stated, values[stated])
+      }
+    }
+  }
+  d
 }
 
 #' @export

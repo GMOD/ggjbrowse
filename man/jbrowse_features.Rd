@@ -152,7 +152,10 @@ gene's mark its transcript by \code{subfeature} (\code{NA} for a feature's own
 mark), both keys the same in every region a record is listed in; a
 mark's \code{region} picks the copy. A mark takes its feature's \code{name},
 \code{type}, \code{strand} and \code{section} (a factor in stacking order) when drawn,
-and a chevron, arrow or label its \code{start} and \code{end} too. Assigning
+and a chevron, arrow or label its \code{start} and \code{end} too. A geom's mapping
+reaches every other column of \code{features} and \code{subfeatures}: a mark takes
+its transcript's value, or its feature's where the transcript states
+none. Assigning
 \code{features} or \code{subfeatures} drops the rows that name a record it leaves
 out. \code{glyph} gives the pixel
 sizes the display draws text, arrows, chevrons and section chips

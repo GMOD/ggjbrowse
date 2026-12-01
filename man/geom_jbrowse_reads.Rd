@@ -94,7 +94,10 @@ marks as the display does, in the display's colors, the table's \code{color}
 column painted as it is (\code{I(color)}), so it trains no scale. Map any
 column of the table and ggplot's own scales take it: \code{aes(fill = mapq)}
 fills the reads by mapping quality, beside the other geoms' display
-colors. \code{\link[=guides_jbrowse]{guides_jbrowse()}} adds the display's keys. With \code{data = NULL} a
+colors. A read's marks take any column of \code{reads} too, so
+\code{geom_jbrowse_mismatches(aes(alpha = mapq))} fades each mismatch by its
+read's mapping quality. \code{\link[=guides_jbrowse]{guides_jbrowse()}} adds the display's keys. With
+\code{data = NULL} a
 layer reads the result its plot was made from,
 \verb{ggplot(<jbrowse_alignments>)}.
 }

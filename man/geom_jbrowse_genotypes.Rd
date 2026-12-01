@@ -35,7 +35,9 @@ Each row's cell at each record, filled as the display paints it. At
 figure \code{width} pixels across, as the display widens a record narrower than
 a cell; in \code{"columns"} each record is a column of the genotype matrix, x
 being its row number in \code{variants}. Map \code{genotype}, \code{dosage}, \code{sample} or
-any other column of the cells table to draw it your own way.
+any other column of the cells table to draw it your own way, or any column
+of a cell's record in \code{variants}, such as an INFO key, or of its row in
+\code{rows}; a column both hold comes from \code{variants}.
 }
 \details{
 Zoomed out, records too short to see share pixels, and the display fades

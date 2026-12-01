@@ -146,7 +146,10 @@ features_adapter <- function(file, index) {
 #'   mark), both keys the same in every region a record is listed in; a
 #'   mark's `region` picks the copy. A mark takes its feature's `name`,
 #'   `type`, `strand` and `section` (a factor in stacking order) when drawn,
-#'   and a chevron, arrow or label its `start` and `end` too. Assigning
+#'   and a chevron, arrow or label its `start` and `end` too. A geom's mapping
+#'   reaches every other column of `features` and `subfeatures`: a mark takes
+#'   its transcript's value, or its feature's where the transcript states
+#'   none. Assigning
 #'   `features` or `subfeatures` drops the rows that name a record it leaves
 #'   out. `glyph` gives the pixel
 #'   sizes the display draws text, arrows, chevrons and section chips
@@ -329,6 +332,10 @@ for_geom <- function(mapping, geom) {
 #' mark with no span of its own (a chevron, an arrow, a label) its feature's
 #' `start` and `end`, so `aes(fill = type)` colors the boxes by feature type
 #' through ggplot's own scales, beside the display's colors on the rest. A
+#' mapping takes any other column of `features` or `subfeatures` too, a GFF3
+#' attribute or a column you add, as `aes(fill = gene_type)`: a transcript's
+#' mark takes its transcript's value, or its feature's where the transcript
+#' states none. A
 #' `fill` mapping reaches the boxes and arrowheads, and a `colour` mapping
 #' every part that has a stroke, the boxes' outlines included.
 #' @param mapping aesthetics that override the defaults

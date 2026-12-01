@@ -262,7 +262,9 @@ print.jbrowse_variants <- function(x, ...) {
 #' figure `width` pixels across, as the display widens a record narrower than
 #' a cell; in `"columns"` each record is a column of the genotype matrix, x
 #' being its row number in `variants`. Map `genotype`, `dosage`, `sample` or
-#' any other column of the cells table to draw it your own way.
+#' any other column of the cells table to draw it your own way, or any column
+#' of a cell's record in `variants`, such as an INFO key, or of its row in
+#' `rows`; a column both hold comes from `variants`.
 #'
 #' Zoomed out, records too short to see share pixels, and the display fades
 #' each by how many share its pixels, so a row shades by the share of its

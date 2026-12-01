@@ -128,6 +128,101 @@ test_that("a feature track's boxes take any feature column", {
     length(unique(on_axis(g)$rects$type)))
 })
 
+drawn_frame <- function(p, layer) p$layers[[layer]]$layer_data(p$data)
+
+test_that("a feature's marks take any column of features in a mapping", {
+  g <- jbrowse_features(extdata("gapdh_gencode.gff3.gz"),
+    "chr12:6,534,201-6,538,700")
+  by_type <- ggplot(g) + geom_jbrowse_glyphs(aes(fill = gene_type))
+  expect_equal(drawn_frame(by_type, 3)$gene_type,
+    of(g$rects, g$features, "feature")$gene_type)
+  expect_equal(drawn_frame(by_type, 5)$gene_type,
+    rep(of(g$arrows, g$features, "feature")$gene_type, each = 3))
+  expect_equal(length(unique(ggplot_build(by_type)$data[[3]]$fill)), 2)
+  g$features$rank <- c(10, 20)
+  ranked <- ggplot(g) + geom_jbrowse_glyphs(aes(fill = rank, colour = rank))
+  expect_equal(drawn_frame(ranked, 2)$rank,
+    rep(of(g$chevrons, g$features, "feature")$rank, 2))
+  expect_setequal(drawn_frame(ranked, 3)$rank, c(10, 20))
+  named <- ggplot(g) + geom_jbrowse_labels(aes(colour = .data[["gene_type"]]))
+  expect_equal(drawn_frame(named, 1)$gene_type, g$features$gene_type)
+})
+
+test_that("a transcript's marks take its own column, or its gene's where it states none", {
+  g <- jbrowse_features(extdata("gapdh_gencode.gff3.gz"),
+    "chr12:6,534,201-6,538,700")
+  transcript <- of(g$rects, g$subfeatures, "subfeature")
+  boxes <- drawn_frame(ggplot(g) +
+    geom_jbrowse_glyphs(aes(fill = transcript_type)), 3)
+  expect_equal(boxes$transcript_type, transcript$transcript_type)
+  expect_true("retained_intron" %in% boxes$transcript_type)
+  g$features$owner <- "gene"
+  g$subfeatures$owner <- ifelse(g$subfeatures$subfeature == 1, "transcript",
+    NA)
+  owned <- drawn_frame(ggplot(g) + geom_jbrowse_glyphs(aes(fill = owner)), 3)
+  expect_equal(owned$owner,
+    ifelse(g$rects$subfeature == 1, "transcript", "gene"))
+})
+
+test_that("a layer joins only the columns its mapping names and its table lacks", {
+  g <- jbrowse_features(extdata("gapdh_gencode.gff3.gz"),
+    "chr12:6,534,201-6,538,700")
+  placed <- on_axis(g)
+  plain <- ggplot(g) + geom_jbrowse_glyphs()
+  expect_equal(names(drawn_frame(plain, 1)), names(placed$lines))
+  expect_equal(names(drawn_frame(plain, 3)), names(placed$rects))
+  mapped <- ggplot(g) + geom_jbrowse_glyphs(aes(fill = gene_type))
+  expect_equal(names(drawn_frame(mapped, 1)), names(placed$lines))
+  expect_equal(names(drawn_frame(mapped, 3)),
+    c(names(placed$rects), "gene_type"))
+  expect_equal(drawn_frame(ggplot(g) + geom_jbrowse_glyphs(aes(fill = type)),
+    3)$type, of(g$rects, g$features, "feature")$type)
+  expect_error(ggplot_build(ggplot(g) + geom_jbrowse_glyphs(aes(fill = nope))),
+    "nope")
+})
+
+test_that("a genotype cell takes any column of its record or its row", {
+  halves <- data.frame(chrom = "chr30", start = c(38258000, 38262000),
+    end = c(38262000, 38265000))
+  v <- jbrowse_variants(extdata("dog10k_cyp1a2_snvs.vcf.gz"), halves)
+  cells <- drawn_frame(ggplot(v) +
+    geom_jbrowse_genotypes(aes(alpha = QD, fill = culprit)), 1)
+  record <- of(cells, v$variants, "variant")
+  expect_equal(cells$QD, record$QD)
+  expect_equal(cells$culprit, record$culprit)
+  expect_gt(length(unique(cells$QD)), 1)
+  people <- jbrowse_variants(extdata("1000g_dcst2.vcf.gz"),
+    "1:155,000,001-155,050,000")
+  mixed <- drawn_frame(ggplot(people) +
+    geom_jbrowse_genotypes(aes(fill = ploidy, alpha = nchar(name))), 1)
+  expect_equal(mixed$ploidy, of(mixed, people$rows, "name", "row")$ploidy)
+  expect_equal(mixed$name, of(mixed, people$variants, "variant")$name)
+})
+
+test_that("a read's marks, a ribbon and a dotplot segment take their record's columns", {
+  marks <- drawn_frame(ggplot(bam) + geom_jbrowse_mismatches(aes(alpha = mapq)),
+    1)
+  expect_equal(marks$mapq, of(bam$mismatches, bam$reads, "read")$mapq)
+  s <- jbrowse_synteny(extdata("hg002_chr8.chain"),
+    "chr8_PATERNAL:5,250,001-14,250,000",
+    "chr8_MATERNAL:5,250,001-14,250,000")
+  by_identity <- ggplot(s) + geom_jbrowse_ribbons(aes(fill = identity,
+    colour = identity))
+  for (layer in 1:2) {
+    points <- drawn_frame(by_identity, layer)
+    expect_equal(points$identity,
+      of(points, s$alignments, "alignment")$identity)
+  }
+  expect_gt(length(unique(ggplot_build(by_identity)$data[[1]]$fill)), 1)
+  d <- jbrowse_dotplot(extdata("hprc_amylase.paf"),
+    "GRCh38#0#chr1:103,520,894-103,832,637",
+    "HG00133#1#CM090045.1:103,669,666-103,981,330")
+  segments <- drawn_frame(ggplot(d) +
+    geom_jbrowse_dotplot(aes(colour = identity)), 1)
+  expect_equal(segments$identity,
+    of(d$segments, d$alignments, "alignment")$identity)
+})
+
 test_that("a multi-sample VCF reads as the display paints its genotypes", {
   v <- jbrowse_variants(extdata("dog10k_cyp1a2_snvs.vcf.gz"), "chr30:38,258,001-38,265,000")
 

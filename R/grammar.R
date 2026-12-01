@@ -28,12 +28,15 @@ replacing <- function(data, table, geom) {
 # What a geom draws: the jbrowse result its plot or its `data` holds, on its
 # axis and read through `pick`, or that result with one table replaced by the
 # data frame the caller handed the geom
-table_from <- function(data, pick, finish = function(d, model) d) {
-  if (inherits(data, "jbrowse_result")) {
-    return(finish(pick(on_axis(data)), data))
+table_from <- function(data, pick, finish = function(d, placed) d) {
+  drawn <- function(model) {
+    placed <- on_axis(model)
+    finish(pick(placed), placed)
   }
-  if (is.null(data) || inherits(data, "jbrowse_table")) {
-    return(function(plot_data) {
+  if (inherits(data, "jbrowse_result")) {
+    drawn(data)
+  } else if (is.null(data) || inherits(data, "jbrowse_table")) {
+    function(plot_data) {
       model <- attr(plot_data, "jbrowse")
       if (is.null(model)) {
         stop("a jbrowse geom needs ggplot(<jbrowse result>) or data = ",
@@ -41,10 +44,11 @@ table_from <- function(data, pick, finish = function(d, model) d) {
           "plot's result's tables", call. = FALSE)
       }
       if (!is.null(data)) model[[data$table]] <- data$frame
-      finish(pick(on_axis(model)), model)
-    })
+      drawn(model)
+    }
+  } else {
+    data
   }
-  data
 }
 
 with_defaults <- function(mapping, defaults) {
@@ -52,15 +56,38 @@ with_defaults <- function(mapping, defaults) {
   defaults
 }
 
-# A layer of a jbrowse table; one of pileup `rows` draws each at the
-# display's read height
+mapped_names <- function(mapping) {
+  names_in <- function(expr, env) {
+    if (is.symbol(expr)) {
+      as.character(expr)
+    } else if (!is.call(expr)) {
+      character(0)
+    } else if (identical(expr[[1]], quote(`[[`)) &&
+      identical(expr[[2]], quote(.data))) {
+      tryCatch(as.character(eval(expr[[3]], env)),
+        error = function(cnd) character(0))
+    } else {
+      unlist(lapply(as.list(expr)[-1], names_in, env))
+    }
+  }
+  unique(unlist(lapply(mapping, function(quo) {
+    names_in(rlang::quo_get_expr(quo), rlang::quo_get_env(quo))
+  })))
+}
+
+# A layer of a jbrowse table, which takes the columns its mapping names and
+# its table lacks from the records its rows name; one of pileup `rows` draws
+# each at the display's read height
 jbrowse_layer <- function(geom, data, pick, mapping, defaults, params,
                           rows = FALSE) {
-  finish <- if (rows) with_inset else function(d, model) d
+  mapping <- with_defaults(mapping, defaults)
+  finish <- function(d, placed) {
+    with_record_columns(if (rows) with_inset(d, placed) else d, placed,
+      mapped_names(mapping))
+  }
   layer <- ggplot2::layer(geom = geom, stat = "identity",
     position = "identity", data = table_from(data, pick, finish),
-    mapping = with_defaults(mapping, defaults), inherit.aes = FALSE,
-    params = params)
+    mapping = mapping, inherit.aes = FALSE, params = params)
   ggplot2::ggproto(NULL, layer, setup_layer = function(self, data, plot) {
     warn_plot_mapping(plot$mapping)
     ggplot2::ggproto_parent(layer, self)$setup_layer(data, plot)
