@@ -120,6 +120,7 @@ Whole analyses done in R, each on the data and question of a [JBrowse tutorial](
 - [A loss-of-function allele across breeds (Dog10K) in R](docs/tutorials/dog10k_lof.md): the _CYP1A2_ stop codon per breed
 - [RNA-seq splicing and strand in R](docs/tutorials/rnaseq.md): _ACTB_ junctions, strand-specific coverage and IsoSeq
 - [Complex rearrangements and derivative alleles (COLO829) in R](docs/tutorials/cancer_sv.md): the chr3, chr10 and chr12 chain
+- [Mutation cohort (TCGA) in R](docs/tutorials/tcga_cohort_mutations.md): TCGA-BRCA _CDH1_ and _PIK3CA_ mutations by histology and subtype, checked against the cohort's recurrence bedGraph
 - [Synteny from an all-vs-all minimap2 alignment (E. coli strains) in R](docs/tutorials/allvsall_synteny.md): the paa operon, the Shiga-toxin island and IAI39's inversions from one PAF
 
 ## Docs
