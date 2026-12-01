@@ -1,0 +1,514 @@
+---
+title: Mutation cohort (TCGA) in R
+jbrowse_tutorial: tcga_cohort_mutations
+---
+
+A cohort's somatic point mutations read well as one matrix, each column a
+distinct mutation and each row a tumor. We'll do the analysis in R on the
+TCGA-BRCA calls: read the cohort VCF at _CDH1_ and _PIK3CA_ with ggjbrowse,
+band the tumors by histology and by receptor subtype, cluster the tumors
+within each subtype, and count the share of each subtype's tumors with a
+mutation in each gene.
+
+- **In:** the cohort VCF of 979 primary tumors, merged from the GDC's mutation
+  files, and the clinical table of the same tumors.
+- **Out:** a mutation matrix at each gene, counts of the truncating and hotspot
+  calls per group, and each gene's mutation frequency per subtype.
+- **The check:** the bedGraph that `mutation_recurrence.py` wrote from the same
+  VCF, which R's frequencies have to equal, and the VCF's own count of tumors
+  at each hotspot.
+
+The same analysis in the JBrowse app is the
+[mutation cohort tutorial](https://jbrowse.org/jb2/docs/tutorials/tcga_cohort_mutations/).
+
+## Prerequisites
+
+In R:
+
+```r
+install.packages(c("remotes", "ggplot2", "dplyr", "tidyr", "readr"))
+remotes::install_github("GMOD/ggjbrowse")
+```
+
+The GDC download, which this page shows without running, also needs
+`BiocManager::install("TCGAbiolinks")`.
+
+<!-- jbrowse
+section: The data
+replace:
+  - from: "the track configs below read the\nhosted results."
+    to: "the code below reads the\nhosted results by URL."
+  - from: "[Use your own cohort](#use-your-own-cohort) covers your\nown calls."
+    to: "[Your own data](#your-own-data) covers your own calls."
+-->
+
+## Getting the GDC files from R
+
+[TCGAbiolinks](https://bioconductor.org/packages/TCGAbiolinks/) queries the
+same two GDC endpoints from R. This page shows the code without running it,
+since it downloads a MAF and a clinical XML for each of about a thousand
+cases.
+
+`GDCprepare()` returns the MAFs as one table, a row per mutation and tumor,
+and `GDCprepare_clinic()` returns a row per case from the clinical XML:
+
+```{r gdc, eval = FALSE}
+library(TCGAbiolinks)
+library(dplyr)
+
+mutations <- GDCquery(project = "TCGA-BRCA",
+  data.category = "Simple Nucleotide Variation", access = "open",
+  data.type = "Masked Somatic Mutation",
+  workflow.type = "Aliquot Ensemble Somatic Variant Merging and Masking")
+GDCdownload(mutations)
+maf <- GDCprepare(mutations)
+
+cases <- GDCquery_clinic(project = "TCGA-BRCA", type = "clinical")
+supplement <- GDCquery(project = "TCGA-BRCA", data.category = "Clinical",
+  data.format = "bcr xml")
+GDCdownload(supplement)
+patients <- GDCprepare_clinic(supplement, clinical.info = "patient")
+```
+
+The clinical table needs a row per tumor, named as the VCF names its columns:
+
+- **The name** is the first 16 characters of the MAF's `Tumor_Sample_Barcode`,
+  whose 14th and 15th give the sample type, `01` for a primary tumor.
+- **`histology`** groups the GDC's `primary_diagnosis`.
+- **`her2`** is the in-situ hybridization result where a case has one, and the
+  immunohistochemistry call otherwise.
+- **`subtype`** follows from the three receptor calls, and stays `unknown`
+  where they do not resolve it.
+
+```{r clinical, eval = FALSE}
+status <- function(call) {
+  call <- tolower(as.character(call))
+  ifelse(call %in% c("positive", "negative", "equivocal"), call, "unknown")
+}
+
+clinical <- tibble(name = unique(substr(maf$Tumor_Sample_Barcode, 1, 16))) |>
+  filter(substr(name, 14, 15) == "01") |>
+  mutate(case = substr(name, 1, 12)) |>
+  left_join(cases, by = c(case = "submitter_id")) |>
+  left_join(distinct(patients, bcr_patient_barcode, .keep_all = TRUE),
+    by = c(case = "bcr_patient_barcode")) |>
+  mutate(diagnosis = tolower(primary_diagnosis),
+    ish = status(lab_procedure_her2_neu_in_situ_hybrid_outcome_type)) |>
+  transmute(name,
+    histology = case_when(
+      grepl("duct and lobular|mixed with other", diagnosis) ~ "mixed",
+      grepl("duct carcinoma|ductal carcinoma|intraductal", diagnosis) ~
+        "ductal",
+      grepl("lobular carcinoma", diagnosis) ~ "lobular",
+      is.na(diagnosis) | diagnosis == "not reported" ~ "unknown",
+      .default = "other"),
+    er = status(breast_carcinoma_estrogen_receptor_status),
+    pr = status(breast_carcinoma_progesterone_receptor_status),
+    her2 = if_else(ish %in% c("positive", "negative"), ish,
+      status(lab_proc_her2_neu_immunohistochemistry_receptor_status)),
+    subtype = case_when(
+      her2 == "positive" ~ "HER2+",
+      her2 == "negative" & (er == "positive" | pr == "positive") ~ "HR+/HER2-",
+      her2 == "negative" & er == "negative" & pr == "negative" ~
+        "triple-negative",
+      .default = "unknown"))
+readr::write_tsv(clinical, "tcga_brca_clinical.tsv")
+```
+
+<!-- jbrowse
+section: Use your own cohort
+title: false
+only:
+  - "merges a directory of MAFs"
+  - "python3 maf_to_vcf.py mafs/ cohort.vcf"
+  - "Each MAF row needs"
+-->
+
+`GDCdownload()` saves the MAFs under `GDCdata/`, so that directory takes the
+place of `mafs/`. The script finds a `.maf.gz` at any depth below it.
+
+<!-- jbrowse
+section: Load the cohort VCF into JBrowse
+title: The cohort VCF and the clinical table
+only:
+  - "The VCF is the GDC's per-tumor"
+  - "#CHROM POS"
+  - "Three conventions affect how to read the matrix"
+  - "`0/0` marks a site the caller did not call"
+  - "Read counts are kept in"
+  - "The clinical TSV is one row per tumor barcode"
+  - "name              histology"
+  - "Its columns come from three places"
+  - "`histology` and `stage` are the GDC's harmonized case fields"
+-->
+
+## Reading the calls into tables
+
+The website's track config lists the VCF, its CSI index and the clinical TSV
+in its `adapter`, and its display's `encoding` colors each cell by impact.
+Both become R values as they stand:
+
+<!-- jbrowse
+chunk: track
+assign:
+  cohort: tcga_brca_mutations.adapter
+  encoding: tcga_brca_mutations.displays.1.encoding
+-->
+
+`jbrowse_variants()` takes the adapter in place of a file. We'll read four
+genes in one call: the two this page draws, and _TP53_ and _GATA3_, which with
+_PIK3CA_ are the three genes TCGA 2012 found mutated in more than 10% of breast
+tumors.
+
+Read this VCF a gene at a time. With no region the reader loads every record's
+979 genotypes at once, and the engine runs out of memory.
+
+```{r read}
+library(ggjbrowse)
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+library(readr)
+options(pillar.sigfig = 4)
+
+genes <- c(CDH1 = "chr16:68,730,000-68,842,000",
+  PIK3CA = "chr3:179,148,000-179,240,500",
+  TP53 = "chr17:7,661,779-7,687,538",
+  GATA3 = "chr10:8,045,378-8,075,198")
+calls <- jbrowse_variants(cohort, unname(genes),
+  display = list(encoding = encoding))
+c(records = nrow(calls$variants), tumors = nrow(calls$rows),
+  cells = nrow(calls$cells))
+```
+
+`variants` has a row per record, with each INFO key as a column typed by the
+header, so a sort by `NTUMOR` lists the most recurrent mutations:
+
+```{r recurrent}
+calls$variants |>
+  as_tibble() |>
+  select(chrom, start, ref, alt, GENE, HGVSP, CLASS, NTUMOR) |>
+  slice_max(NTUMOR, n = 6)
+```
+
+`rows` has a row per tumor, and `cells` has a row for each mutation a tumor
+has. The clinical table, read with readr, gives each tumor's histology and
+subtype:
+
+```{r tumors}
+sheet <- read_tsv(cohort$samplesTsvLocation$uri, show_col_types = FALSE)
+tumors <- tibble(name = calls$rows$name) |> left_join(sheet, by = "name")
+count(tumors, subtype)
+```
+
+`annotations` has each record's `CSQ` in the columns its header line names,
+so `IMPACT` should hold VEP's tier. In 25 of these records it holds a
+consequence term:
+
+```{r impact}
+count(calls$annotations, IMPACT)
+```
+
+A record with several consequence terms, such as `missense_variant` and
+`splice_region_variant`, has each in a field of its own. Its `CSQ` then has
+more fields than the header names, and its tier is one or two columns to the
+right. The display scans the annotation for the tier when it colors a cell.
+We'll keep both readings:
+
+- **`third_field`** is the third field of the `CSQ`, the one the header calls
+  `IMPACT`, which `mutation_recurrence.py` reads.
+- **`tier`** is the first field that holds a tier.
+
+```{r mutations}
+tiers <- c("HIGH", "MODERATE", "LOW", "MODIFIER")
+impact <- calls$annotations |>
+  transmute(variant, third_field = IMPACT,
+    tier = apply(pick(Consequence:PolyPhen), 1,
+      function(fields) intersect(fields, tiers)[1]))
+
+mutations <- calls$cells |>
+  transmute(variant, name = as.character(row)) |>
+  left_join(select(calls$variants, variant, gene = GENE, protein = HGVSP),
+    by = "variant") |>
+  left_join(impact, by = "variant") |>
+  left_join(tumors, by = "name")
+count(mutations, gene, tier) |>
+  pivot_wider(names_from = tier, values_from = n, values_fill = 0)
+```
+
+<!-- jbrowse
+section: Facet the rows by histology over CDH1's exons
+title: CDH1 by histology
+only:
+  - "splits the display into stacked sections"
+-->
+
+`display` takes the same two settings. Every call in this VCF is het, which
+the display paints in the pale half-dosage shade of its impact color.
+`full_color()` gives each cell its record's color at full strength, and
+renames the grey key entry, which in this file marks a tumor with no call:
+
+```{r cdh1}
+full_color <- function(matrix) {
+  matrix$cells$color <- matrix$variants$color[
+    match(matrix$cells$variant, matrix$variants$variant)]
+  grey <- matrix$keys$genotypes$label == "Homozygous reference"
+  matrix$keys$genotypes$label[grey] <- "No call"
+  matrix
+}
+
+cdh1 <- full_color(jbrowse_variants(cohort, genes[["CDH1"]], display = list(
+  encoding = encoding,
+  facet = list(field = "histology", sort = c("ductal", "lobular")),
+  rows = jbrowse_rows(color = "histology"))))
+```
+
+`layout = "columns"` draws the matrix as the website's `variantLayout` does,
+a column per mutation. With 979 rows in a figure this size a row is about half
+a pixel tall, and a cell that thin can fall between two rows of pixels and go
+undrawn. `matrix_plot()` adds a second layer that outlines each cell in the
+cell's color, so every call shows:
+
+```{r cdh1-plot, fig.height = 5.5, fig.width = 9, fig.cap = "CDH1's 114 mutations across 979 tumors banded by histology: the lobular band, a fifth as tall as the ductal band, has most of the calls, nearly all of them HIGH impact"}
+matrix_plot <- function(matrix) autoplot(matrix, layout = "columns") +
+  geom_jbrowse_genotypes(aes(colour = I(color)), layout = "columns",
+    linewidth = 0.25)
+
+matrix_plot(cdh1) +
+  labs(x = "CDH1 mutations, in genomic order")
+```
+
+HIGH is VEP's truncating tier: frameshift, nonsense and splice-site calls. A
+count of the tumors with one, per band:
+
+```{r cdh1-table}
+mutations |>
+  filter(gene == "CDH1", tier == "HIGH") |>
+  distinct(name, histology) |>
+  count(histology, name = "truncated") |>
+  left_join(count(tumors, histology, name = "tumors"), by = "histology") |>
+  mutate(percent = round(100 * truncated / tumors, 1))
+```
+
+<!-- jbrowse
+section: Facet rows by receptor subtype
+title: PIK3CA by receptor subtype
+keep:
+  - "the rows form bands by receptor status"
+drop:
+  - "Collapse _PIK3CA_'s introns the same way."
+replace:
+  - from: "with the HR+/HER2- band first in `sort`:"
+    to: "with the HR+/HER2- band first in `sort`."
+-->
+
+The display's **Cluster rows by genotype** gathers the tumors that share a
+mutation into one block. `as.matrix()` gives the matrix it clusters, a row per
+tumor and a column per mutation. We'll cluster each band with `hclust()` and
+put its rows in the tree's order:
+
+```{r pik3ca}
+pik3ca <- full_color(jbrowse_variants(cohort, genes[["PIK3CA"]],
+  display = list(encoding = encoding,
+    facet = list(field = "subtype",
+      sort = c("HR+/HER2-", "HER2+", "triple-negative")),
+    rows = jbrowse_rows(color = "subtype"))))
+
+genotypes <- as.matrix(pik3ca)
+clustered <- lapply(split(rownames(genotypes), pik3ca$rows$band),
+  function(band) band[hclust(dist(genotypes[band, ]), "average")$order])
+pik3ca$rows <- pik3ca$rows[match(unlist(clustered), pik3ca$rows$name), ]
+
+hotspots <- pik3ca$variants |>
+  mutate(column = row_number()) |>
+  filter(NTUMOR >= 15) |>
+  select(column, protein = HGVSP, NTUMOR)
+```
+
+The x axis names the four mutations found in 15 or more tumors:
+
+```{r pik3ca-plot, fig.height = 5.5, fig.width = 9, fig.cap = "PIK3CA's 76 mutations across 979 tumors banded by receptor subtype, each band clustered: H1047R, E545K and E542K each form a block in the HR+/HER2- and HER2+ bands, and the triple-negative band has few calls"}
+matrix_plot(pik3ca) +
+  scale_x_continuous(breaks = hotspots$column,
+    labels = sub("p.", "", hotspots$protein, fixed = TRUE)) +
+  labs(x = "PIK3CA mutations, in genomic order") +
+  theme(axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5))
+```
+
+The four-gene tables give each hotspot's tumors per band:
+
+```{r hotspot-table}
+at_hotspots <- filter(mutations, gene == "PIK3CA",
+  protein %in% hotspots$protein)
+at_hotspots |>
+  count(protein, subtype) |>
+  pivot_wider(names_from = subtype, values_from = n, values_fill = 0)
+```
+
+<!-- jbrowse
+section: Add a track of mutation frequency per gene
+title: Mutation frequency per gene and subtype
+only:
+  - "The bands above differ in height"
+  - "python3 mutation_recurrence.py tcga_brca_mutations.vcf.gz"
+  - "#chrom  start      end        HR+/HER2-"
+  - "`--impact` sets what counts as a hit"
+-->
+
+In R, the script's tally is a count over `mutations`. A tumor counts once per
+gene, and the denominator is every tumor of the subtype, with a call or
+without. `frequency()` takes the column the tier is read from:
+
+```{r frequency}
+frequency <- function(reading) mutations |>
+  filter({{ reading }} %in% c("HIGH", "MODERATE")) |>
+  distinct(gene, subtype, name) |>
+  count(gene, subtype, name = "mutated") |>
+  complete(gene, subtype, fill = list(mutated = 0L)) |>
+  left_join(count(tumors, subtype, name = "tumors"), by = "subtype") |>
+  mutate(percent = round(100 * mutated / tumors, 2))
+
+by_tier <- frequency(tier)
+by_tier |>
+  select(gene, subtype, percent) |>
+  pivot_wider(names_from = subtype, values_from = percent)
+```
+
+<!-- jbrowse
+section: Add a track of mutation frequency per gene
+title: The frequency track across the genome
+level: 1
+only:
+  - "takes every column past `end` as a separate signal"
+-->
+
+The website's track config and its hg38 assembly become R values:
+
+<!-- jbrowse
+chunk: recurrence-track
+assign:
+  recurrence: tcga_brca_mutation_recurrence_by_subtype.adapter
+  rates: tcga_brca_mutation_recurrence_by_subtype.displayDefaults
+  hg38: hg38
+-->
+
+`jbrowse_wiggle()` reads the hosted bedGraph through that adapter:
+
+- **`rows$field = "source"`** gives each column a row, as the
+  `MultiQuantitativeTrack` does. Without it the four columns share one box and
+  a taller bar hides a shorter one.
+- **`assembly`** gives each chromosome's length, since a bedGraph lists none.
+- **The chromosomes are named in order**, since the file lists `chr10` after
+  `chr1`.
+- **`width = 700`** lays the bars out across fewer pixels than the figure has,
+  so that a bar one gene wide is wider than a pixel.
+
+```{r genome}
+rates$rows$field <- "source"
+genome <- jbrowse_wiggle(recurrence, paste0("chr", c(1:22, "X")),
+  display = rates, assembly = hg38, width = 700)
+
+peaks <- genome$bins |>
+  filter(score > 40) |>
+  mutate(position = (start + end) / 2,
+    y = nrow(genome$sources) - match(source, genome$sources$name) +
+      score / 100,
+    label = c(chr3 = "PIK3CA", chr17 = "TP53")[chrom])
+```
+
+Each row's axis runs from 0 to 100%. We'll add a line between the rows, each
+chromosome's name, and the gene at the two tallest bars:
+
+```{r genome-plot, fig.height = 4.5, fig.width = 10, fig.cap = "Percent of tumors with a HIGH or MODERATE mutation per gene across the genome, a row per receptor subtype on a 0 to 100% axis: PIK3CA is the tallest bar of the HR+/HER2- row and TP53 of the triple-negative row"}
+autoplot(genome) +
+  geom_hline(yintercept = seq_len(nrow(genome$sources) - 1),
+    colour = "grey70", linewidth = 0.3) +
+  geom_text(aes(position, y, label = label), peaks, hjust = -0.15,
+    vjust = 1, size = 3, fontface = "italic") +
+  scale_x_continuous(
+    breaks = (genome$regions$cum_start + genome$regions$cum_end) / 2,
+    labels = sub("chr", "", genome$regions$chrom)) +
+  labs(x = NULL)
+```
+
+## The check
+
+`mutation_recurrence.py` wrote the hosted bedGraph from the same VCF. Read at
+the four genes, it has one bin per gene and subtype, which we'll put beside
+R's two tallies. The reader returns each score as a single-precision float, so
+we round it to the two decimals the file writes:
+
+```{r check}
+hosted <- jbrowse_wiggle(recurrence, unname(genes))$bins |>
+  transmute(gene = names(genes)[region], subtype = source,
+    bedgraph = round(score, 2))
+
+check <- frequency(third_field) |>
+  select(gene, subtype, tumors, third_field = percent) |>
+  left_join(hosted, by = c("gene", "subtype")) |>
+  left_join(select(by_tier, gene, subtype, tier = percent),
+    by = c("gene", "subtype"))
+print(check, n = Inf)
+max(abs(check$third_field - check$bedgraph))
+```
+
+Read from the third field, R's sixteen frequencies equal the script's. The
+_PIK3CA_ and _TP53_ rows are the two the website page prints. The `tier`
+column also counts the records whose third field is a consequence term. The
+difference is largest at _GATA3_, whose most recurrent mutation, the
+splice-site deletion p.X308_splice in 21 tumors, has two consequence terms:
+
+```{r check-tumors}
+frequency(third_field) |>
+  select(gene, subtype, third_field = mutated) |>
+  left_join(select(by_tier, gene, subtype, tier = mutated),
+    by = c("gene", "subtype")) |>
+  filter(tier > third_field)
+```
+
+The hosted track is therefore lower than the cohort's calls at those twelve
+bars, by 19 tumors at _GATA3_ in the HR+/HER2- band.
+
+The second check is the VCF's own count, `NTUMOR`, the number of tumors
+`maf_to_vcf.py` wrote for each record, which the cells R read have to add up
+to:
+
+```{r check-hotspots}
+at_hotspots |>
+  count(protein, name = "cells") |>
+  left_join(select(hotspots, protein, NTUMOR), by = "protein")
+```
+
+<!-- jbrowse
+section: Reproduce it end to end
+keep:
+  - "bash build_tcga_cohort_mutations.sh TCGA-BRCA 20"
+drop:
+  - "opening on _PIK3CA_ with the recurrence rows"
+drop_lines:
+  - "npx --yes serve jbrowse2"
+-->
+
+## Your own data
+
+- Point `jbrowse_variants()` at your own bgzipped, indexed multi-sample VCF,
+  with `samples` a tab-separated file whose `name` column matches the VCF's
+  sample names. `facet` and `rows$color` take any of its columns.
+- A cohort that starts as MAFs goes through `maf_to_vcf.py` first, as above.
+- List your own loci in `genes`. `frequency()` counts whatever genes the
+  windows hold, by the `GENE` key of each record.
+- Group by another column of the sample sheet, such as `histology`, by
+  swapping it for `subtype` in `frequency()`.
+- Run `count(calls$annotations, IMPACT)` on your own VCF. A value that is not
+  a tier means a `CSQ` with more fields than its header names, as here.
+
+## See also
+
+- [Mutation cohort (TCGA)](https://jbrowse.org/jb2/docs/tutorials/tcga_cohort_mutations/),
+  the same analysis in the JBrowse app
+- [Variant matrices](../variants.md)
+- [A loss-of-function allele across breeds (Dog10K) in R](dog10k_lof.md)
+
+<!-- jbrowse
+section: External links
+-->
