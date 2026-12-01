@@ -24,9 +24,9 @@ BugReports: https://github.com/GMOD/ggjbrowse/issues
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Imports:
-    grDevices,
     curl,
     ggplot2 (>= 4.0.0),
+    grDevices,
     grid,
     gtable,
     jsonlite,

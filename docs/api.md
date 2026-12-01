@@ -14,7 +14,7 @@
 |---|---|---|
 | `jbrowse_alignments()` | BAM, CRAM | `reads`, `mismatches`, `gaps`, `insertions`, `clips`, `coverage`, `allele_coverage`, `junctions`, `arcs`, ... |
 | `jbrowse_features()` | GFF3, GTF, BED, BigBed, VCF | `features`, `subfeatures`, `rects`, `lines`, `chevrons`, `arrows`, `amino_acids`, `labels`, `sections`; for a VCF, `samples` and `annotations` |
-| `jbrowse_wiggle()` | BigWig | `bins`, `marks`, `sources`, `rows`, `rules` |
+| `jbrowse_wiggle()` | BigWig, bedGraph | `bins`, `marks`, `sources`, `rows`, `rules` |
 | `jbrowse_variants()` | VCF | `variants`, `cells`, `rows`, `bands`, `annotations` |
 | `jbrowse_synteny()` | PAF, PIF, delta, chain, MashMap | `alignments`, `ribbons`, `offscreen*` |
 | `jbrowse_dotplot()` | the same | `alignments`, `segments` |
