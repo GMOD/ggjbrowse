@@ -1,5 +1,10 @@
 # ggjbrowse (development version)
 
+- A whole VCF whose header states no contig lengths reads with
+  `jbrowse_variants()` where its samples pass 5 million rows, which refused it,
+  or for TCGA's 87,574 records of 979 tumors ended R. `jbrowse_features()`
+  refuses that file with `ggjbrowse_too_large`, where it ended R too. A VCF of
+  about twice its text or more can still end R.
 - A local file that is not there, or a BAM's, CRAM's or VCF's index, a
   FASTA's `.fai` or a bgzipped FASTA's `.gzi`, stops with a
   `ggjbrowse_missing_file` error naming it, where `normalizePath()` raised

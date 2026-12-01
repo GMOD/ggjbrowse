@@ -27,14 +27,17 @@ file_contigs <- function(adapter, assembly = NULL) {
 WHOLE_CONTIG_END <- 2^53
 
 # A file's regions read to WHOLE_CONTIG_END cut where their records end, so a
-# contig of unknown length lays out over what it holds
+# contig of unknown length lays out over what it holds. The engine finds the
+# ends without decoding a sample
 to_record_ends <- function(regions, adapter, assembly, byte_limit) {
   open <- which(regions$end >= WHOLE_CONTIG_END)
   if (!length(open)) return(regions)
-  f <- as_frame(read_regions("features", adapter,
-    structure(regions[open, , drop = FALSE], whole = attr(regions, "whole")),
-    assembly, bpPerPx = 1, byteLimit = byte_limit)$features)
-  ends <- tapply(f$end, factor(f$region, levels = seq_along(open) - 1), max)
+  args <- list(adapterConfig = adapter,
+    regions = engine_regions(regions[open, , drop = FALSE]),
+    byteLimit = byte_limit)
+  args$assembly <- assembly
+  ends <- vapply(call_engine("recordEnds", args)$end,
+    function(end) as.numeric(end %||% NA), 0)
   regions$end[open] <- pmax(regions$start[open] + 1, ends, na.rm = TRUE)
   regions
 }

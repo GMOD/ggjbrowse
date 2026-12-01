@@ -437,6 +437,33 @@ test_that("a whole file past the row limit is refused, asking for a region", {
   expect_gt(nrow(jbrowse_features(gff, "ctgB:1-6,079")$features), 0)
 })
 
+unstated_lengths <- function() {
+  vcf <- tempfile(fileext = ".vcf")
+  writeLines(c("##fileformat=VCFv4.2", "##contig=<ID=ctgA>", "##contig=<ID=ctgB>",
+    '##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">',
+    paste(c("#CHROM", "POS", "ID", "REF", "ALT", "QUAL", "FILTER", "INFO",
+      "FORMAT", "s1", "s2", "s3"), collapse = "\t"),
+    "ctgA\t100\t.\tA\tG\t.\tPASS\t.\tGT\t0/1\t0/0\t0/0",
+    "ctgA\t900\t.\tACGT\tA\t.\tPASS\t.\tGT\t0/0\t0/1\t0/0",
+    "ctgB\t500\t.\tA\tG\t.\tPASS\t.\tGT\t0/0\t0/0\t0/1"), vcf)
+  vcf
+}
+
+test_that("a whole VCF stating no contig lengths reads to its last records", {
+  v <- jbrowse_variants(unstated_lengths())
+  expect_equal(v$regions$chrom, c("ctgA", "ctgB"))
+  expect_equal(v$regions$end, c(903, 500))
+  expect_equal(nrow(v$cells), 3)
+})
+
+test_that("the samples past the row limit refuse features and not variants", {
+  local_mocked_bindings(WHOLE_FILE_ROWS = 8)
+  vcf <- unstated_lengths()
+  expect_error(jbrowse_features(vcf), "9 rows of samples, over the 8-row limit",
+    class = "ggjbrowse_too_large")
+  expect_equal(nrow(jbrowse_variants(vcf)$variants), 3)
+})
+
 vep <- function() {
   vcf <- tempfile(fileext = ".vcf")
   writeLines(c("##fileformat=VCFv4.2",

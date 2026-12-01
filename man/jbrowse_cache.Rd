@@ -45,7 +45,9 @@ of the engine's decompressor, about 20 MiB. R's process keeps the memory the
 engine frees for its next reads.
 
 The engine's V8 stops at a heap of about 1.4 GB, which files parsed whole
-reach first, since a 24 MB plain VCF parses to about 220 MiB.
+reach first, since a 24 MB plain VCF parses to about 220 MiB. A bgzipped VCF
+read whole holds its uncompressed text, so one of 1 GB or more can reach it,
+which ends R: read such a file a region at a time.
 }
 \examples{
 jbrowse_cache()
