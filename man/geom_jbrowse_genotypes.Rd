@@ -40,6 +40,10 @@ of a cell's record in \code{variants}, such as an INFO key, or of its row in
 \code{rows}; a column both hold comes from \code{variants}.
 }
 \details{
+A row thinner than a pixel draws its cells at least a pixel tall, nearer
+two at genomic positions, as the display does, so a lone carrier stays
+visible in a large cohort.
+
 Zoomed out, records too short to see share pixels, and the display fades
 each by how many share its pixels, so a row shades by the share of its
 records that are alt rather than filling wherever any is. The reader

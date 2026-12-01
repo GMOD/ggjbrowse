@@ -39,6 +39,12 @@
 - `jbrowse_contigs()` reads an `MCScanBlocksAdapter` or
   `MultiPairwiseSyntenyAdapter` config as a pairwise file, listing two of its
   assemblies' contigs, where it listed none.
+- `jbrowse_wiggle()` reads a `.bedGraph`, or a `.bedGraph.gz` with its tabix
+  index, by its name, where a bare path read only as a BigWig; `index =` names
+  an index elsewhere.
+- A genotype row thinner than a pixel draws its cells at least a pixel tall,
+  nearer two at genomic positions, as the display does, where a cell could
+  fall between pixels and go undrawn.
 - `geom_jbrowse_chains()`, the deprecated name of
   `geom_jbrowse_connectors()`, is removed.
 - The engine is jbrowse-components b114b6f2f2. A feature's parts, such as a

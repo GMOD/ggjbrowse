@@ -537,3 +537,23 @@ test_that("a grouped track draws each rule in every row", {
   lim <- g$y_scale$domain
   expect_equal(sort(lines$yintercept), 0:3 + (50 - lim[1]) / diff(lim))
 })
+
+test_that("a bedGraph reads by its name, plain or bgzipped with its index", {
+  dir <- withr::local_tempdir()
+  plain <- file.path(dir, "x.bedGraph")
+  writeLines(paste("ctgA", seq(0, 900, 100), seq(100, 1000, 100), 1:10,
+    sep = "\t"), plain)
+  read <- jbrowse_wiggle(plain, "ctgA:1-1,000")
+  expect_equal(read$bins$score, 1:10)
+  expect_equal(jbrowse_contigs(plain)$chrom, "ctgA")
+  skip_if_not(nzchar(Sys.which("bgzip")) && nzchar(Sys.which("tabix")))
+  system2("bgzip", c("-k", shQuote(plain)))
+  zipped <- paste0(plain, ".gz")
+  expect_error(jbrowse_wiggle(zipped, "ctgA:1-1,000"),
+    "no TBI index beside it", class = "ggjbrowse_missing_file")
+  system2("tabix", c("-p", "bed", shQuote(zipped)))
+  expect_equal(jbrowse_wiggle(zipped, "ctgA:1-1,000")$bins, read$bins)
+  file.rename(paste0(zipped, ".tbi"), file.path(dir, "elsewhere.tbi"))
+  expect_equal(jbrowse_wiggle(zipped, "ctgA:1-1,000",
+    index = file.path(dir, "elsewhere.tbi"))$bins, read$bins)
+})

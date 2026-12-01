@@ -350,17 +350,11 @@ cdh1 <- full_color(jbrowse_variants(cohort, genes[["CDH1"]], display = list(
 
 `layout = "columns"` draws the matrix as the website's `variantLayout` does,
 a column per mutation. With 979 rows in a figure this size a row is about half
-a pixel tall, and a cell that thin can fall between two rows of pixels and go
-undrawn. `matrix_plot()` adds a second layer that outlines each cell in the
-cell's color, so every call shows:
+a pixel tall, and as in the display each call draws at least a pixel tall:
 
 
 ``` r
-matrix_plot <- function(matrix) autoplot(matrix, layout = "columns") +
-  geom_jbrowse_genotypes(aes(colour = I(color)), layout = "columns",
-    linewidth = 0.25)
-
-matrix_plot(cdh1) +
+autoplot(cdh1, layout = "columns") +
   labs(x = "CDH1 mutations, in genomic order")
 ```
 
@@ -420,7 +414,7 @@ The x axis names the four mutations found in 15 or more tumors:
 
 
 ``` r
-matrix_plot(pik3ca) +
+autoplot(pik3ca, layout = "columns") +
   scale_x_continuous(breaks = hotspots$column,
     labels = sub("p.", "", hotspots$protein, fixed = TRUE)) +
   labs(x = "PIK3CA mutations, in genomic order") +

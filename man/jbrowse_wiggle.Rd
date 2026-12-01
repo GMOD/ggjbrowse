@@ -2,19 +2,21 @@
 % Please edit documentation in R/wiggle.R
 \name{jbrowse_wiggle}
 \alias{jbrowse_wiggle}
-\title{Read a region of a BigWig as JBrowse draws it}
+\title{Read a region of a BigWig or bedGraph as JBrowse draws it}
 \usage{
 jbrowse_wiggle(
   file,
   region = NULL,
   display = NULL,
   width = DEFAULT_WIDTH,
-  assembly = NULL
+  assembly = NULL,
+  index = NULL
 )
 }
 \arguments{
-\item{file}{a BigWig, a path or a URL; or a JBrowse track's \code{adapter}
-config, as a list, such as a \code{MultiWiggleAdapter}'s}
+\item{file}{a BigWig, a \code{.bedGraph}, or a bgzipped \code{.bedGraph.gz} with its
+tabix index, a path or a URL; or a JBrowse track's \code{adapter} config, as a
+list, such as a \code{MultiWiggleAdapter}'s}
 
 \item{region}{the regions to read, read as one view and drawn end to end
 on one axis as a JBrowse view lays them out: loci as JBrowse's location
@@ -48,6 +50,9 @@ which picks the BigWig zoom level that answers and so each bin's width}
 \code{assemblies} entry writes it, or its FASTA or 2bit alone: \code{region} may
 name a contig by any alias it lists, and the reader names the contig in
 its tables as \code{region} does}
+
+\item{index}{a \code{.bedGraph.gz}'s index, its \code{.tbi} or \code{.csi}; \code{NULL} takes
+the one beside it}
 }
 \value{
 a \code{jbrowse_wiggle} list, beside the slots \link{jbrowse_result} lists:

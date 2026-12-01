@@ -266,6 +266,10 @@ print.jbrowse_variants <- function(x, ...) {
 #' of a cell's record in `variants`, such as an INFO key, or of its row in
 #' `rows`; a column both hold comes from `variants`.
 #'
+#' A row thinner than a pixel draws its cells at least a pixel tall, nearer
+#' two at genomic positions, as the display does, so a lone carrier stays
+#' visible in a large cohort.
+#'
 #' Zoomed out, records too short to see share pixels, and the display fades
 #' each by how many share its pixels, so a row shades by the share of its
 #' records that are alt rather than filling wherever any is. The reader
@@ -310,9 +314,38 @@ geom_jbrowse_genotypes <- function(mapping = NULL, data = NULL,
     d$y <- match(as.character(d$row), x$rows$name)
     d[!is.na(d$y), , drop = FALSE]
   }
-  jbrowse_layer(ggplot2::GeomRect, data, cells, mapping,
+  jbrowse_layer(if (layout == "columns") GeomMatrixCells else GeomCells, data,
+    cells, mapping,
     ggplot2::aes(xmin = xmin, xmax = xmax, ymin = y - 0.5, ymax = y + 0.5,
       fill = I(color), alpha = I(alpha)), list(...))
+}
+
+# A genotype cell, as tall as the display's drawnCellHeightPx() makes its row,
+# max(row, 2 - row) pixels at genomic positions and max(row, 1) in the matrix,
+# and at least a device pixel, as the display snaps it
+GeomCells <- ggplot2::ggproto("GeomCells", ggplot2::GeomRect,
+  drawn_px = function(row) pmax(row, 2 - row),
+  draw_panel = function(self, data, panel_params, coord, ...) {
+    cells <- ggplot2::ggproto_parent(ggplot2::GeomRect, self)$draw_panel(data,
+      panel_params, coord, ...)
+    if (inherits(cells, "rect")) {
+      cells$drawn_px <- self$drawn_px
+      class(cells) <- c("ggjbrowse_cells", class(cells))
+    }
+    cells
+  })
+
+GeomMatrixCells <- ggplot2::ggproto("GeomMatrixCells", GeomCells,
+  drawn_px = function(row) pmax(row, 1))
+
+#' @exportS3Method grid::makeContent
+makeContent.ggjbrowse_cells <- function(x) {
+  inches <- grid::convertHeight(x$height, "inches", valueOnly = TRUE)
+  device_px <- grDevices::dev.size("in")[2] / grDevices::dev.size("px")[2]
+  x$y <- x$y + grid::unit(pmax(-inches, 0), "inches")
+  x$height <- grid::unit(pmax(x$drawn_px(abs(inches) * PX_PER_INCH) /
+    PX_PER_INCH, device_px), "inches")
+  x
 }
 
 # Each record's fade where records share pixels at `bp_per_px`, region by

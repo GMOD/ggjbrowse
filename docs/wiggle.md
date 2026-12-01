@@ -1,6 +1,7 @@
 # Quantitative tracks
 
-`jbrowse_wiggle()` reads a BigWig through JBrowse's quantitative display: the
+`jbrowse_wiggle()` reads a BigWig, a `.bedGraph` or an indexed `.bedGraph.gz`
+through JBrowse's quantitative display: the
 bins the file serves at that zoom, the marks the display draws from them, and
 the score axis it autoscales to. `display` takes its settings (`mark`,
 `y`, `extent`, `color`, `scales`, ...), and `width` picks the zoom

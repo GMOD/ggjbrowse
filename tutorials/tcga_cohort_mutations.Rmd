@@ -265,16 +265,10 @@ cdh1 <- full_color(jbrowse_variants(cohort, genes[["CDH1"]], display = list(
 
 `layout = "columns"` draws the matrix as the website's `variantLayout` does,
 a column per mutation. With 979 rows in a figure this size a row is about half
-a pixel tall, and a cell that thin can fall between two rows of pixels and go
-undrawn. `matrix_plot()` adds a second layer that outlines each cell in the
-cell's color, so every call shows:
+a pixel tall, and as in the display each call draws at least a pixel tall:
 
 ```{r cdh1-plot, fig.height = 5.5, fig.width = 9, fig.cap = "CDH1's 114 mutations across 979 tumors banded by histology: the lobular band, a fifth as tall as the ductal band, has most of the calls, nearly all of them HIGH impact"}
-matrix_plot <- function(matrix) autoplot(matrix, layout = "columns") +
-  geom_jbrowse_genotypes(aes(colour = I(color)), layout = "columns",
-    linewidth = 0.25)
-
-matrix_plot(cdh1) +
+autoplot(cdh1, layout = "columns") +
   labs(x = "CDH1 mutations, in genomic order")
 ```
 
@@ -328,7 +322,7 @@ hotspots <- pik3ca$variants |>
 The x axis names the four mutations found in 15 or more tumors:
 
 ```{r pik3ca-plot, fig.height = 5.5, fig.width = 9, fig.cap = "PIK3CA's 76 mutations across 979 tumors banded by receptor subtype, each band clustered: H1047R, E545K and E542K each form a block in the HR+/HER2- and HER2+ bands, and the triple-negative band has few calls"}
-matrix_plot(pik3ca) +
+autoplot(pik3ca, layout = "columns") +
   scale_x_continuous(breaks = hotspots$column,
     labels = sub("p.", "", hotspots$protein, fixed = TRUE)) +
   labs(x = "PIK3CA mutations, in genomic order") +

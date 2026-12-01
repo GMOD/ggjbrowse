@@ -155,8 +155,8 @@ contigs_kind <- function(x) {
 linear_adapter <- function(file, index) {
   name <- tolower(bare_name(file))
   if (grepl("\\.(bam|cram)$", name)) alignments_adapter(file, index)
-  else if (grepl("\\.(bw|bigwig)$", name)) {
-    list(type = "BigWigAdapter", bigWigLocation = location(file))
+  else if (grepl("\\.(bw|bigwig|bedgraph(\\.b?gz)?)$", name)) {
+    wiggle_adapter(file, index)
   } else features_adapter(file, index)
 }
 

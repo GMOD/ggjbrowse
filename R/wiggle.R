@@ -1,12 +1,22 @@
-#' Read a region of a BigWig as JBrowse draws it
+wiggle_adapter <- function(file, index) {
+  guess_adapter(file, index, list(
+    list(pattern = "\\.bedgraph\\.b?gz$", type = "BedGraphTabixAdapter",
+      slot = "bedGraphGzLocation", index = "TBI"),
+    list(pattern = "\\.bedgraph$", type = "BedGraphAdapter",
+      slot = "bedGraphLocation"),
+    list(pattern = "", type = "BigWigAdapter", slot = "bigWigLocation")))
+}
+
+#' Read a region of a BigWig or bedGraph as JBrowse draws it
 #'
 #' Runs JBrowse's own quantitative display in V8: the scores it fetches at
 #' this zoom, the marks its encoder lays out from them, the color each paints
 #' in and the score axis it autoscales to. Coordinates are 0-based,
 #' half-open, on the reference.
 #'
-#' @param file a BigWig, a path or a URL; or a JBrowse track's `adapter`
-#'   config, as a list, such as a `MultiWiggleAdapter`'s
+#' @param file a BigWig, a `.bedGraph`, or a bgzipped `.bedGraph.gz` with its
+#'   tabix index, a path or a URL; or a JBrowse track's `adapter` config, as a
+#'   list, such as a `MultiWiggleAdapter`'s
 #' @param region the regions to read, read as one view and drawn end to end
 #'   on one axis as a JBrowse view lays them out: loci as JBrowse's location
 #'   box writes them (`"ctgA:1,001-9,000"`, 1-based and inclusive), contig
@@ -37,6 +47,8 @@
 #'   `assemblies` entry writes it, or its FASTA or 2bit alone: `region` may
 #'   name a contig by any alias it lists, and the reader names the contig in
 #'   its tables as `region` does
+#' @param index a `.bedGraph.gz`'s index, its `.tbi` or `.csi`; `NULL` takes
+#'   the one beside it
 #' @return a `jbrowse_wiggle` list, beside the slots [jbrowse_result] lists:
 #'   * `bins`: each bin's scores as the file serves them at this zoom:
 #'     `source`, `start`, `end`, `score`, and `min` and `max` where the file
@@ -80,9 +92,9 @@
 #' w <- jbrowse_wiggle(bw, "chr12:6,534,201-6,538,700")
 #' head(w$marks)
 jbrowse_wiggle <- function(file, region = NULL, display = NULL,
-                           width = DEFAULT_WIDTH, assembly = NULL) {
-  adapter <- adapter_of(file, function()
-    list(type = "BigWigAdapter", bigWigLocation = location(file)))
+                           width = DEFAULT_WIDTH, assembly = NULL,
+                           index = NULL) {
+  adapter <- adapter_of(file, function() wiggle_adapter(file, index))
   assembly <- assembly_config(assembly)
   regions <- reader_regions(adapter, region, assembly)
   bp_per_px <- sum(regions$end - regions$start) / width
