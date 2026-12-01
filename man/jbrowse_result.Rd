@@ -46,8 +46,10 @@ an R warning
 
 A \code{\link[=jbrowse_features]{jbrowse_features()}} result also holds \code{glyph}, \code{height} and
 \code{bp_per_px}, the layout's pixel sizes; a \code{\link[=jbrowse_wiggle]{jbrowse_wiggle()}} result
-\code{mark}, \code{interpolate}, \code{summary_field}, \code{origin}, \code{row_layout}, \code{height}
-and \code{bp_per_px}; a
+\code{mark}, \code{interpolate}, \code{summary_field}, \code{origin}, \code{row_layout},
+\code{rows_field} (the \code{rows$field} laying out its \code{rows}: \code{"source"}, a source
+attribute, or \code{""} for one box), \code{height}, \code{bp_per_px} and the \code{tree} a
+caller sets; a
 \code{\link[=jbrowse_alignments]{jbrowse_alignments()}} result \code{read_pitch}, \code{glyph}, \code{arc_span_max},
 \code{arc_scale} (the read-connection band's y scale as the display builds it:
 \code{band}, \code{heightPx}, \code{type}, \code{reverse}, \code{marginPx}, \code{reachPx}, \code{insetPx}

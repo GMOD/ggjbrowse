@@ -22,7 +22,9 @@ patchwork
 }
 \description{
 \code{\link[=geom_jbrowse_wiggle]{geom_jbrowse_wiggle()}} and \code{\link[=geom_jbrowse_rules]{geom_jbrowse_rules()}} on the score axis the
-display autoscales to, a row per source where the display gives each one.
+display autoscales to, a row per row of the result's \code{rows} under a row
+layout: a source each, or under a grouping \code{rows$field} a value each, its
+sources overlaid in their own colors.
 }
 \examples{
 bw <- system.file("extdata", "gapdh_phylop100way.bw",

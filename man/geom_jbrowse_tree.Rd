@@ -31,8 +31,10 @@ by the rows' \code{name} (a quantitative track's \code{sources}' \code{name}); s
 also puts the rows in its leaf order. A list of trees is a forest, which
 orders the rows tree by tree. Under a variant display's \code{facet}, only a
 clade whose leaves are exactly one band's rows draws, as in the display.
-A quantitative track's rows are its sources under a row layout. A plot of
-one's own draws outside the panel only under
+A quantitative track takes a tree only with a row per source, the
+default layout of a \code{MultiWiggleAdapter}: under a grouping \code{rows$field} or
+in one shared box no source has a row of its own, and a \code{tree} is an
+error. A plot of one's own draws outside the panel only under
 \code{coord_cartesian(clip = "off")}.
 }
 \examples{

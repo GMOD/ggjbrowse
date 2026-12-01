@@ -29,7 +29,12 @@ regions share one score axis and color ramp}
 entry writes them for a \code{LinearWiggleDisplay}: a list with any of \code{mark}
 (\code{"bar"}, \code{"line"}, \code{"point"}, or \code{"rect"} for density, or
 \code{list(type =, interpolate =, extent =)} with \code{"step"} or \code{"linear"} for a
-line and \code{"min-max"} or \code{"none"} for the band around each bin), \code{origin}
+line and \code{"min-max"} or \code{"none"} for the band around each bin), \code{origin},
+\code{rows} (a \code{MultiWiggleAdapter}'s \code{list(field =)}: \code{"source"}, the
+default, for a row per source, \code{""} for one box every source shares, or
+a source attribute such as a subadapter's \code{group} for a row per value,
+the sources sharing it overlaid in their own colors; with \code{sort} and
+\code{labels}, which order and relabel the rows)
 and \code{encoding}: its \code{color}
 (\code{list(value =)} for one CSS color, or the color object's slots) and its
 \code{y}, \code{list(field =, scale = list(type =, domainMin =, domainMax =, fenceQuantile =, zero =), rules =)}, whose \code{field} (\code{"score"},
@@ -61,6 +66,18 @@ the row's edge
 \item \code{sources}: \code{name}, \code{label}, \code{group}, \code{color}; \code{bins} and \code{marks} name
 their source by \code{name}, and assigning \code{sources} drops the bins and
 marks of the sources it leaves out
+\item \code{rows}: the rows the display draws, top to bottom: \code{index}, which
+\code{marks$row} names a row by, \code{name} (a source's, a value of the
+grouping field, or \code{""} for the one box every source shares) and the
+\code{label} drawn beside it; \code{rows_field} is the \code{rows$field} that lays
+them out. Under a grouping field the plot draws \code{rows} in its order
+under its \code{label}, each row's sources overlaid in the marks' paint
+order: reorder, relabel or filter \code{rows} to rearrange them, and
+\code{sources}' order moves nothing. With a row per source (\code{"source"})
+the rows are \code{sources}: the plot draws a row each in \code{sources}' order
+under its \code{label}, or in the leaf order of a \code{tree} the caller sets,
+whatever is assigned to \code{rows}. A \code{tree}'s leaves are sources, so it
+is an error under any other field
 \item \code{rules}: the reference lines \code{encoding$y$rules} declares, as the
 display draws them: none under density, which maps the score to color
 }

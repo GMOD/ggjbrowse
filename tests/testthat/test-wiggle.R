@@ -428,3 +428,112 @@ test_that("a density cell reaches under the next cell of its row, which paints o
   expect_equal(cells$xmin, m$start)
   expect_equal(cells$xmax[n], m$end[n])
 })
+
+dnase_by_tissue <- function(display = NULL, mark = "bar") {
+  cells <- c("gm12878", "k562", "hepg2", "huvec", "hmec", "nhek", "helas3",
+    "a549", "mcf7", "hsmm", "hcm", "hct116")
+  tissue <- rep(c("blood", "liver", "endothelium", "epithelium"), each = 3)
+  files <- system.file("extdata", sprintf("hbb_dnase_%s.bw", cells),
+    package = "ggjbrowse")
+  jbrowse_wiggle(list(type = "MultiWiggleAdapter",
+    subadapters = lapply(seq_along(cells), function(i) list(
+      type = "BigWigAdapter", name = toupper(cells[i]), group = tissue[i],
+      bigWigLocation = list(uri = files[i])))),
+    "chr11:5,270,001-5,320,000", display = c(list(mark = mark), display))
+}
+by_group <- list(rows = list(field = "group"))
+drawn_rows <- function(p, layer = 2) {
+  d <- ggplot2::layer_data(p, layer)
+  floor(pmin(d$ymin, d$ymax) + 1e-9)
+}
+
+test_that("a track grouped by rows$field reads a row per value, each mark in its value's row", {
+  g <- dnase_by_tissue(by_group)
+  expect_equal(g$rows_field, "group")
+  expect_true(g$row_layout)
+  expect_equal(g$rows, data.frame(index = 0:3,
+    name = c("blood", "liver", "endothelium", "epithelium"),
+    label = c("blood", "liver", "endothelium", "epithelium")))
+  expect_equal(nrow(g$sources), 12)
+  row_of <- tapply(g$marks$row, g$marks$source, unique)
+  expect_equal(unname(c(row_of[g$sources$name])),
+    match(g$sources$group, g$rows$name) - 1)
+  expect_equal(length(unique(g$sources$color)), 12)
+  expect_equal(unique(g$marks$color[g$marks$source == "K562"]),
+    g$sources$color[g$sources$name == "K562"])
+  expect_equal(dim(as.matrix(g)), c(12, g$width))
+
+  each <- dnase_by_tissue()
+  expect_equal(each$rows_field, "source")
+  expect_equal(each$rows$name, each$sources$name)
+  box <- dnase_by_tissue(list(rows = list(field = "")))
+  expect_equal(box$rows, data.frame(index = 0L, name = "", label = ""))
+  expect_false(box$row_layout)
+  expect_equal(w$rows_field, "")
+  expect_equal(nrow(w$rows), 1)
+})
+
+test_that("a grouped track draws a row per group, its sources overlaid in paint order", {
+  g <- dnase_by_tissue(by_group)
+  p <- autoplot(g)
+  expect_equal(p$coordinates$limits$y, c(0, 4))
+  expect_equal(p$scales$get_scales("y")$labels, g$rows$label)
+  bars <- ggplot2::layer_data(p, 2)
+  expect_equal(nrow(bars), nrow(g$marks))
+  expect_equal(drawn_rows(p), 3 - g$marks$row)
+  expect_equal(as.character(bars$fill), g$marks$color)
+  expect_no_error(ggplot2::ggplotGrob(p))
+
+  each <- autoplot(dnase_by_tissue())
+  expect_equal(each$coordinates$limits$y, c(0, 12))
+  expect_setequal(drawn_rows(each), 0:11)
+
+  cells <- ggplot2::layer_data(autoplot(dnase_by_tissue(by_group, "rect")), 3)
+  expect_setequal(cells$ymin, 0:3)
+  lines <- ggplot2::layer_data(autoplot(dnase_by_tissue(by_group, "line")), 5)
+  expect_equal(length(unique(lines$group)), 12)
+  expect_true(all(lines$y >= 0 & lines$y <= 4))
+})
+
+test_that("a grouped track's rows draw in x$rows' order under its labels, and a row left out is not drawn", {
+  g <- dnase_by_tissue(by_group)
+  g$rows <- g$rows[c(4, 2), ]
+  g$rows$label <- c("Epithelium", "Liver")
+  p <- autoplot(g)
+  expect_equal(p$coordinates$limits$y, c(0, 2))
+  expect_equal(p$scales$get_scales("y")$labels, c("Epithelium", "Liver"))
+  kept <- g$marks[g$marks$row %in% c(3, 1), ]
+  expect_equal(nrow(ggplot2::layer_data(p, 2)), nrow(kept))
+  expect_equal(drawn_rows(p), ifelse(kept$row == 3, 1, 0))
+  filtered <- ggplot2::ggplot(g) +
+    geom_jbrowse_wiggle(data = g$marks[g$marks$source == "HCT116", ])
+  expect_equal(unique(drawn_rows(filtered)), 1)
+
+  sorted <- dnase_by_tissue(list(rows = list(field = "group",
+    sort = list("liver"), labels = list(blood = "Blood"))))
+  expect_equal(sorted$rows$name[1], "liver")
+  expect_equal(sorted$rows$label[sorted$rows$name == "blood"], "Blood")
+  expect_equal(unique(sorted$marks$row[sorted$marks$source == "HUVEC"]), 0)
+})
+
+test_that("a grouped track's sources order nothing, and one left out takes its marks", {
+  g <- dnase_by_tissue(by_group)
+  before <- drawn_rows(autoplot(g))
+  g$sources <- g$sources[rev(seq_len(nrow(g$sources))), ]
+  expect_equal(drawn_rows(autoplot(g)), before)
+  g$sources <- g$sources[g$sources$group != "blood", ]
+  expect_false(any(g$marks$row == 0))
+  p <- autoplot(g)
+  expect_equal(p$coordinates$limits$y, c(0, 4))
+  expect_setequal(drawn_rows(p), 0:2)
+})
+
+test_that("a grouped track draws each rule in every row", {
+  g <- dnase_by_tissue(c(by_group, list(encoding = list(y = list(
+    rules = list(list(value = 50)))))))
+  p <- autoplot(g)
+  lines <- ggplot2::layer_data(p, which(vapply(p$layers, function(l)
+    inherits(l$geom, "GeomHline"), NA)))
+  lim <- g$y_scale$domain
+  expect_equal(sort(lines$yintercept), 0:3 + (50 - lim[1]) / diff(lim))
+})

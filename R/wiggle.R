@@ -19,7 +19,12 @@
 #'   entry writes them for a `LinearWiggleDisplay`: a list with any of `mark`
 #'   (`"bar"`, `"line"`, `"point"`, or `"rect"` for density, or
 #'   `list(type =, interpolate =, extent =)` with `"step"` or `"linear"` for a
-#'   line and `"min-max"` or `"none"` for the band around each bin), `origin`
+#'   line and `"min-max"` or `"none"` for the band around each bin), `origin`,
+#'   `rows` (a `MultiWiggleAdapter`'s `list(field =)`: `"source"`, the
+#'   default, for a row per source, `""` for one box every source shares, or
+#'   a source attribute such as a subadapter's `group` for a row per value,
+#'   the sources sharing it overlaid in their own colors; with `sort` and
+#'   `labels`, which order and relabel the rows)
 #'   and `encoding`: its `color`
 #'   (`list(value =)` for one CSS color, or the color object's slots) and its
 #'   `y`, `list(field =, scale = list(type =, domainMin =, domainMax =,
@@ -47,6 +52,18 @@
 #'   * `sources`: `name`, `label`, `group`, `color`; `bins` and `marks` name
 #'     their source by `name`, and assigning `sources` drops the bins and
 #'     marks of the sources it leaves out
+#'   * `rows`: the rows the display draws, top to bottom: `index`, which
+#'     `marks$row` names a row by, `name` (a source's, a value of the
+#'     grouping field, or `""` for the one box every source shares) and the
+#'     `label` drawn beside it; `rows_field` is the `rows$field` that lays
+#'     them out. Under a grouping field the plot draws `rows` in its order
+#'     under its `label`, each row's sources overlaid in the marks' paint
+#'     order: reorder, relabel or filter `rows` to rearrange them, and
+#'     `sources`' order moves nothing. With a row per source (`"source"`)
+#'     the rows are `sources`: the plot draws a row each in `sources`' order
+#'     under its `label`, or in the leaf order of a `tree` the caller sets,
+#'     whatever is assigned to `rows`. A `tree`'s leaves are sources, so it
+#'     is an error under any other field
 #'   * `rules`: the reference lines `encoding$y$rules` declares, as the
 #'     display draws them: none under density, which maps the score to color
 #'
@@ -77,12 +94,13 @@ jbrowse_wiggle <- function(file, region = NULL, display = NULL,
   rules <- table_of(t, "rules")
   in_one_call(structure(
     list(bins = bins, marks = marks, sources = table_of(t, "sources"),
-      rules = rules, display = t$config,
+      rows = table_of(t, "rows"), rules = rules, display = t$config,
       keys = list(scores = engine_key(t$legend, t$legendTitle)),
       ramps = ramp_frames(t$ramps), y_scale = y_scale(t$scoreScale),
       fields = list(), mark = t$mark, interpolate = t$interpolate,
       summary_field = t$summaryField, origin = t$origin,
-      row_layout = t$rowLayout, clip_strip = t$clipStrip,
+      row_layout = t$rowLayout, rows_field = t$rowsField,
+      clip_strip = t$clipStrip,
       height = t$height, bp_per_px = bp_per_px),
     primary = "marks",
     class = c("jbrowse_wiggle", "jbrowse_result")),
@@ -194,13 +212,17 @@ pixel_wide <- function(x, keep) {
   m
 }
 
-# Marks as the display stacks its rows: under a row layout each source's
-# scores fill its own slice of the axis, first source on top, with no gap
-# between rows, on the display's own scale; `base` is the slice's floor
+row_per_source <- function(x) identical(x$rows_field, "source")
+
+# Marks as the display stacks its rows: under a row layout each mark's scores
+# fill the slice of the axis `rows` gives the row it names, first row on top,
+# with no gap between rows, on the display's own scale; `base` is the
+# slice's floor, and a mark whose row `rows` leaves out is left out
 in_rows <- function(x, d) {
-  n <- nrow(x$sources)
   if (x$row_layout) {
-    d$base <- n - 1 - d$row
+    position <- match(d$row, x$rows$index)
+    d <- d[!is.na(position), , drop = FALSE]
+    d$base <- nrow(x$rows) - position[!is.na(position)]
     t <- score_transform(x$y_scale)
     lim <- t$transform(x$y_scale$domain)
     at <- function(v) {
@@ -219,9 +241,9 @@ in_rows <- function(x, d) {
 in_each_row <- function(x, rules) {
   lim <- x$y_scale$domain
   rules <- rules[rules$value >= lim[1] & rules$value <= lim[2], , drop = FALSE]
-  n <- nrow(x$sources)
+  n <- nrow(x$rows)
   d <- rules[rep(seq_len(nrow(rules)), each = n), , drop = FALSE]
-  d$row <- rep(seq_len(n) - 1, nrow(rules))
+  d$row <- rep(x$rows$index, nrow(rules))
   d$value <- in_rows(x, transform(d, low = value, score = value))$score
   rownames(d) <- NULL
   d[names(d) != "row"]
@@ -233,7 +255,7 @@ clip_strips <- function(x) {
   d <- pixel_wide(x, !x$marks$band & x$marks$clip_side != 0)
   t <- score_transform(x$y_scale)
   lim <- t$transform(x$y_scale$domain)
-  rows <- if (x$row_layout) nrow(x$sources) else 1
+  rows <- if (x$row_layout) nrow(x$rows) else 1
   frac <- x$clip_strip$px * rows / x$height
   edge <- function(at) t$inverse(lim[1] + at * diff(lim))
   top <- d$clip_side > 0
@@ -420,7 +442,9 @@ geom_jbrowse_rules <- function(mapping = NULL, data = NULL, ...) {
 #' Draw a BigWig as JBrowse's quantitative track
 #'
 #' [geom_jbrowse_wiggle()] and [geom_jbrowse_rules()] on the score axis the
-#' display autoscales to, a row per source where the display gives each one.
+#' display autoscales to, a row per row of the result's `rows` under a row
+#' layout: a source each, or under a grouping `rows$field` a value each, its
+#' sources overlaid in their own colors.
 #'
 #' @param object a [jbrowse_wiggle()] result
 #' @param width the pixels the figure draws the regions across, which
@@ -440,8 +464,8 @@ autoplot.jbrowse_wiggle <- function(object, width = NULL, ...) {
   object <- on_axis(drawn_at(object, width))
   density <- object$mark == "rect"
   rows <- object$row_layout
-  tree <- rows && !is.null(object$tree)
-  n <- nrow(object$sources)
+  tree <- !is.null(object$tree)
+  n <- nrow(object$rows)
   p <- ggplot2::ggplot(object) +
     geom_jbrowse_wiggle() +
     geom_jbrowse_rules() +
@@ -460,14 +484,14 @@ autoplot.jbrowse_wiggle <- function(object, width = NULL, ...) {
   if (density && !rows) p + no_y else p
 }
 
-# A row layout's y axis: each source named at its row, `gap_pt` from the
+# A row layout's y axis: each row named at its place, `gap_pt` from the
 # panel, and none where a row is under 3 of the display's pixels
 row_labels <- function(x, gap_pt = 2.2) {
-  n <- nrow(x$sources)
+  n <- nrow(x$rows)
   y <- n - seq_len(n) + 0.5
-  list(ggplot2::scale_y_continuous(breaks = y, labels = x$sources$label),
+  list(ggplot2::scale_y_continuous(breaks = y, labels = x$rows$label),
     ggplot2::theme(panel.grid = ggplot2::element_blank()),
-    if (x$height / n >= 3) row_names(x$sources$label, y, gap_pt)
+    if (x$height / n >= 3) row_names(x$rows$label, y, gap_pt)
     else if (gap_pt > 2.2) list(no_y, axis_gap(gap_pt))
     else no_y)
 }

@@ -106,14 +106,21 @@ in_row_order <- function(x) {
   x
 }
 
-# A quantitative track's sources in the order it draws them: `sources`' own
-# order, or its tree's leaf order, each source's marks on its row, and a
-# source left out of `sources` left out of the marks, as assigning `sources`
-# drops them
+# A quantitative track's rows as it draws them. With a row per source they
+# are `sources`, in its own order or its tree's leaf order, each source's
+# marks on its row. Any other layout draws `rows` as it stands, and has no
+# row for a tree's leaf, a source, to sit at
 in_source_order <- function(x) {
-  x$sources <- by_tree(x$sources, x$tree, "x$sources")
-  if (x$row_layout) {
+  if (row_per_source(x)) {
+    x$sources <- by_tree(x$sources, x$tree, "x$sources")
+    x$rows <- data.frame(index = seq_len(nrow(x$sources)) - 1,
+      name = x$sources$name, label = x$sources$label)
     x$marks$row <- match(x$marks$source, x$sources$name) - 1
+  } else if (!is.null(x$tree)) {
+    stop("the tree's leaves are sources, and `rows$field = \"",
+      x$rows_field, "\"` gives no source a row of its own: read the track ",
+      "with `display = list(rows = list(field = \"source\"))` to draw a tree",
+      call. = FALSE)
   }
   x
 }
@@ -121,12 +128,11 @@ in_source_order <- function(x) {
 # The rows a tree's leaves sit at: their names, and each row's y as its
 # plot draws it, from its position in that order
 tree_rows <- function(x) {
-  if (inherits(x, "jbrowse_wiggle")) {
-    n <- nrow(x$sources)
-    return(list(name = as.character(x$sources$name),
-      at = function(i) n - i + 0.5))
-  }
-  list(name = as.character(x$rows$name), at = identity)
+  name <- as.character(x$rows$name)
+  n <- length(name)
+  list(name = name,
+    at = if (inherits(x, "jbrowse_wiggle")) function(i) n - i + 0.5
+      else identity)
 }
 
 # Each band's run of rows, top to bottom: its `key`, its `label` from
@@ -209,8 +215,10 @@ GeomTree <- ggplot2::ggproto("GeomTree", ggplot2::Geom,
 #' also puts the rows in its leaf order. A list of trees is a forest, which
 #' orders the rows tree by tree. Under a variant display's `facet`, only a
 #' clade whose leaves are exactly one band's rows draws, as in the display.
-#' A quantitative track's rows are its sources under a row layout. A plot of
-#' one's own draws outside the panel only under
+#' A quantitative track takes a tree only with a row per source, the
+#' default layout of a `MultiWiggleAdapter`: under a grouping `rows$field` or
+#' in one shared box no source has a row of its own, and a `tree` is an
+#' error. A plot of one's own draws outside the panel only under
 #' `coord_cartesian(clip = "off")`.
 #' @param mapping aesthetics that override the defaults, `colour` and
 #'   `linewidth`

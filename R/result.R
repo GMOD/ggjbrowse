@@ -38,8 +38,10 @@
 #'
 #' A [jbrowse_features()] result also holds `glyph`, `height` and
 #' `bp_per_px`, the layout's pixel sizes; a [jbrowse_wiggle()] result
-#' `mark`, `interpolate`, `summary_field`, `origin`, `row_layout`, `height`
-#' and `bp_per_px`; a
+#' `mark`, `interpolate`, `summary_field`, `origin`, `row_layout`,
+#' `rows_field` (the `rows$field` laying out its `rows`: `"source"`, a source
+#' attribute, or `""` for one box), `height`, `bp_per_px` and the `tree` a
+#' caller sets; a
 #' [jbrowse_alignments()] result `read_pitch`, `glyph`, `arc_span_max`,
 #' `arc_scale` (the read-connection band's y scale as the display builds it:
 #' `band`, `heightPx`, `type`, `reverse`, `marginPx`, `reachPx`, `insetPx`

@@ -96,6 +96,55 @@ test_that("rows draw in x$rows' order, or a tree's leaf order where x$tree holds
   expect_error(ggplot2::autoplot(wrong), "label it by x\\$rows\\$name")
 })
 
+dnase <- function(display = NULL) {
+  cells <- c("gm12878", "k562", "hepg2", "huvec")
+  jbrowse_wiggle(list(type = "MultiWiggleAdapter",
+    subadapters = lapply(seq_along(cells), function(i) list(
+      type = "BigWigAdapter", name = toupper(cells[i]),
+      group = c("blood", "blood", "liver", "liver")[i],
+      bigWigLocation = list(uri = extdata(sprintf("hbb_dnase_%s.bw",
+        cells[i])))))),
+    "chr11:5,270,001-5,320,000", display = display)
+}
+
+test_that("a quantitative track's rows follow its sources with a row each, by their order or a tree's", {
+  w <- dnase()
+  moved <- w
+  moved$sources <- w$sources[c(3, 1, 4), ]
+  moved$sources$label[1] <- "HepG2"
+  drawn <- on_axis(moved)
+  expect_equal(drawn$rows, data.frame(index = 0:2,
+    name = c("HEPG2", "GM12878", "HUVEC"),
+    label = c("HepG2", "GM12878", "HUVEC")))
+  expect_equal(unique(drawn$marks$row[drawn$marks$source == "HEPG2"]), 0)
+  expect_equal(ggplot2::autoplot(moved)$scales$get_scales("y")$labels,
+    c("HepG2", "GM12878", "HUVEC"))
+
+  w$tree <- stats::hclust(stats::dist(as.matrix(w)), "average")
+  drawn <- on_axis(w)
+  leaves <- w$tree$labels[w$tree$order]
+  expect_equal(drawn$rows$name, leaves)
+  rows <- tree_rows(drawn)
+  expect_equal(rows$name, leaves)
+  expect_equal(rows$at(1:4), 4:1 - 0.5)
+  segments <- ggplot2::layer_data(ggplot2::ggplot(w) +
+    geom_jbrowse_wiggle() + geom_jbrowse_tree(), 8)
+  expect_setequal(segments$y[segments$h == 0], 4:1 - 0.5)
+})
+
+test_that("a tree on a quantitative track with no row per source is an error naming the layout", {
+  for (field in c("group", "")) {
+    w <- dnase(list(rows = list(field = field)))
+    w$tree <- stats::hclust(stats::dist(as.matrix(w)), "average")
+    expect_error(ggplot2::autoplot(w),
+      sprintf("rows\\$field = \"%s\"", field))
+    expect_error(ggplot2::ggplot_build(ggplot2::ggplot(w) +
+      geom_jbrowse_tree()), "the tree's leaves are sources")
+    w$tree <- NULL
+    expect_no_error(ggplot2::ggplotGrob(ggplot2::autoplot(w)))
+  }
+})
+
 test_that("a matrix with no rows draws an empty panel", {
   v <- jbrowse_variants(vcf, locus)
   v$rows <- v$rows[0, ]
