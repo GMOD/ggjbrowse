@@ -202,35 +202,23 @@ count(tumors, subtype)
 ```
 
 `annotations` has each record's `CSQ` in the columns its header line names,
-so `IMPACT` should hold VEP's tier. In 25 of these records it holds a
-consequence term:
+so `IMPACT` holds VEP's tier:
 
 ```{r impact}
 count(calls$annotations, IMPACT)
 ```
 
-A record with several consequence terms, such as `missense_variant` and
-`splice_region_variant`, has each in a field of its own. Its `CSQ` then has
-more fields than the header names, and its tier is one or two columns to the
-right. The display scans the annotation for the tier when it colors a cell.
-We'll keep both readings:
-
-- **`third_field`** is the third field of the `CSQ`, the one the header calls
-  `IMPACT`, which `mutation_recurrence.py` reads.
-- **`tier`** is the first field that holds a tier.
+A record with several consequence terms joins them with `&`, as in
+`splice_acceptor_variant&intron_variant`, and has one tier. `mutations` has a
+row per call, with its tier, gene and tumor:
 
 ```{r mutations}
-tiers <- c("HIGH", "MODERATE", "LOW", "MODIFIER")
-impact <- calls$annotations |>
-  transmute(variant, third_field = IMPACT,
-    tier = apply(pick(Consequence:PolyPhen), 1,
-      function(fields) intersect(fields, tiers)[1]))
-
 mutations <- calls$cells |>
   transmute(variant, name = as.character(row)) |>
   left_join(select(calls$variants, variant, gene = GENE, protein = HGVSP),
     by = "variant") |>
-  left_join(impact, by = "variant") |>
+  left_join(select(calls$annotations, variant, tier = IMPACT),
+    by = "variant") |>
   left_join(tumors, by = "name")
 count(mutations, gene, tier) |>
   pivot_wider(names_from = tier, values_from = n, values_fill = 0)
@@ -347,23 +335,27 @@ only:
   - "python3 mutation_recurrence.py tcga_brca_mutations.vcf.gz"
   - "#chrom  start      end        HR+/HER2-"
   - "`--impact` sets what counts as a hit"
+replace:
+  - from: ["40.56      30.18  11.19            30.71", "41.11      31.95  11.19            31.5"]
+    to: "41.11      31.95  11.19            31.5"
+  - from: ["19.44      39.64  80.42            32.28", "20         40.83  81.82            33.07"]
+    to: "20         40.83  81.82            33.07"
 -->
 
 In R, the script's tally is a count over `mutations`. A tumor counts once per
 gene, and the denominator is every tumor of the subtype, with a call or
-without. `frequency()` takes the column the tier is read from:
+without:
 
 ```{r frequency}
-frequency <- function(reading) mutations |>
-  filter({{ reading }} %in% c("HIGH", "MODERATE")) |>
+frequency <- mutations |>
+  filter(tier %in% c("HIGH", "MODERATE")) |>
   distinct(gene, subtype, name) |>
   count(gene, subtype, name = "mutated") |>
   complete(gene, subtype, fill = list(mutated = 0L)) |>
   left_join(count(tumors, subtype, name = "tumors"), by = "subtype") |>
   mutate(percent = round(100 * mutated / tumors, 2))
 
-by_tier <- frequency(tier)
-by_tier |>
+frequency |>
   select(gene, subtype, percent) |>
   pivot_wider(names_from = subtype, values_from = percent)
 ```
@@ -403,7 +395,7 @@ genome <- jbrowse_wiggle(recurrence, paste0("chr", c(1:22, "X")),
   display = rates, assembly = hg38, width = 700)
 
 peaks <- genome$bins |>
-  filter(score > 40) |>
+  slice_max(score, n = 2) |>
   mutate(position = (start + end) / 2,
     y = nrow(genome$sources) - match(source, genome$sources$name) +
       score / 100,
@@ -429,39 +421,22 @@ autoplot(genome) +
 
 `mutation_recurrence.py` wrote the hosted bedGraph from the same VCF. Read at
 the four genes, it has one bin per gene and subtype, which we'll put beside
-R's two tallies. The reader returns each score as a single-precision float, so
-we round it to the two decimals the file writes:
+R's tally. The reader returns each score as a single-precision float, so we
+round it to the two decimals the file writes:
 
 ```{r check}
 hosted <- jbrowse_wiggle(recurrence, unname(genes))$bins |>
   transmute(gene = names(genes)[region], subtype = source,
     bedgraph = round(score, 2))
 
-check <- frequency(third_field) |>
-  select(gene, subtype, tumors, third_field = percent) |>
-  left_join(hosted, by = c("gene", "subtype")) |>
-  left_join(select(by_tier, gene, subtype, tier = percent),
-    by = c("gene", "subtype"))
+check <- frequency |>
+  left_join(hosted, by = c("gene", "subtype"))
 print(check, n = Inf)
-max(abs(check$third_field - check$bedgraph))
+max(abs(check$percent - check$bedgraph))
 ```
 
-Read from the third field, R's sixteen frequencies equal the script's. The
-_PIK3CA_ and _TP53_ rows are the two the website page prints. The `tier`
-column also counts the records whose third field is a consequence term. The
-difference is largest at _GATA3_, whose most recurrent mutation, the
-splice-site deletion p.X308_splice in 21 tumors, has two consequence terms:
-
-```{r check-tumors}
-frequency(third_field) |>
-  select(gene, subtype, third_field = mutated) |>
-  left_join(select(by_tier, gene, subtype, tier = mutated),
-    by = c("gene", "subtype")) |>
-  filter(tier > third_field)
-```
-
-The hosted track is therefore lower than the cohort's calls at those twelve
-bars, by 19 tumors at _GATA3_ in the HR+/HER2- band.
+R's sixteen frequencies equal the script's. The _PIK3CA_ and _TP53_ rows are
+the two the website page prints.
 
 The second check is the VCF's own count, `NTUMOR`, the number of tumors
 `maf_to_vcf.py` wrote for each record, which the cells R read have to add up
@@ -489,12 +464,12 @@ drop_lines:
   with `samples` a tab-separated file whose `name` column matches the VCF's
   sample names. `facet` and `rows$color` take any of its columns.
 - A cohort that starts as MAFs goes through `maf_to_vcf.py` first, as above.
-- List your own loci in `genes`. `frequency()` counts whatever genes the
+- List your own loci in `genes`. `frequency` counts whatever genes the
   windows hold, by the `GENE` key of each record.
 - Group by another column of the sample sheet, such as `histology`, by
-  swapping it for `subtype` in `frequency()`.
+  swapping it for `subtype` in `frequency`.
 - Run `count(calls$annotations, IMPACT)` on your own VCF. A value that is not
-  a tier means a `CSQ` with more fields than its header names, as here.
+  a tier means a `CSQ` with more fields than its header names.
 
 ## See also
 

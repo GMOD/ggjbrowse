@@ -264,48 +264,29 @@ count(tumors, subtype)
 ```
 
 `annotations` has each record's `CSQ` in the columns its header line names,
-so `IMPACT` should hold VEP's tier. In 25 of these records it holds a
-consequence term:
+so `IMPACT` holds VEP's tier:
 
 
 ``` r
 count(calls$annotations, IMPACT)
-#>                     IMPACT   n
-#> 1                     HIGH 257
-#> 2                      LOW  10
-#> 3                 MODERATE 197
-#> 4  coding_sequence_variant   3
-#> 5       frameshift_variant   1
-#> 6        inframe_insertion   1
-#> 7           intron_variant   1
-#> 8    splice_region_variant  14
-#> 9                stop_lost   2
-#> 10      synonymous_variant   3
+#>     IMPACT   n
+#> 1     HIGH 270
+#> 2      LOW  13
+#> 3 MODERATE 206
 ```
 
-A record with several consequence terms, such as `missense_variant` and
-`splice_region_variant`, has each in a field of its own. Its `CSQ` then has
-more fields than the header names, and its tier is one or two columns to the
-right. The display scans the annotation for the tier when it colors a cell.
-We'll keep both readings:
-
-- **`third_field`** is the third field of the `CSQ`, the one the header calls
-  `IMPACT`, which `mutation_recurrence.py` reads.
-- **`tier`** is the first field that holds a tier.
+A record with several consequence terms joins them with `&`, as in
+`splice_acceptor_variant&intron_variant`, and has one tier. `mutations` has a
+row per call, with its tier, gene and tumor:
 
 
 ``` r
-tiers <- c("HIGH", "MODERATE", "LOW", "MODIFIER")
-impact <- calls$annotations |>
-  transmute(variant, third_field = IMPACT,
-    tier = apply(pick(Consequence:PolyPhen), 1,
-      function(fields) intersect(fields, tiers)[1]))
-
 mutations <- calls$cells |>
   transmute(variant, name = as.character(row)) |>
   left_join(select(calls$variants, variant, gene = GENE, protein = HGVSP),
     by = "variant") |>
-  left_join(impact, by = "variant") |>
+  left_join(select(calls$annotations, variant, tier = IMPACT),
+    by = "variant") |>
   left_join(tumors, by = "name")
 count(mutations, gene, tier) |>
   pivot_wider(names_from = tier, values_from = n, values_fill = 0)
@@ -456,8 +437,8 @@ python3 mutation_recurrence.py tcga_brca_mutations.vcf.gz by_subtype.bedGraph \
 
 ```text
 #chrom  start      end        HR+/HER2-  HER2+  triple-negative  unknown
-chr3    179199065  179234302  40.56      30.18  11.19            30.71
-chr17   7670683    7676564    19.44      39.64  80.42            32.28
+chr3    179199065  179234302  41.11      31.95  11.19            31.5
+chr17   7670683    7676564    20         40.83  81.82            33.07
 ```
 
 `--impact` sets what counts as a hit, defaulting to the HIGH and MODERATE tiers
@@ -466,20 +447,19 @@ collects more hits.
 
 In R, the script's tally is a count over `mutations`. A tumor counts once per
 gene, and the denominator is every tumor of the subtype, with a call or
-without. `frequency()` takes the column the tier is read from:
+without:
 
 
 ``` r
-frequency <- function(reading) mutations |>
-  filter({{ reading }} %in% c("HIGH", "MODERATE")) |>
+frequency <- mutations |>
+  filter(tier %in% c("HIGH", "MODERATE")) |>
   distinct(gene, subtype, name) |>
   count(gene, subtype, name = "mutated") |>
   complete(gene, subtype, fill = list(mutated = 0L)) |>
   left_join(count(tumors, subtype, name = "tumors"), by = "subtype") |>
   mutate(percent = round(100 * mutated / tumors, 2))
 
-by_tier <- frequency(tier)
-by_tier |>
+frequency |>
   select(gene, subtype, percent) |>
   pivot_wider(names_from = subtype, values_from = percent)
 #> # A tibble: 4 × 5
@@ -539,7 +519,7 @@ genome <- jbrowse_wiggle(recurrence, paste0("chr", c(1:22, "X")),
   display = rates, assembly = hg38, width = 700)
 
 peaks <- genome$bins |>
-  filter(score > 40) |>
+  slice_max(score, n = 2) |>
   mutate(position = (start + end) / 2,
     y = nrow(genome$sources) - match(source, genome$sources$name) +
       score / 100,
@@ -568,8 +548,8 @@ autoplot(genome) +
 
 `mutation_recurrence.py` wrote the hosted bedGraph from the same VCF. Read at
 the four genes, it has one bin per gene and subtype, which we'll put beside
-R's two tallies. The reader returns each score as a single-precision float, so
-we round it to the two decimals the file writes:
+R's tally. The reader returns each score as a single-precision float, so we
+round it to the two decimals the file writes:
 
 
 ``` r
@@ -577,67 +557,34 @@ hosted <- jbrowse_wiggle(recurrence, unname(genes))$bins |>
   transmute(gene = names(genes)[region], subtype = source,
     bedgraph = round(score, 2))
 
-check <- frequency(third_field) |>
-  select(gene, subtype, tumors, third_field = percent) |>
-  left_join(hosted, by = c("gene", "subtype")) |>
-  left_join(select(by_tier, gene, subtype, tier = percent),
-    by = c("gene", "subtype"))
+check <- frequency |>
+  left_join(hosted, by = c("gene", "subtype"))
 print(check, n = Inf)
 #> # A tibble: 16 × 6
-#>    gene   subtype         tumors third_field bedgraph  tier
-#>    <chr>  <chr>            <int>       <dbl>    <dbl> <dbl>
-#>  1 CDH1   HER2+              169        8.88     8.88 10.06
-#>  2 CDH1   HR+/HER2-          540       17.41    17.41 18.15
-#>  3 CDH1   triple-negative    143        2.1      2.1   2.1 
-#>  4 CDH1   unknown            127        9.45     9.45  9.45
-#>  5 GATA3  HER2+              169        9.47     9.47 10.65
-#>  6 GATA3  HR+/HER2-          540       11.85    11.85 15.37
-#>  7 GATA3  triple-negative    143        0        0     0   
-#>  8 GATA3  unknown            127       15.75    15.75 18.9 
-#>  9 PIK3CA HER2+              169       30.18    30.18 31.95
-#> 10 PIK3CA HR+/HER2-          540       40.56    40.56 41.11
-#> 11 PIK3CA triple-negative    143       11.19    11.19 11.19
-#> 12 PIK3CA unknown            127       30.71    30.71 31.5 
-#> 13 TP53   HER2+              169       39.64    39.64 40.83
-#> 14 TP53   HR+/HER2-          540       19.44    19.44 20   
-#> 15 TP53   triple-negative    143       80.42    80.42 81.82
-#> 16 TP53   unknown            127       32.28    32.28 33.07
-max(abs(check$third_field - check$bedgraph))
+#>    gene   subtype         mutated tumors percent bedgraph
+#>    <chr>  <chr>             <int>  <int>   <dbl>    <dbl>
+#>  1 CDH1   HER2+                17    169   10.06    10.06
+#>  2 CDH1   HR+/HER2-            98    540   18.15    18.15
+#>  3 CDH1   triple-negative       3    143    2.1      2.1 
+#>  4 CDH1   unknown              12    127    9.45     9.45
+#>  5 GATA3  HER2+                18    169   10.65    10.65
+#>  6 GATA3  HR+/HER2-            83    540   15.37    15.37
+#>  7 GATA3  triple-negative       0    143    0        0   
+#>  8 GATA3  unknown              24    127   18.9     18.9 
+#>  9 PIK3CA HER2+                54    169   31.95    31.95
+#> 10 PIK3CA HR+/HER2-           222    540   41.11    41.11
+#> 11 PIK3CA triple-negative      16    143   11.19    11.19
+#> 12 PIK3CA unknown              40    127   31.5     31.5 
+#> 13 TP53   HER2+                69    169   40.83    40.83
+#> 14 TP53   HR+/HER2-           108    540   20       20   
+#> 15 TP53   triple-negative     117    143   81.82    81.82
+#> 16 TP53   unknown              42    127   33.07    33.07
+max(abs(check$percent - check$bedgraph))
 #> [1] 0
 ```
 
-Read from the third field, R's sixteen frequencies equal the script's. The
-_PIK3CA_ and _TP53_ rows are the two the website page prints. The `tier`
-column also counts the records whose third field is a consequence term. The
-difference is largest at _GATA3_, whose most recurrent mutation, the
-splice-site deletion p.X308_splice in 21 tumors, has two consequence terms:
-
-
-``` r
-frequency(third_field) |>
-  select(gene, subtype, third_field = mutated) |>
-  left_join(select(by_tier, gene, subtype, tier = mutated),
-    by = c("gene", "subtype")) |>
-  filter(tier > third_field)
-#> # A tibble: 12 × 4
-#>    gene   subtype         third_field  tier
-#>    <chr>  <chr>                 <int> <int>
-#>  1 CDH1   HER2+                    15    17
-#>  2 CDH1   HR+/HER2-                94    98
-#>  3 GATA3  HER2+                    16    18
-#>  4 GATA3  HR+/HER2-                64    83
-#>  5 GATA3  unknown                  20    24
-#>  6 PIK3CA HER2+                    51    54
-#>  7 PIK3CA HR+/HER2-               219   222
-#>  8 PIK3CA unknown                  39    40
-#>  9 TP53   HER2+                    67    69
-#> 10 TP53   HR+/HER2-               105   108
-#> 11 TP53   triple-negative         115   117
-#> 12 TP53   unknown                  41    42
-```
-
-The hosted track is therefore lower than the cohort's calls at those twelve
-bars, by 19 tumors at _GATA3_ in the HR+/HER2- band.
+R's sixteen frequencies equal the script's. The _PIK3CA_ and _TP53_ rows are
+the two the website page prints.
 
 The second check is the VCF's own count, `NTUMOR`, the number of tumors
 `maf_to_vcf.py` wrote for each record, which the cells R read have to add up
@@ -699,12 +646,12 @@ project.
   with `samples` a tab-separated file whose `name` column matches the VCF's
   sample names. `facet` and `rows$color` take any of its columns.
 - A cohort that starts as MAFs goes through `maf_to_vcf.py` first, as above.
-- List your own loci in `genes`. `frequency()` counts whatever genes the
+- List your own loci in `genes`. `frequency` counts whatever genes the
   windows hold, by the `GENE` key of each record.
 - Group by another column of the sample sheet, such as `histology`, by
-  swapping it for `subtype` in `frequency()`.
+  swapping it for `subtype` in `frequency`.
 - Run `count(calls$annotations, IMPACT)` on your own VCF. A value that is not
-  a tier means a `CSQ` with more fields than its header names, as here.
+  a tier means a `CSQ` with more fields than its header names.
 
 ## See also
 
