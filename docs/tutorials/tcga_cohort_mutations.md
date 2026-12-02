@@ -353,11 +353,11 @@ mutations |>
   left_join(count(tumors, histology, name = "tumors"), by = "histology") |>
   mutate(percent = round(100 * truncated / tumors, 1))
 #>   histology truncated tumors percent
-#> 1    ductal        13    709     1.8
+#> 1    ductal        13    710     1.8
 #> 2   lobular        89    145    61.4
 #> 3     mixed         5     49    10.2
 #> 4     other         2     46     4.3
-#> 5   unknown         2     30     6.7
+#> 5   unknown         2     29     6.9
 ```
 
 ## PIK3CA by receptor subtype
