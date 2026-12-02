@@ -225,10 +225,8 @@ partner is outside the region), \code{level} (the
 its shape, so a deletion's is \code{"splitSameStrand"}, a duplication's \code{"RL"} and an
 inversion's \code{"LL"} or \code{"RR"}), \code{class} (a split read's junction class
 as the \code{junction.class} filter field names it, \code{"deletion"},
-\code{"duplication"} or \code{"inversion"}; \code{""} for a pair's arc), \code{startFoot}
-and \code{endFoot} (a split read's breakend feet, as a junction's, and those
-of any arc between two chromosomes; 0 for a pair's arc on one
-chromosome), \code{color}, \code{opacity}, \code{y}
+\code{"duplication"} or \code{"inversion"}; \code{""} for a pair's arc), \code{color},
+\code{opacity}, \code{y}
 (where the band plots it in bp: an arc's radius, or the read cloud's
 insert size, jittered as the display jitters it), \code{span} (the distance
 itself), \code{support} (the reads behind it) and \code{width} (the stroke in px)

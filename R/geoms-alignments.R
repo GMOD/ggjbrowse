@@ -102,8 +102,7 @@ with_inset <- function(d, model) {
 #'   junction arcs, a split junction's ending in its two breakend feet, and
 #'   their read counts
 #' * `geom_jbrowse_arcs()`, `geom_jbrowse_arc_ticks()`: the read-connection
-#'   band's arcs, a split read's and one between two chromosomes ending in
-#'   their feet (or read-cloud bars, with a square at each foot), and its
+#'   band's arcs (or read-cloud bars, with a square at each foot) and its
 #'   interchromosomal ticks
 #'
 #' The y aesthetics are the display's: pileup rows down from 0
@@ -554,8 +553,8 @@ junction_paths <- function(x) {
   arcs
 }
 
-# The breakend feet of `d`'s arcs, `d` the junctions or the arcs table on the
-# figure's axis, each as a path of two points: a foot runs the engine's
+# The breakend feet of `d`'s arcs, `d` the junctions table on the figure's
+# axis, each as a path of two points: a foot runs the engine's
 # `glyph$footPx` pixels from its end at the figure's px per bp, the way
 # `startFoot` or `endFoot` says, and stops at the edge of the region holding
 # its end, as the display draws it. An end on no region of several has none.
@@ -662,15 +661,7 @@ geom_jbrowse_arcs <- function(mapping = NULL, data = NULL, width = NULL,
   data <- replacing(data, "arcs", "geom_jbrowse_arcs")
   domes <- function(x) {
     a <- summary_table(x, "arcs")
-    a <- a[a$shape == "arc", , drop = FALSE]
-    arcs <- connection_domes(a, arc_top(x, width))
-    feet <- breakend_feet(x, a, width)
-    ticks <- a[feet$arc, , drop = FALSE]
-    ticks$id <- feet$id
-    ticks$x <- feet$x
-    ticks$height <- ticks$width / 2 / px_of(x, width)
-    ticks$y <- ticks$height
-    rbind(arcs, ticks[names(arcs)])
+    connection_domes(a[a$shape == "arc", , drop = FALSE], arc_top(x, width))
   }
   bars <- function(x) {
     b <- summary_table(x, "arcs")

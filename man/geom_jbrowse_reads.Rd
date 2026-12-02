@@ -153,8 +153,7 @@ and the triangles over the positions where they pile up
 junction arcs, a split junction's ending in its two breakend feet, and
 their read counts
 \item \code{geom_jbrowse_arcs()}, \code{geom_jbrowse_arc_ticks()}: the read-connection
-band's arcs, a split read's and one between two chromosomes ending in
-their feet (or read-cloud bars, with a square at each foot), and its
+band's arcs (or read-cloud bars, with a square at each foot) and its
 interchromosomal ticks
 }
 

@@ -956,26 +956,18 @@ test_that("a foot stops at the edge of its region, one on the edge draws nothing
   expect_false(any(spliced$junctions$shown[off]))
 })
 
-test_that("a split read's arc in the read-connection band ends in its feet, and a pair's on one chromosome in none", {
+test_that("the read-connection band's arcs draw no breakend feet, a split read's included, as JBrowse's Per-read arcs draw none", {
   a <- jbrowse_alignments(extdata("hg00151_chr1_inversion.bam"),
     "chr1:197,786,900-197,789,700",
     display = list(unit = "chain", readConnections = list(show = TRUE)))
   arcs <- a$arcs[a$arcs$shape == "arc", ]
-  expect_setequal(unique(paste(arcs$class, arcs$startFoot, arcs$endFoot)),
-    c("inversion -1 -1", "inversion 1 1", "duplication 1 -1",
-      "duplication -1 1"))
+  expect_true(all(c("inversion", "duplication") %in% arcs$class))
+  expect_false(any(c("startFoot", "endFoot") %in% names(a$arcs)))
   drawn <- ggplot2::layer_data(ggplot2::ggplot(a) +
     geom_jbrowse_arcs(width = 1400), 1)
   points <- table(drawn$group)
-  expect_equal(sum(points == 2),
-    sum(arcs$startFoot != 0) + sum(arcs$endFoot != 0))
-  expect_equal(sum(points > 2), nrow(arcs))
-  expect_equal(as.vector(points)[1:3] > 2, c(TRUE, FALSE, FALSE))
-  pairs <- jbrowse_alignments(extdata("volvox-simple-inv-paired.bam"),
-    "ctgA:18,001-32,000", display = list(readConnections = list(show = TRUE)))
-  mates <- pairs$arcs[pairs$arcs$class == "", ]
-  expect_gt(nrow(mates), 0)
-  expect_equal(unique(c(mates$startFoot, mates$endFoot)), 0)
+  expect_equal(length(points), nrow(arcs))
+  expect_true(all(points > 2))
 })
 
 test_that("the junction band stands above the coverage by default, at the strip's height", {

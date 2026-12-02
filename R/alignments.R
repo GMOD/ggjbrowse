@@ -216,10 +216,8 @@ alignments_adapter <- function(file, index) {
 #'     its shape, so a deletion's is `"splitSameStrand"`, a duplication's `"RL"` and an
 #'     inversion's `"LL"` or `"RR"`), `class` (a split read's junction class
 #'     as the `junction.class` filter field names it, `"deletion"`,
-#'     `"duplication"` or `"inversion"`; `""` for a pair's arc), `startFoot`
-#'     and `endFoot` (a split read's breakend feet, as a junction's, and those
-#'     of any arc between two chromosomes; 0 for a pair's arc on one
-#'     chromosome), `color`, `opacity`, `y`
+#'     `"duplication"` or `"inversion"`; `""` for a pair's arc), `color`,
+#'     `opacity`, `y`
 #'     (where the band plots it in bp: an arc's radius, or the read cloud's
 #'     insert size, jittered as the display jitters it), `span` (the distance
 #'     itself), `support` (the reads behind it) and `width` (the stroke in px)

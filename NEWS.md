@@ -1,12 +1,12 @@
 # ggjbrowse (development version)
 
-- `geom_jbrowse_junctions()` and `geom_jbrowse_arcs()` draw a split
-  junction's breakend feet, as JBrowse does: a short tick from each end of the
-  arc, outward for a deletion, inward for a duplication and both the same way
-  for an inversion. An arc between two chromosomes takes them too. The
-  `junctions` and `arcs` tables state them as `startFoot` and `endFoot`, and
+- `geom_jbrowse_junctions()` draws a split junction's breakend feet, as
+  JBrowse does: a short tick from each end of the arc, outward for a
+  deletion, inward for a duplication and both the same way for an inversion.
+  The `junctions` table states them as `startFoot` and `endFoot`, and
   `geom_jbrowse_junctions()` takes `width`. A junction's arc ends square, as
-  its feet do, where it ended round.
+  its feet do, where it ended round. The read-connection band's arcs draw
+  none, as JBrowse's Per-read arcs draw none.
 - `junctions` comes in the order the display paints it, the fewest reads
   first, where it came by position: of two junctions on one pair of feet, an
   inversion's LL and RR, the better supported now draws on top, as in JBrowse.

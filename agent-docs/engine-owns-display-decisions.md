@@ -79,7 +79,7 @@ How each piece reaches R:
   from `junctionArcHeightFraction()` and `strokeWidth` from
   `junctionStrokeWidth()`, in px, which R draws at 96 px an inch, as the
   browser does; the rows in the band's paint order.
-- **Breakend feet:** `startFoot` and `endFoot` on `junctions` and `arcs`, the
+- **Breakend feet:** `startFoot` and `endFoot` on `junctions`, the
   way each foot runs, and `glyph$footPx`, its length. R draws a foot to the
   edge of its region, as the link mark stops one.
 - **Alleles:** `shown` under `coverage.alleles.filter`.
