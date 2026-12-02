@@ -99,9 +99,11 @@ with_inset <- function(d, model) {
 #'   hangs it (a stack as deep as the depth axis's top reaches halfway down),
 #'   and the triangles over the positions where they pile up
 #' * `geom_jbrowse_junctions()`, `geom_jbrowse_junction_counts()`: the
-#'   junction arcs and their read counts
+#'   junction arcs, a split junction's ending in its two breakend feet, and
+#'   their read counts
 #' * `geom_jbrowse_arcs()`, `geom_jbrowse_arc_ticks()`: the read-connection
-#'   band's arcs (or read-cloud bars, with a square at each foot) and its
+#'   band's arcs, a split read's and one between two chromosomes ending in
+#'   their feet (or read-cloud bars, with a square at each foot), and its
 #'   interchromosomal ticks
 #'
 #' The y aesthetics are the display's: pileup rows down from 0
@@ -113,8 +115,9 @@ with_inset <- function(d, model) {
 #'   result, such as a filtered copy of it. `reads` takes no data frame:
 #'   assign the filtered reads into the result, which drops their marks too
 #' @param width the pixels the figure spans across its region, which decide
-#'   the fade, whether a one-base mark reaches a pixel and how high the
-#'   read-connection band reaches; `NULL` takes the result's `width`
+#'   the fade, whether a one-base mark reaches a pixel, how high the
+#'   read-connection band reaches and how many bases a breakend foot runs;
+#'   `NULL` takes the result's `width`
 #' @param ... passed to [ggplot2::layer()] params
 #' @return a ggplot layer
 #' @name geom_jbrowse_reads
@@ -551,15 +554,72 @@ junction_paths <- function(x) {
   arcs
 }
 
+# The breakend feet of `d`'s arcs, `d` the junctions or the arcs table on the
+# figure's axis, each as a path of two points: a foot runs the engine's
+# `glyph$footPx` pixels from its end at the figure's px per bp, the way
+# `startFoot` or `endFoot` says, and stops at the edge of the region holding
+# its end, as the display draws it. An end on no region of several has none.
+# `arc` is the row of `d` a point's foot belongs to, and `id` sorts a foot
+# after its own arc and before the next, the start's foot first, since the
+# display paints each arc and then its feet.
+breakend_feet <- function(x, d, width) {
+  reach <- x$glyph$footPx / px_of(x, width)
+  r <- x$regions
+  several <- nrow(r) > 1
+  tip <- function(at, dir, region) {
+    held <- pmax(region, 0) + 1L
+    lo <- if (several) r$cum_start[held] else -Inf
+    hi <- if (several) r$cum_end[held] else Inf
+    ifelse(several & region < 0, at, pmin(pmax(at + dir * reach, lo), hi))
+  }
+  at <- c(d$start, d$end)
+  to <- c(tip(d$start, d$startFoot, d$startRegion),
+    tip(d$end, d$endFoot, d$endRegion))
+  drawn <- which(to != at)
+  arc <- rep(seq_len(nrow(d)), 2)[drawn]
+  data.frame(arc = rep(arc, each = 2),
+    id = rep(arc + ifelse(drawn > nrow(d), 2, 1) / 3, each = 2),
+    x = as.vector(rbind(at[drawn], to[drawn])))
+}
+
+# The junctions band's arcs and their breakend feet as paths. A foot lies
+# half its stroke inside the band, as the display draws it, so the band's
+# edge does not cut it.
+junction_marks <- function(x, width = NULL) {
+  j <- shown_junctions(x)
+  arcs <- junction_paths(x)
+  feet <- breakend_feet(x, j, width)
+  px <- JUNCTION_BAND_TOP / junction_band_px(x)
+  ticks <- data.frame(id = feet$id, x = feet$x,
+    y = j$strokeWidth[feet$arc] / 2 * px,
+    color = j$color[feet$arc], opacity = j$opacity[feet$arc],
+    section = j$section[feet$arc], count = j$count[feet$arc],
+    strand = j$strand[feet$arc],
+    width = px_to_linewidth(j$strokeWidth[feet$arc]))
+  rbind(arcs, ticks[names(arcs)])
+}
+
+# The junctions band's y axis: an arc's `arcHeight` is its apex as a fraction
+# of the band, which leaves this much of itself above the tallest
+JUNCTION_BAND_TOP <- 1.08
+
+# The junctions band's pixels: its strip's, or its configured height where
+# the display draws its arcs over the coverage
+junction_band_px <- function(x) {
+  strip <- x$band_stack[["junctions"]]
+  if (isTRUE(strip > 0)) strip else x$display[["junctions"]]$height
+}
+
 #' @rdname geom_jbrowse_reads
 #' @export
-geom_jbrowse_junctions <- function(mapping = NULL, data = NULL, ...) {
+geom_jbrowse_junctions <- function(mapping = NULL, data = NULL, width = NULL,
+                                   ...) {
   data <- replacing(data, "junctions", "geom_jbrowse_junctions")
   jbrowse_layer(ggplot2::GeomPath, data,
-    junction_paths, mapping,
+    function(x) junction_marks(x, width), mapping,
     ggplot2::aes(x = x, y = y, group = id, colour = I(color),
       alpha = I(opacity), linewidth = I(width)),
-    list(lineend = "round", ...))
+    list(lineend = "butt", ...))
 }
 
 #' @rdname geom_jbrowse_reads
@@ -602,7 +662,15 @@ geom_jbrowse_arcs <- function(mapping = NULL, data = NULL, width = NULL,
   data <- replacing(data, "arcs", "geom_jbrowse_arcs")
   domes <- function(x) {
     a <- summary_table(x, "arcs")
-    connection_domes(a[a$shape == "arc", , drop = FALSE], arc_top(x, width))
+    a <- a[a$shape == "arc", , drop = FALSE]
+    arcs <- connection_domes(a, arc_top(x, width))
+    feet <- breakend_feet(x, a, width)
+    ticks <- a[feet$arc, , drop = FALSE]
+    ticks$id <- feet$id
+    ticks$x <- feet$x
+    ticks$height <- ticks$width / 2 / px_of(x, width)
+    ticks$y <- ticks$height
+    rbind(arcs, ticks[names(arcs)])
   }
   bars <- function(x) {
     b <- summary_table(x, "arcs")

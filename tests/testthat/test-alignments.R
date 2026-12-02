@@ -882,6 +882,102 @@ test_that("a junction's stroke and opacity are the engine's, 1 to 6 px on a log 
     ignore_attr = TRUE)
 })
 
+test_that("a split junction's arc ends in two breakend feet, each the engine's length and running the way its class says, and each arc paints before its own feet in the rows' order", {
+  a <- jbrowse_alignments(extdata("hg00151_chr1_inversion.bam"),
+    "chr1:197,786,900-197,789,700", display = list(unit = "chain"))
+  j <- a$junctions[a$junctions$shown, ]
+  expect_setequal(paste(j$level, j$startFoot, j$endFoot),
+    c("LL -1 -1", "RR 1 1"))
+  drawn <- ggplot2::layer_data(ggplot2::ggplot(a) +
+    geom_jbrowse_junctions(width = 1400))
+  points <- table(drawn$group)
+  expect_equal(as.vector(points), rep(c(48, 2, 2), nrow(j)))
+  per <- function(d, column, f) as.vector(tapply(d[[column]], d$group, f))
+  arcs <- drawn[drawn$group %in% names(points)[points == 48], ]
+  expect_equal(per(arcs, "colour", unique), j$color)
+  feet <- drawn[drawn$group %in% names(points)[points == 2], ]
+  reach <- a$glyph$footPx / px_of(a, 1400)
+  expect_equal(a$glyph$footPx, 20)
+  expect_equal(per(feet, "x", function(x) x[1]),
+    as.vector(rbind(j$start, j$end)))
+  expect_equal(per(feet, "x", diff),
+    as.vector(rbind(j$startFoot, j$endFoot)) * reach)
+  expect_equal(per(feet, "linewidth", unique),
+    rep(px_to_linewidth(j$strokeWidth), each = 2))
+  expect_equal(per(feet, "colour", unique), rep(j$color, each = 2))
+  expect_equal(per(feet, "y", unique),
+    rep(j$strokeWidth / 2 * JUNCTION_BAND_TOP / a$band_stack[["junctions"]],
+      each = 2))
+})
+
+test_that("junctions come in the order the band paints them, so the better supported of two on one pair of feet draws last", {
+  a <- jbrowse_alignments(extdata("hg00151_chr1_inversion.bam"),
+    "chr1:197,786,900-197,789,700", display = list(unit = "chain"))
+  j <- a$junctions
+  expect_false(any(tapply(j$count, j$section, is.unsorted)))
+  twins <- j[j$start == 197787658 & j$end == 197788854, ]
+  expect_equal(twins$level, c("RR", "LL"))
+  expect_equal(twins$count, c(13, 16))
+})
+
+test_that("a foot stops at the edge of its region, one on the edge draws nothing, and a junction with a foot on no region of several is not drawn", {
+  feet_at <- function(cut) {
+    a <- on_axis(jbrowse_alignments(extdata("hg00151_chr1_inversion.bam"),
+      c(sprintf("chr1:197,786,900-%d", cut), sprintf("chr1:%d-197,789,700",
+        cut + 1)), display = list(unit = "chain")))
+    j <- shown_junctions(a)
+    f <- breakend_feet(a, j, 1400)
+    starts <- f[abs(f$id - f$arc - 1 / 3) < 1e-9, ]
+    list(a = a, j = j, arc = starts$arc[c(TRUE, FALSE)],
+      from = starts$x[c(TRUE, FALSE)], tip = starts$x[c(FALSE, TRUE)],
+      reach = a$glyph$footPx / px_of(a, 1400))
+  }
+  f <- feet_at(197787668)
+  expect_equal(unique(f$j$endRegion), 1)
+  expect_equal(f$arc, seq_len(nrow(f$j)))
+  edge <- f$a$regions$cum_end[1]
+  cut_short <- f$j$startRegion == 0 & f$j$startFoot > 0
+  expect_gt(sum(cut_short), 0)
+  expect_gt(sum(!cut_short), 0)
+  expect_equal(f$tip[cut_short], rep(edge, sum(cut_short)))
+  expect_true(all(edge - f$from[cut_short] < f$reach))
+  expect_equal((f$tip - f$from)[!cut_short],
+    (f$j$startFoot * f$reach)[!cut_short])
+  on_edge <- feet_at(197787658)
+  at_edge <- on_edge$j$start == on_edge$a$regions$cum_end[1] &
+    on_edge$j$startFoot > 0
+  expect_gt(sum(at_edge), 0)
+  expect_equal(on_edge$arc, which(!at_edge))
+  spliced <- jbrowse_alignments(extdata("gapdh_direct_rna.bam"),
+    c("chr12:6,534,201-6,535,700", "chr12:6,537,201-6,538,700"))
+  off <- pmin(spliced$junctions$startRegion, spliced$junctions$endRegion) < 0
+  expect_gt(max(spliced$junctions$count[off]),
+    min(spliced$junctions$count[spliced$junctions$shown]))
+  expect_false(any(spliced$junctions$shown[off]))
+})
+
+test_that("a split read's arc in the read-connection band ends in its feet, and a pair's on one chromosome in none", {
+  a <- jbrowse_alignments(extdata("hg00151_chr1_inversion.bam"),
+    "chr1:197,786,900-197,789,700",
+    display = list(unit = "chain", readConnections = list(show = TRUE)))
+  arcs <- a$arcs[a$arcs$shape == "arc", ]
+  expect_setequal(unique(paste(arcs$class, arcs$startFoot, arcs$endFoot)),
+    c("inversion -1 -1", "inversion 1 1", "duplication 1 -1",
+      "duplication -1 1"))
+  drawn <- ggplot2::layer_data(ggplot2::ggplot(a) +
+    geom_jbrowse_arcs(width = 1400), 1)
+  points <- table(drawn$group)
+  expect_equal(sum(points == 2),
+    sum(arcs$startFoot != 0) + sum(arcs$endFoot != 0))
+  expect_equal(sum(points > 2), nrow(arcs))
+  expect_equal(as.vector(points)[1:3] > 2, c(TRUE, FALSE, FALSE))
+  pairs <- jbrowse_alignments(extdata("volvox-simple-inv-paired.bam"),
+    "ctgA:18,001-32,000", display = list(readConnections = list(show = TRUE)))
+  mates <- pairs$arcs[pairs$arcs$class == "", ]
+  expect_gt(nrow(mates), 0)
+  expect_equal(unique(c(mates$startFoot, mates$endFoot)), 0)
+})
+
 test_that("the junction band stands above the coverage by default, at the strip's height", {
   locus <- "chr12:6,534,201-6,538,700"
   a <- jbrowse_alignments(extdata("gapdh_direct_rna.bam"), locus)
@@ -920,8 +1016,8 @@ test_that("a split junction draws at 1% of the depth at its feet by default, and
   raised <- inversion(0.2)
   expect_lt(sum(raised$junctions$shown), sum(default$junctions$shown))
   expect_gt(sum(raised$junctions$shown), 0)
-  arcs <- function(x) length(unique(ggplot2::layer_data(
-    ggplot2::ggplot(x) + geom_jbrowse_junctions())$group))
+  arcs <- function(x) sum(table(ggplot2::layer_data(
+    ggplot2::ggplot(x) + geom_jbrowse_junctions())$group) > 2)
   expect_equal(arcs(raised), sum(raised$junctions$shown))
   splices <- function(x) x$junctions$shown
   locus <- "chr12:6,534,201-6,538,700"

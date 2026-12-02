@@ -74,9 +74,14 @@ How each piece reaches R:
   or bisulfite layer come along.
 - **Keys:** the base key (empty while muted), the junction key and the
   interbase key, in the browser's own wording.
-- **Junctions:** `shown` under `filter.junctions`, `arcHeight` from
-  `junctionArcHeightFraction()` and `strokeWidth` from
-  `junctionStrokeWidth()`, in px, which R draws at 96 px an inch, as the browser does.
+- **Junctions:** `shown` under `filter.junctions`, and false for a junction
+  with a foot on no displayed region, which the band leaves out; `arcHeight`
+  from `junctionArcHeightFraction()` and `strokeWidth` from
+  `junctionStrokeWidth()`, in px, which R draws at 96 px an inch, as the
+  browser does; the rows in the band's paint order.
+- **Breakend feet:** `startFoot` and `endFoot` on `junctions` and `arcs`, the
+  way each foot runs, and `glyph$footPx`, its length. R draws a foot to the
+  edge of its region, as the link mark stops one.
 - **Alleles:** `shown` under `coverage.alleles.filter`.
 - **Read pitch:** `pileup.mark.height` and its spacing, which R's read inset
   takes.
@@ -118,6 +123,9 @@ reference bases.
   with coverage shown, JBrowse draws the arcs inside the coverage band
   (`arcScale$band` is `"coverage"`); R draws them in a band of their own,
   `readConnections$height` tall.
+- **Interchromosomal ticks.** JBrowse draws each as a short stem with a 6 px
+  foot pointing along the arm its junction keeps; R draws a line the height
+  of the band. `arc_ticks` carries neither the direction nor the lengths.
 - **A transcript past the view's edge.** JBrowse marks it with `≫` at the
   edge (the `amino_acids` gallery figure); R does not. Not yet traced to
   where JBrowse decides it.

@@ -206,12 +206,12 @@ shown_junctions <- function(x) {
 
 junctions_plot <- function(x, o) {
   p <- ggplot2::ggplot(x) +
-    geom_jbrowse_junctions() +
+    geom_jbrowse_junctions(width = o$width) +
     guides_jbrowse(x, "junctions", ramps = FALSE)
   if (x$display[["junctions"]]$labels$show) {
     p <- p + geom_jbrowse_junction_counts()
   }
-  band(p, x, ylim = c(0, 1.08)) + no_y
+  band(p, x, ylim = c(0, JUNCTION_BAND_TOP)) + no_y
 }
 
 # The read-connection band on the engine's arc scale: arcs, or the read cloud
@@ -320,7 +320,6 @@ connector_key <- function(object) {
 # where the display draws its arcs over the coverage, the pileup its rows at the
 # read pitch
 alignment_px <- function(object, o) {
-  s <- object$display
   pitch <- object$read_pitch$featureHeight + object$read_pitch$featureSpacing
   rows <- sum(vapply(split(object$reads$row, object$reads$section),
     function(r) if (length(r)) max(r) + 1 else 0, 0))
@@ -329,8 +328,7 @@ alignment_px <- function(object, o) {
     coverage = o$coverage,
     arcs = nrow(object$arcs) + nrow(object$arc_ticks) > 0,
     pileup = o$pileup)
-  strip <- object$band_stack[["junctions"]]
-  c(junctions = if (isTRUE(strip > 0)) strip else s[["junctions"]]$height,
+  c(junctions = junction_band_px(object),
     coverage = coverage_px(object),
     arcs = arc_band_px(object),
     pileup = max(30, rows * pitch))[shown]

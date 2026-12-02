@@ -40,7 +40,9 @@ test_that("read connections come back as the display's band draws them", {
   expect_true("normal" %in% a$arcs$level)
   expect_false("normal" %in% abnormal$arcs$level)
   domes <- ggplot2::ggplot_build(ggplot2::autoplot(a, "arcs"))$data[[2]]
-  expect_equal(length(unique(domes$group)), nrow(a$arcs))
+  feet <- sum(a$arcs$startFoot != 0) + sum(a$arcs$endFoot != 0)
+  expect_gt(feet, 0)
+  expect_equal(length(unique(domes$group)), nrow(a$arcs) + feet)
 
   cloud <- read(display = list(readConnections = list(show = TRUE, mark = "rule"),
     facet = list(field = "strand")))

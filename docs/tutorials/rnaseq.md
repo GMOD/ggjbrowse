@@ -137,14 +137,14 @@ actb_junctions <- actb_reads$junctions |>
   select(start, end, count, strand, motif, refseq)
 actb_junctions
 #>     start     end count strand             motif refseq
-#> 1 5567407 5567589     2      1     non-canonical  FALSE
+#> 1 5567407 5567764     2      1     non-canonical  FALSE
 #> 2 5567407 5567762     2      1     non-canonical  FALSE
-#> 3 5567407 5567764     2      1     non-canonical  FALSE
-#> 4 5567522 5567634   292     -1 GT-AG (canonical)   TRUE
-#> 5 5567816 5567911   450     -1 GT-AG (canonical)   TRUE
-#> 6 5568350 5568791    27     -1 GT-AG (canonical)   TRUE
-#> 7 5569031 5569165    29     -1 GT-AG (canonical)   TRUE
-#> 8 5569294 5570154     4     -1 GT-AG (canonical)   TRUE
+#> 3 5567407 5567589     2      1     non-canonical  FALSE
+#> 4 5569294 5570154     4     -1 GT-AG (canonical)   TRUE
+#> 5 5568350 5568791    27     -1 GT-AG (canonical)   TRUE
+#> 6 5569031 5569165    29     -1 GT-AG (canonical)   TRUE
+#> 7 5567522 5567634   292     -1 GT-AG (canonical)   TRUE
+#> 8 5567816 5567911   450     -1 GT-AG (canonical)   TRUE
 ```
 
 ## Coverage in exons and introns
@@ -519,14 +519,14 @@ iso_reads$junctions |>
     refseq_introns$end)) |>
   select(start, end, count, motif, refseq)
 #>     start     end count             motif refseq
-#> 1 5567522 5567634  2047 GT-AG (canonical)   TRUE
-#> 2 5567815 5567911    24     non-canonical  FALSE
-#> 3 5567816 5567911  2023 GT-AG (canonical)   TRUE
-#> 4 5568350 5568791  2036 GT-AG (canonical)   TRUE
-#> 5 5569030 5569165    10     non-canonical  FALSE
-#> 6 5569031 5569164    19     non-canonical  FALSE
-#> 7 5569031 5569165  2007 GT-AG (canonical)   TRUE
-#> 8 5569294 5570154  2034 GT-AG (canonical)   TRUE
+#> 1 5569030 5569165    10     non-canonical  FALSE
+#> 2 5569031 5569164    19     non-canonical  FALSE
+#> 3 5567815 5567911    24     non-canonical  FALSE
+#> 4 5569031 5569165  2007 GT-AG (canonical)   TRUE
+#> 5 5567816 5567911  2023 GT-AG (canonical)   TRUE
+#> 6 5569294 5570154  2034 GT-AG (canonical)   TRUE
+#> 7 5568350 5568791  2036 GT-AG (canonical)   TRUE
+#> 8 5567522 5567634  2047 GT-AG (canonical)   TRUE
 ```
 
 ## Junction tables from STAR, regtools and portcullis

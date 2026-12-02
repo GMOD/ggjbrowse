@@ -203,11 +203,18 @@ soft clips and hard clips at each position, stacked in that order:
 those events number over 30\% of a depth of 8 reads or more:
 \code{position}, \code{type} (the most common there), \code{color}
 \item \code{junctions}: the reads' splice gaps merged, each once over every
-region: \code{start}, \code{end},
+region, in the order the display paints them, the fewest reads first:
+\code{start}, \code{end},
 \code{count} (the reads supporting it), \code{strand} (1, -1, or 0 where neither
 the reads' tags nor the splice motif says) and \code{motif} (\code{"GT-AG (canonical)"}, \code{"non-canonical"}, or \code{""} where the region's sequence
-does not cover both ends), \code{shown} (whether the display draws it),
-\code{strokeWidth} (the stroke in px) and \code{opacity}, the stroke's alpha
+does not cover both ends), \code{shown} (whether the display draws it:
+false under the display's junction filters, and for a junction with an
+end in no region of several), \code{strokeWidth} (the stroke in px),
+\code{opacity}, the stroke's alpha, and \code{startFoot} and \code{endFoot} (the way
+a split junction's breakend foot runs from each end, 1 forward and -1
+back: outward for a deletion, inward for a duplication, both the same
+way for an inversion; 0 for a splice or a gapped deletion, which draw
+none)
 \item \code{arcs}: under \code{display$readConnections}, each connection the band draws:
 \code{start} and \code{end} (its feet), \code{shape} (\code{"arc"}, or the read cloud's
 \code{"flat"}, \code{"flatSplit"} for a split read, and \code{"unplaced"} for one whose
@@ -218,8 +225,10 @@ partner is outside the region), \code{level} (the
 its shape, so a deletion's is \code{"splitSameStrand"}, a duplication's \code{"RL"} and an
 inversion's \code{"LL"} or \code{"RR"}), \code{class} (a split read's junction class
 as the \code{junction.class} filter field names it, \code{"deletion"},
-\code{"duplication"} or \code{"inversion"}; \code{""} for a pair's arc), \code{color},
-\code{opacity}, \code{y}
+\code{"duplication"} or \code{"inversion"}; \code{""} for a pair's arc), \code{startFoot}
+and \code{endFoot} (a split read's breakend feet, as a junction's, and those
+of any arc between two chromosomes; 0 for a pair's arc on one
+chromosome), \code{color}, \code{opacity}, \code{y}
 (where the band plots it in bp: an arc's radius, or the read cloud's
 insert size, jittered as the display jitters it), \code{span} (the distance
 itself), \code{support} (the reads behind it) and \code{width} (the stroke in px)

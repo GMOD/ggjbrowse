@@ -138,7 +138,7 @@ At 120 bp the pileup writes out each mismatch's base, and every read sorted to t
 ```r
 autoplot(jbrowse_alignments(e("hg008t_cuzd1_deletion.bam"),
   "chr10:122,835,300-122,835,420",
-  display = list(sort = list(field = "base", pos = 122835344))))
+  display = list(sort = list(field = "base", pos = 122835359))))
 ```
 
 ```sh

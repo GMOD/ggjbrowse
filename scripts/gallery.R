@@ -247,7 +247,7 @@ autoplot(jbrowse_alignments(e("hg008t_cuzd1_deletion.bam"),
     r = r"-(
 autoplot(jbrowse_alignments(e("hg008t_cuzd1_deletion.bam"),
   "chr10:122,835,300-122,835,420",
-  display = list(sort = list(field = "base", pos = 122835344))))
+  display = list(sort = list(field = "base", pos = 122835359))))
 )-"),
   inversion = list(
     caption = "The split reads, in their own section above the unsplit ones, color each segment by its own strand, light red forward and blue reverse, so each read flips to the other color between the two breakpoints, where inversion-type arcs join its segments.",

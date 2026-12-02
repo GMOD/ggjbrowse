@@ -1,5 +1,18 @@
 # ggjbrowse (development version)
 
+- `geom_jbrowse_junctions()` and `geom_jbrowse_arcs()` draw a split
+  junction's breakend feet, as JBrowse does: a short tick from each end of the
+  arc, outward for a deletion, inward for a duplication and both the same way
+  for an inversion. An arc between two chromosomes takes them too. The
+  `junctions` and `arcs` tables state them as `startFoot` and `endFoot`, and
+  `geom_jbrowse_junctions()` takes `width`. A junction's arc ends square, as
+  its feet do, where it ended round.
+- `junctions` comes in the order the display paints it, the fewest reads
+  first, where it came by position: of two junctions on one pair of feet, an
+  inversion's LL and RR, the better supported now draws on top, as in JBrowse.
+- A junction with an end in no region of several is not `shown`, as the
+  display leaves it out, where its arc was drawn to the edge of its region
+  and read as joining the next.
 - A pileup stacking past the display's row limit stops with
   `ggjbrowse_too_large`, its `limit` `"pileup_rows"`, where its error had no
   class. Each limit's error is read from what the engine measured rather than

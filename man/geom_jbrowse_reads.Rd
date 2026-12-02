@@ -63,7 +63,7 @@ geom_jbrowse_modification_coverage(
   ...
 )
 
-geom_jbrowse_junctions(mapping = NULL, data = NULL, ...)
+geom_jbrowse_junctions(mapping = NULL, data = NULL, width = NULL, ...)
 
 geom_jbrowse_junction_counts(mapping = NULL, data = NULL, ...)
 
@@ -82,8 +82,9 @@ assign the filtered reads into the result, which drops their marks too}
 \item{...}{passed to \code{\link[ggplot2:layer]{ggplot2::layer()}} params}
 
 \item{width}{the pixels the figure spans across its region, which decide
-the fade, whether a one-base mark reaches a pixel and how high the
-read-connection band reaches; \code{NULL} takes the result's \code{width}}
+the fade, whether a one-base mark reaches a pixel, how high the
+read-connection band reaches and how many bases a breakend foot runs;
+\code{NULL} takes the result's \code{width}}
 }
 \value{
 a ggplot layer
@@ -149,9 +150,11 @@ histogram of insertions and clips, hanging from its top as the display
 hangs it (a stack as deep as the depth axis's top reaches halfway down),
 and the triangles over the positions where they pile up
 \item \code{geom_jbrowse_junctions()}, \code{geom_jbrowse_junction_counts()}: the
-junction arcs and their read counts
+junction arcs, a split junction's ending in its two breakend feet, and
+their read counts
 \item \code{geom_jbrowse_arcs()}, \code{geom_jbrowse_arc_ticks()}: the read-connection
-band's arcs (or read-cloud bars, with a square at each foot) and its
+band's arcs, a split read's and one between two chromosomes ending in
+their feet (or read-cloud bars, with a square at each foot), and its
 interchromosomal ticks
 }
 

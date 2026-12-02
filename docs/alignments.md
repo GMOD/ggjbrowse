@@ -78,6 +78,10 @@ resolved config it decided from:
 - `junctions$shown` marks the arcs the junctions band draws, by
   `filter$junctions`. Each arc rises to its `arcHeight` share of the band and
   strokes `strokeWidth` px, which R draws at 96 px an inch, as the browser does.
+  The rows come in the order the band paints them, the fewest reads first.
+- A split junction's arc ends in two breakend feet, short ticks that run the
+  way `startFoot` and `endFoot` say: outward for a deletion, inward for a
+  duplication, and both the same way for an inversion.
 - `allele_coverage$shown` marks the alleles the coverage band stacks, by
   `coverage$alleles$filter`, such as
   `list(list(field = "fraction", gte = 0.2))`.

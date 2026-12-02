@@ -193,12 +193,19 @@ alignments_adapter <- function(file, index) {
 #'     those events number over 30% of a depth of 8 reads or more:
 #'     `position`, `type` (the most common there), `color`
 #'   * `junctions`: the reads' splice gaps merged, each once over every
-#'     region: `start`, `end`,
+#'     region, in the order the display paints them, the fewest reads first:
+#'     `start`, `end`,
 #'     `count` (the reads supporting it), `strand` (1, -1, or 0 where neither
 #'     the reads' tags nor the splice motif says) and `motif` (`"GT-AG
 #'     (canonical)"`, `"non-canonical"`, or `""` where the region's sequence
-#'     does not cover both ends), `shown` (whether the display draws it),
-#'     `strokeWidth` (the stroke in px) and `opacity`, the stroke's alpha
+#'     does not cover both ends), `shown` (whether the display draws it:
+#'     false under the display's junction filters, and for a junction with an
+#'     end in no region of several), `strokeWidth` (the stroke in px),
+#'     `opacity`, the stroke's alpha, and `startFoot` and `endFoot` (the way
+#'     a split junction's breakend foot runs from each end, 1 forward and -1
+#'     back: outward for a deletion, inward for a duplication, both the same
+#'     way for an inversion; 0 for a splice or a gapped deletion, which draw
+#'     none)
 #'   * `arcs`: under `display$readConnections`, each connection the band draws:
 #'     `start` and `end` (its feet), `shape` (`"arc"`, or the read cloud's
 #'     `"flat"`, `"flatSplit"` for a split read, and `"unplaced"` for one whose
@@ -209,8 +216,10 @@ alignments_adapter <- function(file, index) {
 #'     its shape, so a deletion's is `"splitSameStrand"`, a duplication's `"RL"` and an
 #'     inversion's `"LL"` or `"RR"`), `class` (a split read's junction class
 #'     as the `junction.class` filter field names it, `"deletion"`,
-#'     `"duplication"` or `"inversion"`; `""` for a pair's arc), `color`,
-#'     `opacity`, `y`
+#'     `"duplication"` or `"inversion"`; `""` for a pair's arc), `startFoot`
+#'     and `endFoot` (a split read's breakend feet, as a junction's, and those
+#'     of any arc between two chromosomes; 0 for a pair's arc on one
+#'     chromosome), `color`, `opacity`, `y`
 #'     (where the band plots it in bp: an arc's radius, or the read cloud's
 #'     insert size, jittered as the display jitters it), `span` (the distance
 #'     itself), `support` (the reads behind it) and `width` (the stroke in px)

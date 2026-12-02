@@ -306,7 +306,7 @@ test_that("the multi-layer geoms take any column of their tables", {
   paired <- jbrowse_alignments(extdata("volvox-simple-inv-paired.bam"), "ctgA:18,001-32,000",
      display = list(readConnections = list(show = TRUE)))
   domes <- layer_data(ggplot(paired) + geom_jbrowse_arcs(aes(alpha = span)), 1)
-  expect_equal(length(unique(domes$group)), nrow(paired$arcs))
+  expect_equal(sum(table(domes$group) > 2), nrow(paired$arcs))
   expect_gt(length(unique(domes$alpha)), 1)
   g <- jbrowse_features(extdata("volvox.sort.gff3.gz"), "ctgA:1-25,000")
   built <- ggplot_build(ggplot(g) + geom_jbrowse_glyphs(aes(alpha = end - start)))
