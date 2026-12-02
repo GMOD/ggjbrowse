@@ -82,6 +82,11 @@ How each piece reaches R:
 - **Breakend feet:** `startFoot` and `endFoot` on `junctions`, the
   way each foot runs, and `glyph$footPx`, its length. R draws a foot to the
   edge of its region, as the link mark stops one.
+- **Joins between contigs:** a split read joining two contigs is one
+  `junctions` row ending on `endRefName`, `shown` only where regions hold
+  both ends, with an `arcHeight` of 0. R sizes its dome from the figure, as
+  it does a read connection between contigs: half its feet's distance apart
+  in px, held at the band's reach less half its stroke.
 - **Alleles:** `shown` under `coverage.alleles.filter`.
 - **Read pitch:** `pileup.mark.height` and its spacing, which R's read inset
   takes.

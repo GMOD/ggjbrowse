@@ -115,7 +115,8 @@ with_inset <- function(d, model) {
 #'   assign the filtered reads into the result, which drops their marks too
 #' @param width the pixels the figure spans across its region, which decide
 #'   the fade, whether a one-base mark reaches a pixel, how high the
-#'   read-connection band reaches and how many bases a breakend foot runs;
+#'   read-connection band reaches, how many bases a breakend foot runs and
+#'   how high a junction between two contigs rises;
 #'   `NULL` takes the result's `width`
 #' @param ... passed to [ggplot2::layer()] params
 #' @return a ggplot layer
@@ -541,9 +542,9 @@ geom_jbrowse_modification_coverage <- function(mapping = NULL, data = NULL,
 
 # Each junction the band draws as its arc's points, its stroke the engine's
 # px as a linewidth at the figure's PX_PER_INCH, at the engine's opacity
-junction_paths <- function(x) {
+junction_paths <- function(x, width = NULL) {
   j <- shown_junctions(x)
-  arcs <- domes(j$start, j$end, j$arcHeight)
+  arcs <- domes(j$start, j$end, junction_apex(x, j, width))
   arcs$color <- j$color[arcs$id]
   arcs$opacity <- j$opacity[arcs$id]
   arcs$section <- j$section[arcs$id]
@@ -551,6 +552,17 @@ junction_paths <- function(x) {
   arcs$strand <- j$strand[arcs$id]
   arcs$width <- px_to_linewidth(j$strokeWidth[arcs$id])
   arcs
+}
+
+# Each junction's apex as a fraction of its band: the engine's `arcHeight`,
+# or for a split read joining two contigs, which has no span to plot, half as
+# high as its feet lie apart at the figure's px per bp, held at the band's
+# reach, as the display draws it
+junction_apex <- function(x, j, width) {
+  reach <- junction_band_px(x) / JUNCTION_BAND_TOP
+  apart <- abs(j$end - j$start) * px_of(x, width)
+  ifelse(across_contigs(j, x$regions),
+    pmin(apart / 2, reach - j$strokeWidth / 2) / reach, j$arcHeight)
 }
 
 # The breakend feet of `d`'s arcs, `d` the junctions table on the figure's
@@ -586,7 +598,7 @@ breakend_feet <- function(x, d, width) {
 # edge does not cut it.
 junction_marks <- function(x, width = NULL) {
   j <- shown_junctions(x)
-  arcs <- junction_paths(x)
+  arcs <- junction_paths(x, width)
   feet <- breakend_feet(x, j, width)
   px <- JUNCTION_BAND_TOP / junction_band_px(x)
   ticks <- data.frame(id = feet$id, x = feet$x,
@@ -624,10 +636,10 @@ geom_jbrowse_junctions <- function(mapping = NULL, data = NULL, width = NULL,
 #' @rdname geom_jbrowse_reads
 #' @export
 geom_jbrowse_junction_counts <- function(mapping = NULL, data = NULL,
-                                         ...) {
+                                         width = NULL, ...) {
   data <- replacing(data, "junctions", "geom_jbrowse_junction_counts")
   jbrowse_layer(ggplot2::GeomLabel, data, function(x) {
-    arcs <- junction_paths(x)
+    arcs <- junction_paths(x, width)
     xlim <- xlim_of(x)
     shown <- arcs[arcs$x >= xlim[1] & arcs$x <= xlim[2], , drop = FALSE]
     top <- shown[order(shown$id, -shown$y), , drop = FALSE]

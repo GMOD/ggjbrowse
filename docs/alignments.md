@@ -84,6 +84,11 @@ resolved config it decided from:
 - A split junction's arc ends in two breakend feet, short ticks that run the
   way `startFoot` and `endFoot` say: outward for a deletion, inward for a
   duplication, and both the same way for an inversion.
+- A split read joining two contigs is one junction whose end is on
+  `endRefName`, which equals `chrom` on every other row. It is shown only
+  where the regions hold both its ends. It has no span, so its `arcHeight`
+  is 0 and its dome rises half as high as its feet lie apart in the figure,
+  up to the band's top, as JBrowse draws it.
 - `allele_coverage$shown` marks the alleles the coverage band stacks, by
   `coverage$alleles$filter`, such as
   `list(list(field = "fraction", gte = 0.2))`.

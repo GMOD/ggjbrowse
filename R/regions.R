@@ -390,12 +390,17 @@ arcs_on_axis <- function(d, regions) {
   d$start <- place(d$start, d$startRegion)
   d$end <- place(d$end, d$endRegion)
   if (!is.null(d$y)) {
-    feet <- d$startRegion >= 0 & d$endRegion >= 0
-    across <- feet & r$chrom[pmax(d$startRegion, 0) + 1L] !=
-      r$chrom[pmax(d$endRegion, 0) + 1L]
+    across <- across_contigs(d, r)
     d$y[across] <- abs(d$end[across] - d$start[across]) / 2
   }
   structure(d, on_axis = TRUE)
+}
+
+# Whether each of `d`'s arcs has its feet in regions of two contigs
+across_contigs <- function(d, regions) {
+  chrom <- function(region) regions$chrom[pmax(region, 0) + 1L]
+  d$startRegion >= 0 & d$endRegion >= 0 &
+    chrom(d$startRegion) != chrom(d$endRegion)
 }
 
 # The connectors on that axis: each end moved by its own region's offset and

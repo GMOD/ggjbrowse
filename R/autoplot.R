@@ -209,7 +209,7 @@ junctions_plot <- function(x, o) {
     geom_jbrowse_junctions(width = o$width) +
     guides_jbrowse(x, "junctions", ramps = FALSE)
   if (x$display[["junctions"]]$labels$show) {
-    p <- p + geom_jbrowse_junction_counts()
+    p <- p + geom_jbrowse_junction_counts(width = o$width)
   }
   band(p, x, ylim = c(0, JUNCTION_BAND_TOP)) + no_y
 }

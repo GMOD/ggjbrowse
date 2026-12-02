@@ -1,5 +1,13 @@
 # ggjbrowse (development version)
 
+- A split read joining two contigs draws in the junctions band where the
+  regions hold both its ends, as JBrowse draws it from jbrowse-components
+  ff818c2eec: one junction counted from either end, its feet the way its
+  pieces run, in the inter-chromosomal color, under a dome half as high as its
+  feet lie apart in the figure, up to the band's top. The `junctions` table
+  names the contig its end is on as `endRefName`, and
+  `geom_jbrowse_junction_counts()` takes `width`, as the dome's height
+  depends on it.
 - `geom_jbrowse_junctions()` draws a split junction's breakend feet, as
   JBrowse does: a short tick from each end of the arc, outward for a
   deletion, inward for a duplication and both the same way for an inversion.

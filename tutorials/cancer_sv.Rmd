@@ -352,7 +352,9 @@ length(Reduce(intersect, tumor_names))
 lays out its panels. `unit = "chain"` puts a read's split segments on one row
 joined by connectors, or on two rows, one strand each, where the read folds
 back over itself, and `readConnections = list(show = TRUE)` draws an arc for
-each split between chromosomes:
+each split read between chromosomes. Above the coverage, the junctions band
+draws each join once, its count from every read that crosses it and a foot at
+each breakend over the arm that side keeps:
 
 ```{r chain-reads}
 chain_display <- list(unit = "chain", readConnections = list(show = TRUE),
@@ -366,7 +368,7 @@ fig <- jbrowse_stack(
     display = chain_display), width = 1200)
 ```
 
-```{r chain-reads-plot, fig.height = jbrowse_height(fig), fig.width = jbrowse_width(fig), fig.cap = "Tumor split reads across chr3, chr10 and chr12, each molecule's segments joined across the loci, on two rows where it folds back over itself on chr3, and an arc at each breakend: coverage on chr10 and chr12 rises only between each locus's two breakends, and on chr3 it steps down at each"}
+```{r chain-reads-plot, fig.height = jbrowse_height(fig), fig.width = jbrowse_width(fig), fig.cap = "Tumor split reads across chr3, chr10 and chr12, each molecule's segments joined across the loci, on two rows where it folds back over itself on chr3, an arc per read between chromosomes and one counted arc per join above the coverage: coverage on chr10 and chr12 rises only between each locus's two breakends, and on chr3 it steps down at each"}
 fig
 ```
 

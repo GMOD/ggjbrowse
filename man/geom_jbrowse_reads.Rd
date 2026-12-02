@@ -65,7 +65,7 @@ geom_jbrowse_modification_coverage(
 
 geom_jbrowse_junctions(mapping = NULL, data = NULL, width = NULL, ...)
 
-geom_jbrowse_junction_counts(mapping = NULL, data = NULL, ...)
+geom_jbrowse_junction_counts(mapping = NULL, data = NULL, width = NULL, ...)
 
 geom_jbrowse_arcs(mapping = NULL, data = NULL, width = NULL, ...)
 
@@ -83,7 +83,8 @@ assign the filtered reads into the result, which drops their marks too}
 
 \item{width}{the pixels the figure spans across its region, which decide
 the fade, whether a one-base mark reaches a pixel, how high the
-read-connection band reaches and how many bases a breakend foot runs;
+read-connection band reaches, how many bases a breakend foot runs and
+how high a junction between two contigs rises;
 \code{NULL} takes the result's \code{width}}
 }
 \value{
