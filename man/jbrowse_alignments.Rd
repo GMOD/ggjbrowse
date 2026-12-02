@@ -214,10 +214,10 @@ end in no region of several), \code{strokeWidth} (the stroke in px),
 a split junction's breakend foot runs from each end, 1 forward and -1
 back: outward for a deletion, inward for a duplication, both the same
 way for an inversion; 0 for a splice or a gapped deletion, which draw
-none), and \code{endRefName}, the contig its \code{end} is on: its \code{chrom}, but
-for a split read joining two contigs the other one, the lesser name
-taking \code{start} (the assembly's canonical name where one is given, else
-as the SA tag spells it). Such a join is shown
+none), and \code{endRefName}, the contig its \code{end} is on as the file spells
+it (\code{chrom} follows the region's spelling, so the two differ under
+refName aliases); for a split read joining two contigs it is the other
+contig, the lesser name taking \code{start}. Such a join is shown
 only where regions hold both its ends, and has no span, so its
 \code{arcHeight} is 0 and its dome rises half as high as its feet lie apart
 \item \code{arcs}: under \code{display$readConnections}, each connection the band draws:

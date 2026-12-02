@@ -85,7 +85,9 @@ resolved config it decided from:
   way `startFoot` and `endFoot` say: outward for a deletion, inward for a
   duplication, and both the same way for an inversion.
 - A split read joining two contigs is one junction whose end is on
-  `endRefName`, which equals `chrom` on every other row. It is shown only
+  `endRefName`, the contig as the file spells it; on every other row it names
+  the junction's own contig, in the file's spelling where `chrom` follows the
+  region's. It is shown only
   where the regions hold both its ends. It has no span, so its `arcHeight`
   is 0 and its dome rises half as high as its feet lie apart in the figure,
   up to the band's top, as JBrowse draws it.
