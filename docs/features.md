@@ -33,3 +33,37 @@ ggplot(gapdh) +
   geom_jbrowse_labels() +
   scale_y_reverse()
 ```
+
+## A row per sample or cell type
+
+JBrowse's multi-row feature display draws a painting, such as chromatin
+states or inheritance blocks, as a row per value of a field. ggjbrowse has no
+reader for that display. The feature table holds the field and the file's
+colors, so a facet draws the same rows. Here the field is ENCODE's Broad
+ChromHMM `cellType`, and each state is drawn in the `itemRgb` its BigBed
+gives it:
+
+```r
+locus <- c(start = 6480000, end = 6580000)
+states <- jbrowse_features(
+  "https://jbrowse.org/demos/chromhmm/wgEncodeBroadHmm.multirow.bb",
+  "chr12:6,480,001-6,580,000")$features
+hex <- vapply(strsplit(states$itemRgb, ","), function(v)
+  rgb(v[1], v[2], v[3], maxColorValue = 255), "")
+palette <- tapply(hex, states$name, `[`, 1)
+palette <- palette[order(as.integer(sub("_.*", "", names(palette))))]
+
+ggplot(states) +
+  geom_rect(aes(xmin = start, xmax = end, ymin = 0, ymax = 1, fill = name)) +
+  scale_fill_manual("Chromatin state", values = palette,
+    breaks = names(palette)) +
+  facet_grid(cellType ~ ., switch = "y") +
+  coord_cartesian(xlim = locus, expand = FALSE) +
+  scale_x_continuous("chr12", labels = scales::comma) +
+  scale_y_continuous(NULL, breaks = NULL) +
+  theme_minimal() +
+  theme(strip.text.y.left = element_text(angle = 0))
+```
+
+The display's row settings (`sort`, `kept`, `groups`, row colors) are not
+read; order or filter the rows with a factor of `cellType`.
