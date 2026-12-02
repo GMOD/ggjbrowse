@@ -910,11 +910,14 @@ test_that("a split junction's arc ends in two breakend feet, each the engine's l
       each = 2))
 })
 
-test_that("junctions come in the order the band paints them, so the better supported of two on one pair of feet draws last", {
+test_that("junctions come in the order the band paints them, so the better supported of two on one pair of feet draws last, and a section's joins between contigs after its junctions within one", {
   a <- jbrowse_alignments(extdata("hg00151_chr1_inversion.bam"),
     "chr1:197,786,900-197,789,700", display = list(unit = "chain"))
   j <- a$junctions
-  expect_false(any(tapply(j$count, j$section, is.unsorted)))
+  join <- j$endRefName != j$chrom
+  expect_true(any(join))
+  expect_false(any(tapply(join, j$section, is.unsorted)))
+  expect_false(any(tapply(j$count, paste(j$section, join), is.unsorted)))
   twins <- j[j$start == 197787658 & j$end == 197788854, ]
   expect_equal(twins$level, c("RR", "LL"))
   expect_equal(twins$count, c(13, 16))
