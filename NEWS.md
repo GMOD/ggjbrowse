@@ -1,5 +1,9 @@
 # ggjbrowse (development version)
 
+- A pileup stacking past the display's row limit stops with
+  `ggjbrowse_too_large`, its `limit` `"pileup_rows"`, where its error had no
+  class. Each limit's error is read from what the engine measured rather than
+  from its wording.
 - `jbrowse_variants()` and `jbrowse_features()` take a VariantAnnotation `VCF`
   or a `vcfR` object as `file`, so records filtered in R draw without a file
   to write. VariantAnnotation names a record with no ID by its position and

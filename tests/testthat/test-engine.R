@@ -325,3 +325,17 @@ test_that("a CRAM with no .crai beside it stops naming the index", {
   file.copy(extdata("volvox-sorted.cram.crai"), file.path(dir, "x.crai"))
   expect_match(alignments_adapter(cram, NULL)$craiLocation$uri, "/x\\.crai\\?")
 })
+
+test_that("a refusal raises from the engine's measures, not its wording", {
+  locus <- data.frame(refName = "ctgA", start = c(999, 29999),
+    end = c(6000, 40000))
+  e <- expect_error(engine_error("worded otherwise", refusal = list(
+    code = "pileupRows", regions = locus[1, ], limit = 5)), "worded otherwise",
+    class = "ggjbrowse_too_large")
+  expect_equal(e$limit, "pileup_rows")
+  expect_error(engine_error("worded otherwise", refusal = list(
+    code = "byteLimit", regions = locus, amount = 12345,
+    limit = 1000, what = "alignments")), paste("^ctgA:1,000-6,000,",
+    "ctgA:30,000-40,000 need 12,345 bytes of alignments in total, past",
+    "`byte_limit` \\(1,000 bytes\\)"), class = "ggjbrowse_too_large")
+})

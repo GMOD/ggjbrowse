@@ -168,16 +168,17 @@ read_range_deferring <- function(url, start, end) {
 }
 
 # Runs use(<the engine's context>) and raises what the engine queued meanwhile,
-# a rejected call's own error before any it queued. V8 raises a rejected
-# call's error with JavaScript's own "Error: " prefix, which R would print
-# after its own. `display` is the config the call passed, which an error about
-# it names.
+# a rejected call's own error before any it queued, with the refusal the engine
+# left beside it. V8 raises a rejected call's error with JavaScript's own
+# "Error: " prefix, which R would print after its own. `display` is the config
+# the call passed, which an error about it names.
 in_engine <- function(use, display = NULL) {
   ctx <- engine()
   result <- tryCatch(use(ctx), "C++Error" = function(e) e,
     finally = queued <- drain_queue(ctx))
   if (inherits(result, "C++Error")) {
-    engine_error(sub("^Error: ", "", conditionMessage(result)), display)
+    engine_error(sub("^Error: ", "", conditionMessage(result)), display,
+      ctx$get("jbrowseRefusal"))
   }
   if (length(queued)) engine_error(paste(queued, collapse = "\n"), display)
   result
@@ -194,39 +195,13 @@ drain_queue <- function(ctx) {
   unique(as.character(unlist(queued$errors)))
 }
 
-TOO_LARGE <- paste0("^(.*) (spans?|needs?) ([0-9]+) (bp|bytes) of (\\w+)",
-  "( in total)?, over the ([0-9]+)-(bp|byte) limit; read a smaller region ",
-  "or raise (spanLimit|byteLimit)$")
-
-# The engine's error as R raises it: a region over a limit as
-# `ggjbrowse_too_large`, naming R's argument and the loci as the location box
-# writes them, and a display slot the config schema rejects as
-# `ggjbrowse_bad_display`, naming the slot
-engine_error <- function(message, display = NULL) {
-  big <- function(x) format(as.numeric(x), big.mark = ",", scientific = FALSE)
-  m <- regmatches(message, regexec(TOO_LARGE, message))[[1]]
-  if (length(m)) {
-    argument <- c(spanLimit = "span_limit", byteLimit = "byte_limit")[[m[10]]]
-    loci <- m[2]
-    at <- regmatches(loci, gregexpr("[^ ,]+:[0-9]+-[0-9]+", loci))[[1]]
-    if (length(at)) {
-      parts <- regmatches(at, regexec("^(.+):([0-9]+)-([0-9]+)$", at))
-      loci <- paste(vapply(parts, function(p) sprintf("%s:%s-%s", p[2],
-        big(as.numeric(p[3]) + 1), big(p[4])), ""), collapse = ", ")
-    }
-    rlang::abort(sprintf("%s %s %s %s of %s%s, past `%s` (%s): read a smaller region or raise `%s`",
-      loci, m[3], big(m[4]), m[5], m[6], m[7], argument,
-      paste(big(m[8]), if (m[9] == "bp") "bp" else "bytes"), argument),
-      class = "ggjbrowse_too_large", limit = argument, call = NULL)
-  }
-  if (grepl("-row limit", message, fixed = TRUE)) {
-    rlang::abort(message, class = "ggjbrowse_too_large", limit = "rows",
-      call = NULL)
-  }
-  if (grepl("-byte heap limit", message, fixed = TRUE)) {
-    rlang::abort(message, class = "ggjbrowse_too_large", limit = "heap",
-      call = NULL)
-  }
+# The engine's error as R raises it: a read refused past a limit, which the
+# engine describes in `refusal` (its `TablesRefusal`), as `ggjbrowse_too_large`,
+# naming R's argument and the loci as the location box writes them, and a
+# display slot the config schema rejects as `ggjbrowse_bad_display`, naming the
+# slot
+engine_error <- function(message, display = NULL, refusal = NULL) {
+  if (!is.null(refusal)) too_large(message, refusal)
   union <- regmatches(message, regexec("No matching type for union (\\S+)",
     message))[[1]]
   if (length(union)) {
@@ -244,6 +219,32 @@ engine_error <- function(message, display = NULL) {
     }, class = "ggjbrowse_bad_display", call = NULL)
   }
   rlang::abort(message, call = NULL)
+}
+
+# A refusal past `byteLimit` or `spanLimit` in R's words, naming R's argument;
+# any other in the engine's
+too_large <- function(message, refusal) {
+  big <- function(x) formatC(as.numeric(x), format = "f", digits = 0,
+    big.mark = ",")
+  argument <- c(byteLimit = "byte_limit", spanLimit = "span_limit",
+    rowLimit = "rows", heapLimit = "heap", pileupRows = "pileup_rows")[[
+      refusal$code]]
+  if (refusal$code %in% c("byteLimit", "spanLimit")) {
+    at <- refusal$regions
+    several <- nrow(at) > 1
+    span <- refusal$code == "spanLimit"
+    unit <- if (span) "bp" else "bytes"
+    message <- sprintf(paste("%s %s %s %s of %s%s, past `%s` (%s %s): read a",
+      "smaller region or raise `%s`"),
+      paste(sprintf("%s:%s-%s", at$refName, big(at$start + 1), big(at$end)),
+        collapse = ", "),
+      if (span) if (several) "span" else "spans" else if (several) "need"
+        else "needs",
+      big(refusal$amount), unit, refusal$what, if (several) " in total" else "",
+      argument, big(refusal$limit), unit, argument)
+  }
+  rlang::abort(message, class = "ggjbrowse_too_large", limit = argument,
+    call = NULL)
 }
 
 # The deepest path through a display config whose every name the refused
