@@ -114,7 +114,7 @@ never faded by its \code{fade}, and a mismatch fades by its \code{quality} while
 \code{alignmentMarkAlpha} decides each width and opacity at the figure's pixels
 per base. Edit the
 table to draw otherwise:
-\code{a$junctions$shown <- a$junctions$count >= 5}, or
+\code{a$junctions$shown <- a$junctions$shown & a$junctions$count >= 5}, or
 \code{a$mismatches$fade <- 1} for no fade.
 \itemize{
 \item \code{geom_jbrowse_reads()}: each read on its pileup row, split at its splice

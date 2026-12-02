@@ -50,8 +50,8 @@ Each band draws what the result says: the junctions whose \code{shown} is
 true, the allele segments whose \code{shown} is true, and each mark faded by
 its \code{fade} under the display's \code{pileup$fadeLowFrequency}. Edit those
 columns to draw otherwise, as in
-\code{a$junctions$shown <- a$junctions$count >= 5}. \code{\link[=jbrowse_stack]{jbrowse_stack()}} stacks
-other tracks over the track.
+\code{a$junctions$shown <- a$junctions$shown & a$junctions$count >= 5}.
+\code{\link[=jbrowse_stack]{jbrowse_stack()}} stacks other tracks over the track.
 }
 \examples{
 e <- function(f) system.file("extdata", f, package = "ggjbrowse")

@@ -104,7 +104,7 @@ ggplot(a) +
 - **Files:** a path or a URL. CRAM needs its FASTA as `assembly`.
 - **Filters:** `a$reads <- subset(a$reads, mapq >= 20)` drops their mismatches, gaps and clips too.
 - **Colors and keys:** the geoms paint the display's colors; `guides_jbrowse(a)` adds its keys.
-- **The display's decisions** are columns: `a$junctions$shown <- a$junctions$count >= 5` hides thin junctions.
+- **The display's decisions** are columns: `a$junctions$shown <- a$junctions$shown & a$junctions$count >= 5` hides thin junctions.
 - **Saved results:** a result saved with `saveRDS()` draws again without its files.
 - **The file's own fields** (GFF3 attributes, autoSql columns, VCF INFO and FORMAT) are columns.
 - **Contig names:** `chr7` here, `7` there? Give each reader `assembly = jbrowse_assembly(fasta, aliases)`.

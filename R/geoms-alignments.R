@@ -63,7 +63,7 @@ with_inset <- function(d, model) {
 #' `alignmentMarkAlpha` decides each width and opacity at the figure's pixels
 #' per base. Edit the
 #' table to draw otherwise:
-#' `a$junctions$shown <- a$junctions$count >= 5`, or
+#' `a$junctions$shown <- a$junctions$shown & a$junctions$count >= 5`, or
 #' `a$mismatches$fade <- 1` for no fade.
 #'
 #' * `geom_jbrowse_reads()`: each read on its pileup row, split at its splice

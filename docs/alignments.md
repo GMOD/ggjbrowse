@@ -76,7 +76,9 @@ resolved config it decided from:
 - Every mark comes back with the `color` the display paints it, and
   `a$keys` with the browser's keys and titles, such as "Aggregate arcs".
 - `junctions$shown` marks the arcs the junctions band draws, by
-  `filter$junctions`. Each arc rises to its `arcHeight` share of the band and
+  `filter$junctions`, and false for a junction with an end in no region of
+  several, which the band leaves out; narrow it with `&` rather than replace
+  it. Each arc rises to its `arcHeight` share of the band and
   strokes `strokeWidth` px, which R draws at 96 px an inch, as the browser does.
   The rows come in the order the band paints them, the fewest reads first.
 - A split junction's arc ends in two breakend feet, short ticks that run the
@@ -86,5 +88,5 @@ resolved config it decided from:
   `coverage$alleles$filter`, such as
   `list(list(field = "fraction", gte = 0.2))`.
 - `autoplot()` and the geoms draw what these columns say, so editing them
-  draws otherwise: `a$junctions$shown <- a$junctions$count >= 5`, or
+  draws otherwise: `a$junctions$shown <- a$junctions$shown & a$junctions$count >= 5`, or
   `a$mismatches$fade <- 1` to stop a sub-pixel mismatch fading.

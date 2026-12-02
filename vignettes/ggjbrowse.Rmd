@@ -87,7 +87,7 @@ What the display decided comes back as columns. `shown` marks the junctions
 it draws, so setting it keeps only the junctions with 60 reads or more:
 
 ```{r junctions}
-reads$junctions$shown <- reads$junctions$count >= 60
+reads$junctions$shown <- reads$junctions$shown & reads$junctions$count >= 60
 p <- autoplot(reads)
 ```
 

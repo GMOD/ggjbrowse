@@ -201,7 +201,7 @@ ribbon's `upper_region` and `lower_region`, each a row of `regions`.
 - A geom draws the decisions its table holds: `junctions$shown`,
   `allele_coverage$shown`, each mark's `fade` and `variants$opacity`.
   Editing the column draws otherwise, with no read:
-  `a$junctions$shown <- a$junctions$count >= 5`.
+  `a$junctions$shown <- a$junctions$shown & a$junctions$count >= 5`.
 - `scale_x_jbrowse()` and `scale_y_jbrowse()` add the regions' axis and the
   `y_scale`.
 - A saved result draws without its files: the sequence band reads

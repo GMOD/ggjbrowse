@@ -246,8 +246,8 @@ BAND_PLOTS <- list(junctions = junctions_plot, coverage = coverage_plot,
 #' true, the allele segments whose `shown` is true, and each mark faded by
 #' its `fade` under the display's `pileup$fadeLowFrequency`. Edit those
 #' columns to draw otherwise, as in
-#' `a$junctions$shown <- a$junctions$count >= 5`. [jbrowse_stack()] stacks
-#' other tracks over the track.
+#' `a$junctions$shown <- a$junctions$shown & a$junctions$count >= 5`.
+#' [jbrowse_stack()] stacks other tracks over the track.
 #'
 #' @param object a [jbrowse_alignments()] result
 #' @param what `"track"`: the display's stack, splice-junction arcs where
