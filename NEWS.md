@@ -2,9 +2,14 @@
 
 - The `modifications` table names each call's cytosine context as
   `context`, `"CG"`, `"CHG"` or `"CHH"`, from jbrowse-components 8f39f19cd3:
-  every bisulfite call, and every 5mC or 5hmC call under `"modifications"`
-  with `unmodified`. Reading once with `list(field = "context")` and grouping
-  by `context` gives the calls three single-context reads give.
+  for bisulfite calls, and for 5mC or 5hmC calls under `"modifications"` with
+  `unmodified`. It is `""` for other types, the by-type view, and a cytosine
+  the sequence leaves unsettled, which only `list(field = "context")` calls.
+  Reading once there and grouping by `context` gives each level's calls a
+  single-context read gives.
+- Under `"bisulfite"`, the `mismatches` table no longer lists a read's own
+  C→T or G→A conversions, which the layer reads as methylation calls. Engines
+  before jbrowse-components v5.0.0-beta.24 listed them.
 - `geom_jbrowse_arc_ticks()` draws each interchromosomal tick as JBrowse
   does, from jbrowse-components 3f407c3593: a stem the read-connection band's
   height standing on its baseline, with a foot `glyph$tickFootPx` pixels long
