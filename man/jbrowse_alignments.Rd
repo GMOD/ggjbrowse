@@ -65,7 +65,8 @@ each base's Phred score; unset paints none. Under \code{"modifications"} or
 stand out
 \item \code{pileup$bases$filter}: which calls that layer draws, a list of field
 predicates on \code{probability} (0 to 1, \code{gte} or \code{gt}; 0.1 unwritten),
-\code{context} (\code{oneOf} \code{"CG"}, \code{"CHG"} or \code{"CHH"}; \code{"CG"} unwritten, and
+\code{context} (\code{oneOf} any of \code{"CG"}, \code{"CHG"} and \code{"CHH"}, such as
+\code{oneOf = c("CHG", "CHH")} for non-CpG; \code{"CG"} unwritten, and
 \code{list(field = "context")} takes all three) and \code{code} (\code{oneOf} the
 type codes drawn; every one unwritten), such as
 \code{list(list(field = "context", oneOf = "CHH"))}

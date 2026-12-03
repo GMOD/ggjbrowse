@@ -71,7 +71,8 @@ alignments_adapter <- function(file, index) {
 #'     stand out
 #'   * `pileup$bases$filter`: which calls that layer draws, a list of field
 #'     predicates on `probability` (0 to 1, `gte` or `gt`; 0.1 unwritten),
-#'     `context` (`oneOf` `"CG"`, `"CHG"` or `"CHH"`; `"CG"` unwritten, and
+#'     `context` (`oneOf` any of `"CG"`, `"CHG"` and `"CHH"`, such as
+#'     `oneOf = c("CHG", "CHH")` for non-CpG; `"CG"` unwritten, and
 #'     `list(field = "context")` takes all three) and `code` (`oneOf` the
 #'     type codes drawn; every one unwritten), such as
 #'     `list(list(field = "context", oneOf = "CHH"))`
