@@ -61,7 +61,7 @@ replace:
   - from: "JBrowse\ncompares each read to the reference as it draws, a C→T change meaning\nunmethylated and a retained C methylated, so an aligned BAM is all it needs."
     to: "JBrowse's\nengine compares each read to the reference, in the browser and in ggjbrowse\nalike, a C→T change meaning unmethylated and a retained C methylated."
   - from: "methylated. With an\n_Arabidopsis thaliana_ WGBS run we:"
-    to: "methylated. The engine calls one\ncontext at a time."
+    to: "methylated. The engine names the\ncontext of each cytosine it calls."
 -->
 
 <!-- jbrowse
@@ -144,9 +144,9 @@ drop:
 
 ### The three contexts over genes and repeats
 
-We'll read the context the browser shows one track at a time into three
-results, and the TAIR10 genome hub's RefSeq genes and RepeatMasker annotation
-beside them:
+We'll read each context into its own result, so each draws as its own pileup,
+and the TAIR10 genome hub's RefSeq genes and RepeatMasker annotation beside
+them:
 
 - **Genes and repeats:** `jbrowse_features()` reads the hub's BigBed files by
   URL.
@@ -183,10 +183,12 @@ fig
 
 ## Counting the calls per context
 
-The figure is the reading; the numbers are the check. With
-`unmodified = list(show = TRUE)` the engine returns the unmethylated calls as well, one
-row each with `unmodified = TRUE`, so the methylated share of a context is a
-mean over a data frame.
+The figure is the reading; the numbers are the check. One read counts all
+three contexts: `list(field = "context")`, a `context` entry naming none, takes
+every cytosine, and the `context` column names the context of each call. With
+`unmodified = list(show = TRUE)` the engine returns the unmethylated calls as
+well, one row each with `unmodified = TRUE`, so the methylated share of a
+context is a mean over a data frame.
 
 We'll count over the two regions the build script compares, the gene body of
 AT1G12930 and the silenced element:
@@ -198,16 +200,14 @@ regions <- data.frame(
   region = c("gene body AT1G12930", "silenced element"),
   from = c(4398322, 4406000), to = c(4405669, 4410000))
 
-calls <- bind_rows(lapply(contexts, function(context) {
-  r <- jbrowse_alignments(cram, locus, assembly = tair10_2bit,
-    display = list(pileup = list(bases = list(show = TRUE,
-      encoding = list(color = "bisulfite"),
-      unmodified = list(show = TRUE),
-      filter = list(list(field = "context", oneOf = context))))))
-  mutate(r$modifications, context = context, region = NULL)
-}))
+calls <- jbrowse_alignments(cram, locus, assembly = tair10_2bit,
+  display = list(pileup = list(bases = list(show = TRUE,
+    encoding = list(color = "bisulfite"),
+    unmodified = list(show = TRUE),
+    filter = list(list(field = "context"))))))
 
-per_read <- calls |>
+per_read <- calls$modifications |>
+  select(position, context, unmodified) |>
   inner_join(regions, by = join_by(between(position, from, to))) |>
   group_by(region, context) |>
   summarise(methylated = mean(!unmodified), calls = n(), .groups = "drop")
@@ -266,8 +266,6 @@ To run this on your own WGBS or EM-seq run:
 - Name the locus the way the BAM's header names the chromosome. ggjbrowse has
   no alias table, so a BAM aligned to RefSeq TAIR10 takes `NC_003070.9`, not
   `chr1`.
-- A `context` entry with no test, `list(field = "context")`, reads every
-  context at once.
 
 The website's [build script](https://github.com/GMOD/jbrowse-components/blob/main/scripts/build_arabidopsis_wgbs.sh)
 runs the whole alignment for this run and prints the conversion rate and the
