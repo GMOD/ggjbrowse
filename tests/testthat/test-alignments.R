@@ -290,6 +290,7 @@ test_that("base modifications paint under the layer, keyed and tinted as the dis
   expect_true(all(m$modifications$opacity >= 0.1 & m$modifications$opacity <= 1))
   expect_true("5mC" %in% m$keys$reads$label)
   expect_setequal(unique(m$reads$level), "")
+  expect_setequal(m$modifications$context, "")
   expect_gt(nrow(m$modification_coverage), 0)
   sure <- jbrowse_alignments(bam, "20:10,001-20,000",
     assembly = extdata("hg38_clip.fa"),
@@ -309,6 +310,7 @@ test_that("base modifications paint under the layer, keyed and tinted as the dis
     display = list(pileup = list(bases = list(show = TRUE,
       encoding = list(color = "modifications"), unmodified = list(show = TRUE)))))
   expect_gt(sum(every$modifications$unmodified), 100)
+  expect_setequal(every$modifications$context, "CG")
   expect_gt(nrow(every$modifications), nrow(m$modifications))
 })
 
@@ -360,6 +362,16 @@ test_that("bisulfite reads paint their methylated cytosines by context", {
   expect_gt(nrow(chg$modifications), 0)
   expect_gt(nrow(chh$modifications), 0)
   expect_setequal(calls_of(non_cpg), c(calls_of(chg), calls_of(chh)))
+  single <- list(CG = cg, CHG = chg, CHH = chh)
+  for (level in names(single)) {
+    expect_setequal(single[[level]]$modifications$context, level)
+  }
+  every <- bisulfite(filter = list(list(field = "context")))
+  by_level <- split(calls_of(every), every$modifications$context)
+  expect_setequal(names(by_level), names(single))
+  for (level in names(single)) {
+    expect_setequal(by_level[[level]], calls_of(single[[level]]))
+  }
   expect_false(any(non_cpg$modifications$position %in% cg$modifications$position))
   calls <- bisulfite(unmodified = list(show = TRUE))
   expect_gt(sum(calls$modifications$unmodified), 0)

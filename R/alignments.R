@@ -172,8 +172,14 @@ alignments_adapter <- function(file, index) {
 #'   * `modifications`: each base modification call the layer paints:
 #'     `position`, `read`, `type` (the code, `m` for 5mC), `name`,
 #'     `probability` (1 for a bisulfite call), `unmodified` (whether the
-#'     call is that the base is not modified), and the `color` and `opacity`
-#'     the display paints it at; empty without `display$pileup$bases`
+#'     call is that the base is not modified), `context` (the cytosine
+#'     context, `"CG"`, `"CHG"` or `"CHH"`, of a bisulfite call and of a
+#'     5mC or 5hmC call under `"modifications"` with `unmodified`; `""` for
+#'     another type's call such as 6mA, for every call under
+#'     `"modifications"` without `unmodified`, and for a cytosine whose
+#'     context the reference leaves unsettled), and the
+#'     `color` and `opacity` the display paints it at; empty without
+#'     `display$pileup$bases`
 #'   * `qualities`: under `pileup$bases` `"baseQuality"`, each aligned base:
 #'     `position`, `read`, `score` (Phred) and the `color` the display
 #'     paints it

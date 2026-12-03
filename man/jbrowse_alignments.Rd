@@ -182,8 +182,14 @@ kind of overlap drawn; empty otherwise, as the display draws none
 \item \code{modifications}: each base modification call the layer paints:
 \code{position}, \code{read}, \code{type} (the code, \code{m} for 5mC), \code{name},
 \code{probability} (1 for a bisulfite call), \code{unmodified} (whether the
-call is that the base is not modified), and the \code{color} and \code{opacity}
-the display paints it at; empty without \code{display$pileup$bases}
+call is that the base is not modified), \code{context} (the cytosine
+context, \code{"CG"}, \code{"CHG"} or \code{"CHH"}, of a bisulfite call and of a
+5mC or 5hmC call under \code{"modifications"} with \code{unmodified}; \code{""} for
+another type's call such as 6mA, for every call under
+\code{"modifications"} without \code{unmodified}, and for a cytosine whose
+context the reference leaves unsettled), and the
+\code{color} and \code{opacity} the display paints it at; empty without
+\code{display$pileup$bases}
 \item \code{qualities}: under \code{pileup$bases} \code{"baseQuality"}, each aligned base:
 \code{position}, \code{read}, \code{score} (Phred) and the \code{color} the display
 paints it

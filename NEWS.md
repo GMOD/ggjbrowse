@@ -1,5 +1,10 @@
 # ggjbrowse (development version)
 
+- The `modifications` table names each call's cytosine context as
+  `context`, `"CG"`, `"CHG"` or `"CHH"`, from jbrowse-components 8f39f19cd3:
+  every bisulfite call, and every 5mC or 5hmC call under `"modifications"`
+  with `unmodified`. Reading once with `list(field = "context")` and grouping
+  by `context` gives the calls three single-context reads give.
 - `geom_jbrowse_arc_ticks()` draws each interchromosomal tick as JBrowse
   does, from jbrowse-components 3f407c3593: a stem the read-connection band's
   height standing on its baseline, with a foot `glyph$tickFootPx` pixels long
