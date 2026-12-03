@@ -87,6 +87,9 @@ How each piece reaches R:
   both ends, with an `arcHeight` of 0. R sizes its dome from the figure, as
   it does a read connection between contigs: half its feet's distance apart
   in px, held at the band's reach less half its stroke.
+- **Interchromosomal ticks:** `foot` on `arc_ticks`, the way each tick's
+  foot runs, and `glyph$tickFootPx`, its length. R draws the stem the band's
+  height and stops the foot at its region's edge, as the display does.
 - **Alleles:** `shown` under `coverage.alleles.filter`.
 - **Read pitch:** `pileup.mark.height` and its spacing, which R's read inset
   takes.
@@ -128,9 +131,6 @@ reference bases.
   with coverage shown, JBrowse draws the arcs inside the coverage band
   (`arcScale$band` is `"coverage"`); R draws them in a band of their own,
   `readConnections$height` tall.
-- **Interchromosomal ticks.** JBrowse draws each as a short stem with a 6 px
-  foot pointing along the arm its junction keeps; R draws a line the height
-  of the band. `arc_ticks` carries neither the direction nor the lengths.
 - **A transcript past the view's edge.** JBrowse marks it with `≫` at the
   edge (the `amino_acids` gallery figure); R does not. Not yet traced to
   where JBrowse decides it.

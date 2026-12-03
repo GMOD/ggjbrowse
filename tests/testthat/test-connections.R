@@ -70,6 +70,42 @@ test_that("an arc rises as high as it is wide, the band reaching its pixels at t
   expect_equal(arc_top(a, 3000), arc_top(a) / 2)
 })
 
+test_that("an interchromosomal tick is a stem on the band's baseline with a foot the way its junction keeps, stopped at its region's edge", {
+  ticks <- function(region) {
+    a <- jbrowse_alignments(extdata("volvox-translocation.bam"), region,
+      width = 300, display = list(readConnections = list(show = TRUE)))
+    d <- ggplot2::layer_data(ggplot2::ggplot(a) + geom_jbrowse_arc_ticks(), 1)
+    paths <- lapply(split(d, d$group), function(g) g[c("x", "y")])
+    expect_equal(length(paths), nrow(a$arc_ticks))
+    list(a = a, paths = unname(paths))
+  }
+  stems <- function(t) vapply(t$paths, function(path) path$x[1], 0)
+  feet <- function(t) {
+    vapply(t$paths, function(path) path$x[nrow(path)] - path$x[1], 0)
+  }
+  back <- ticks("ctgA:19,821-20,120")
+  forward <- ticks("ctgB:2,681-2,980")
+  expect_setequal(back$a$arc_ticks$foot, -1)
+  expect_setequal(forward$a$arc_ticks$foot, 1)
+  expect_equal(nrow(forward$a$arcs), 0)
+  expect_no_error(ggplot2::ggplot_build(ggplot2::autoplot(forward$a, "arcs")))
+  expect_equal(back$a$glyph$tickFootPx, 6)
+  expect_equal(feet(back), ifelse(stems(back) == 19825, -5, -6))
+  expect_equal(feet(forward), ifelse(stems(forward) == 2975, 5, 6))
+  for (t in list(back, forward)) {
+    for (i in seq_along(t$paths)) {
+      path <- t$paths[[i]]
+      expect_equal(path$x[1], path$x[2])
+      expect_equal(path$y[1], t$a$arc_scale$heightPx)
+      expect_equal(path$y[2:3], rep(t$a$arc_ticks$width[i] / 2, 2))
+    }
+  }
+  edge <- ticks("ctgA:19,801-20,100")
+  on_edge <- edge$paths[[which(stems(edge) == 19800)]]
+  expect_equal(on_edge, data.frame(x = c(19800, 19800),
+    y = c(edge$a$arc_scale$heightPx, 0)), ignore_attr = TRUE)
+})
+
 test_that("a chain puts a read's mates and split segments on one row, joined by connectors", {
   plain <- read()
   chained <- read(display = list(unit = "chain"))

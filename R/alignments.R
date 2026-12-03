@@ -228,7 +228,9 @@ alignments_adapter <- function(file, index) {
 #'     insert size, jittered as the display jitters it), `span` (the distance
 #'     itself), `support` (the reads behind it) and `width` (the stroke in px)
 #'   * `arc_ticks`: the interchromosomal ticks: `position`, `support`,
-#'     `partners` (the contigs reached), `color`, `width`
+#'     `partners` (the contigs reached), `color`, `width` and `foot` (the way
+#'     its breakend foot runs along the band's baseline, 1 forward and -1
+#'     back, the side its junction keeps, as `startFoot` does)
 #'   * `sections`: under `display$facet`, each section's `key` and `label` in stacking
 #'     order; ungrouped, one section labelled `""`
 #'

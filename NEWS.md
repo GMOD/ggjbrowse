@@ -1,5 +1,13 @@
 # ggjbrowse (development version)
 
+- `geom_jbrowse_arc_ticks()` draws each interchromosomal tick as JBrowse
+  does, from jbrowse-components 3f407c3593: a stem the read-connection band's
+  height standing on its baseline, with a foot `glyph$tickFootPx` pixels long
+  along that baseline, the side its junction keeps, stopped at its region's
+  edge. It drew a bare line. The `arc_ticks` table states the foot's way as
+  `foot`, 1 forward and -1 back.
+- `autoplot(x, "arcs")` draws a read-connection band holding ticks but no
+  arcs, where it stopped with "object 'y' not found".
 - A split read joining two contigs draws in the junctions band where the
   regions hold both its ends, as JBrowse draws it from jbrowse-components
   ff818c2eec: one junction counted from either end, its feet the way its

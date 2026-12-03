@@ -103,7 +103,8 @@ with_inset <- function(d, model) {
 #'   their read counts
 #' * `geom_jbrowse_arcs()`, `geom_jbrowse_arc_ticks()`: the read-connection
 #'   band's arcs (or read-cloud bars, with a square at each foot) and its
-#'   interchromosomal ticks
+#'   interchromosomal ticks, each a stem the band's height with a breakend
+#'   foot along its baseline
 #'
 #' The y aesthetics are the display's: pileup rows down from 0
 #' (`scale_y_reverse()` draws them as the display stacks them), read depth,
@@ -581,7 +582,7 @@ breakend_feet <- function(x, d, width) {
     held <- pmax(region, 0) + 1L
     lo <- if (several) r$cum_start[held] else -Inf
     hi <- if (several) r$cum_end[held] else Inf
-    ifelse(several & region < 0, at, pmin(pmax(at + dir * reach, lo), hi))
+    ifelse(several & region < 0, at, foot_tip(at, dir, reach, lo, hi))
   }
   at <- c(d$start, d$end)
   to <- c(tip(d$start, d$startFoot, d$startRegion),
@@ -591,6 +592,12 @@ breakend_feet <- function(x, d, width) {
   data.frame(arc = rep(arc, each = 2),
     id = rep(arc + ifelse(drawn > nrow(d), 2, 1) / 3, each = 2),
     x = as.vector(rbind(at[drawn], to[drawn])))
+}
+
+# Where a foot `reach` bp long ends, run from `at` the way `dir` says and
+# stopped at `lo` and `hi`, the edges of the region holding it
+foot_tip <- function(at, dir, reach, lo, hi) {
+  pmin(pmax(at + dir * reach, lo), hi)
 }
 
 # The junctions band's arcs and their breakend feet as paths. A foot lies
@@ -678,7 +685,7 @@ geom_jbrowse_arcs <- function(mapping = NULL, data = NULL, width = NULL,
   bars <- function(x) {
     b <- summary_table(x, "arcs")
     b <- b[b$shape != "arc", , drop = FALSE]
-    b$y <- pmax(x$arc_scale$domain[1], b$y)
+    b$y <- pmax(x$arc_scale$domain[1] %||% -Inf, b$y)
     b
   }
   feet <- function(x) {
@@ -706,14 +713,32 @@ geom_jbrowse_arcs <- function(mapping = NULL, data = NULL, width = NULL,
 geom_jbrowse_arc_ticks <- function(mapping = NULL, data = NULL,
                                    width = NULL, ...) {
   data <- replacing(data, "arc_ticks", "geom_jbrowse_arc_ticks")
-  jbrowse_layer(ggplot2::GeomSegment, data, function(x) {
-    t <- summary_table(x, "arc_ticks")
-    t$bottom <- rep(arc_floor(x), nrow(t))
-    t$top <- rep(arc_top(x, width), nrow(t))
-    t
-  }, mapping, ggplot2::aes(x = position, xend = position, y = bottom,
-    yend = top, colour = I(color), linewidth = I(px_to_linewidth(.data$width))),
-    list(...))
+  jbrowse_layer(ggplot2::GeomPath, data, function(x) tick_paths(x, width),
+    mapping, ggplot2::aes(x = x, y = y, group = id, colour = I(color),
+      linewidth = I(px_to_linewidth(.data$width))),
+    list(lineend = "butt", linejoin = "mitre", ...))
+}
+
+# Each interchromosomal tick as a path, as the display draws it: a stem from
+# the band's top down to the baseline its arcs rise from, then a foot
+# `glyph$tickFootPx` pixels long at the figure's px per bp, running `foot`
+# along the baseline half its stroke inside the band, and stopped at the edge
+# of its region. A tick on that edge has no foot.
+tick_paths <- function(x, width = NULL) {
+  t <- summary_table(x, "arc_ticks")
+  r <- x$regions
+  tip <- foot_tip(t$position, t$foot, x$glyph$tickFootPx / px_of(x, width),
+    r$cum_start[t$region], r$cum_end[t$region])
+  footed <- tip != t$position
+  top <- rep(arc_band_y(x, arc_band_px(x), width), nrow(t))
+  sole <- arc_band_y(x, ifelse(footed, t$width / 2, 0), width)
+  point <- cbind(rep(seq_len(nrow(t)), each = 3), rep(1:3, nrow(t)))
+  point <- point[point[, 2] < 3 | footed[point[, 1]], , drop = FALSE]
+  d <- t[point[, 1], , drop = FALSE]
+  d$id <- point[, 1]
+  d$x <- cbind(t$position, t$position, tip)[point]
+  d$y <- cbind(top, sole, sole)[point]
+  d
 }
 
 # The arc band's reach, as the engine's arc scale gives it: the read cloud's
@@ -734,4 +759,13 @@ arc_band_px <- function(x) {
   else x$display$readConnections$height
 }
 
-arc_floor <- function(x) if (is_cloud(x)) x$arc_scale$domain[1] else 0
+# The arc band's y on its scale `px` pixels up from its baseline: the read
+# cloud's log insert size, inset from the band's edges, or bp at the figure's
+# px per bp
+arc_band_y <- function(x, px, width = NULL) {
+  s <- x$arc_scale
+  if (is_cloud(x)) {
+    10^(log10(s$domain[1]) + (px - s$insetPx) * diff(log10(s$domain)) /
+      (arc_band_px(x) - 2 * s$insetPx))
+  } else px / px_of(x, width)
+}

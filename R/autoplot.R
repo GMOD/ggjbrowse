@@ -221,11 +221,7 @@ arcs_plot <- function(x, o) {
   s <- x$arc_scale
   cloud <- is_cloud(x)
   transform <- c(if (cloud) "log10", if (s$reverse) "reverse")
-  ylim <- if (cloud) {
-    pad <- diff(log10(s$domain)) * s$insetPx /
-      (arc_band_px(x) - 2 * s$insetPx)
-    10^(log10(s$domain) + c(-pad, pad))
-  } else c(0, arc_band_px(x) / px_of(x, o$width))
+  ylim <- arc_band_y(x, c(0, arc_band_px(x)), o$width)
   p <- band(ggplot2::ggplot(x) +
     geom_jbrowse_arc_ticks(width = o$width) +
     geom_jbrowse_arcs(width = o$width) +

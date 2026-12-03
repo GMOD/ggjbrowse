@@ -237,7 +237,9 @@ as the \code{junction.class} filter field names it, \code{"deletion"},
 insert size, jittered as the display jitters it), \code{span} (the distance
 itself), \code{support} (the reads behind it) and \code{width} (the stroke in px)
 \item \code{arc_ticks}: the interchromosomal ticks: \code{position}, \code{support},
-\code{partners} (the contigs reached), \code{color}, \code{width}
+\code{partners} (the contigs reached), \code{color}, \code{width} and \code{foot} (the way
+its breakend foot runs along the band's baseline, 1 forward and -1
+back, the side its junction keeps, as \code{startFoot} does)
 \item \code{sections}: under \code{display$facet}, each section's \code{key} and \code{label} in stacking
 order; ungrouped, one section labelled \code{""}
 }

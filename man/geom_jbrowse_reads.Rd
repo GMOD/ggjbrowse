@@ -155,7 +155,8 @@ junction arcs, a split junction's ending in its two breakend feet, and
 their read counts
 \item \code{geom_jbrowse_arcs()}, \code{geom_jbrowse_arc_ticks()}: the read-connection
 band's arcs (or read-cloud bars, with a square at each foot) and its
-interchromosomal ticks
+interchromosomal ticks, each a stem the band's height with a breakend
+foot along its baseline
 }
 
 The y aesthetics are the display's: pileup rows down from 0
