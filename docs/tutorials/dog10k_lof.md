@@ -414,7 +414,9 @@ cn_palette <- c("CN 0" = "#2166ac", "CN 1" = "#92c5de", "CN 2" = "#e0e0e0",
 The figure draws every Golden Retriever, Labrador Retriever and Boxer in the
 collection, with the four Greek wolves from the genotype matrix and the four
 coyotes as the wild canids. The black bar above the rows marks _CYP1A2_'s
-coding sequence, and white stripes are windows with no call:
+coding sequence, and white stripes are windows with no call. Each animal is
+numbered within its breed in sample-name order, as in the genotype matrix, so
+Labrador Retriever 3 is the same dog in both figures:
 
 
 ``` r
@@ -427,9 +429,13 @@ rows <- cohort |>
   mutate(row = factor(row, c("Golden Retriever", "Labrador Retriever", "Boxer",
     "Wolf", "Coyote"))) |>
   arrange(row, sample) |>
-  mutate(y = n_distinct(sample) + 1 - match(sample, unique(sample)),
+  group_by(row) |>
+  mutate(label = paste(row, match(sample, unique(sample)))) |>
+  ungroup() |>
+  mutate(y = -match(sample, unique(sample)) - as.integer(row),
     call = factor(ifelse(copyNumber >= 6, "CN 6+", paste("CN", copyNumber)),
       names(cn_palette)))
+ticks <- distinct(rows, y, label)
 
 ggplot(rows) +
   geom_rect(aes(xmin = start, xmax = end, ymin = y - 0.45, ymax = y + 0.45,
@@ -439,8 +445,8 @@ ggplot(rows) +
   annotate("text", x = min(exons$start) - 1500, y = max(rows$y) + 1,
     label = "CYP1A2", fontface = "italic", hjust = 1, size = 3.5) +
   scale_fill_manual(values = cn_palette, drop = FALSE) +
-  scale_y_continuous(breaks = tapply(rows$y, rows$row, mean),
-    labels = levels(rows$row), expand = c(0, 0.3)) +
+  scale_y_continuous(breaks = ticks$y, labels = ticks$label,
+    expand = c(0, 0.3)) +
   scale_x_continuous(labels = scales::label_number(big.mark = ","),
     expand = c(0, 0)) +
   labs(x = "chr30", y = NULL, fill = "Copy number") +
