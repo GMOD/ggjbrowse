@@ -1,14 +1,17 @@
 # ggjbrowse
 
-> [!CAUTION]
-> Very early results from work in progress!
+> [!CAUTION] Very early results from work in progress!
 
 Genome browser tracks as ggplot2 layers.
 
-- **In:** a region of a BAM, CRAM, GFF3, GTF, BED, BigBed, BigWig or VCF, or two regions a PAF aligns.
-- **Out:** the tables [JBrowse 2](https://jbrowse.org)'s displays draw from, run in V8, in their colors.
-- **Also:** reads CRAM, which Rsamtools cannot, and needs no Bioconductor packages.
-- **Drawn with:** a geom per table, so a figure is an ordinary ggplot; `autoplot()` composes a track.
+- **In:** a region of a BAM, CRAM, GFF3, GTF, BED, BigBed, BigWig or VCF, or two
+  regions a PAF aligns.
+- **Out:** the tables [JBrowse 2](https://jbrowse.org)'s displays draw from, run
+  in V8, in their colors.
+- **Also:** reads CRAM, which Rsamtools cannot, and needs no Bioconductor
+  packages.
+- **Drawn with:** a geom per table, so a figure is an ordinary ggplot;
+  `autoplot()` composes a track.
 
 ```r
 remotes::install_github("GMOD/ggjbrowse")
@@ -16,8 +19,10 @@ remotes::install_github("GMOD/ggjbrowse")
 
 ## Gallery
 
-- Every figure is drawn from data installed with the package, by `jb2export` (left) and ggjbrowse (right).
-- A title links to the figure's R and `jb2export` recipes in [docs/gallery.md](docs/gallery.md).
+- Every figure is drawn from data installed with the package, by `jb2export`
+  (left) and ggjbrowse (right).
+- A title links to the figure's R and `jb2export` recipes in
+  [docs/gallery.md](docs/gallery.md).
 
 <!-- gallery -->
 <table>
@@ -97,50 +102,81 @@ ggplot(a) +
   scale_y_reverse()
 ```
 
-- **Data:** every example runs on clips of public human data installed with the package.
-- **Regions:** `"chr12:6,534,201-6,538,700"`, a contig name, a `chrom`/`start`/`end` data frame or a GRanges.
+- **Data:** every example runs on clips of public human data installed with the
+  package.
+- **Regions:** `"chr12:6,534,201-6,538,700"`, a contig name, a
+  `chrom`/`start`/`end` data frame or a GRanges.
 - **Several regions** draw end to end.
-- **Whole files:** leave out the region and a reader reads every contig the file lists.
+- **Whole files:** leave out the region and a reader reads every contig the file
+  lists.
 - **Files:** a path or a URL. CRAM needs its FASTA as `assembly`.
-- **Filters:** `a$reads <- subset(a$reads, mapq >= 20)` drops their mismatches, gaps and clips too.
-- **Colors and keys:** the geoms paint the display's colors; `guides_jbrowse(a)` adds its keys.
-- **The display's decisions** are columns: `a$junctions$shown <- a$junctions$shown & a$junctions$count >= 5` hides thin junctions.
-- **Saved results:** a result saved with `saveRDS()` draws again without its files.
-- **The file's own fields** (GFF3 attributes, autoSql columns, VCF INFO and FORMAT) are columns.
-- **Contig names:** `chr7` here, `7` there? Give each reader `assembly = jbrowse_assembly(fasta, aliases)`.
+- **Filters:** `a$reads <- subset(a$reads, mapq >= 20)` drops their mismatches,
+  gaps and clips too.
+- **Colors and keys:** the geoms paint the display's colors; `guides_jbrowse(a)`
+  adds its keys.
+- **The display's decisions** are columns:
+  `a$junctions$shown <- a$junctions$shown & a$junctions$count >= 5` hides thin
+  junctions.
+- **Saved results:** a result saved with `saveRDS()` draws again without its
+  files.
+- **The file's own fields** (GFF3 attributes, autoSql columns, VCF INFO and
+  FORMAT) are columns.
+- **Contig names:** `chr7` here, `7` there? Give each reader
+  `assembly = jbrowse_assembly(fasta, aliases)`.
 
 ## Tutorials
 
-Whole analyses done in R, each on the data and question of a [JBrowse tutorial](https://jbrowse.org/jb2/docs/tutorials/):
+Whole analyses done in R, each on the data and question of a
+[JBrowse tutorial](https://jbrowse.org/jb2/docs/tutorials/):
 
-- [Methylation (bisulfite) in R](docs/tutorials/bisulfite.md): per-read CpG, CHG and CHH calls, checked against MethylDackel
-- [Methylation (long-read) in R](docs/tutorials/methylation.md): HG002 5mC by haplotype at _SNRPN_, checked against modkit
-- [Differential transcript usage in R](docs/tutorials/dtu.md): satuRn on ENCODE muscle and liver, drawn over coverage
-- [Selection scans (Drosophila DGRP) in R](docs/tutorials/population_genomics.md): Fst, π and Tajima's D at _Cyp6g1_ and `In(2L)t`
-- [A loss-of-function allele across breeds (Dog10K) in R](docs/tutorials/dog10k_lof.md): the _CYP1A2_ stop codon per breed
-- [RNA-seq splicing and strand in R](docs/tutorials/rnaseq.md): _ACTB_ junctions, strand-specific coverage and IsoSeq
-- [Complex rearrangements and derivative alleles (COLO829) in R](docs/tutorials/cancer_sv.md): the chr3, chr10 and chr12 chain
-- [Mutation cohort (TCGA) in R](docs/tutorials/tcga_cohort_mutations.md): TCGA-BRCA _CDH1_ and _PIK3CA_ mutations by histology and subtype, checked against the cohort's recurrence bedGraph
-- [Synteny from an all-vs-all minimap2 alignment (E. coli strains) in R](docs/tutorials/allvsall_synteny.md): the paa operon, the Shiga-toxin island and IAI39's inversions from one PAF
+- [Methylation (bisulfite) in R](docs/tutorials/bisulfite.md): per-read CpG, CHG
+  and CHH calls, checked against MethylDackel
+- [Methylation (long-read) in R](docs/tutorials/methylation.md): HG002 5mC by
+  haplotype at _SNRPN_, checked against modkit
+- [Differential transcript usage in R](docs/tutorials/dtu.md): satuRn on ENCODE
+  muscle and liver, drawn over coverage
+- [Selection scans (Drosophila DGRP) in R](docs/tutorials/population_genomics.md):
+  Fst, π and Tajima's D at _Cyp6g1_ and `In(2L)t`
+- [A loss-of-function allele across breeds (Dog10K) in R](docs/tutorials/dog10k_lof.md):
+  the _CYP1A2_ stop codon per breed
+- [RNA-seq splicing and strand in R](docs/tutorials/rnaseq.md): _ACTB_
+  junctions, strand-specific coverage and IsoSeq
+- [Complex rearrangements and derivative alleles (COLO829) in R](docs/tutorials/cancer_sv.md):
+  the chr3, chr10 and chr12 chain
+- [Mutation cohort (TCGA) in R](docs/tutorials/tcga_cohort_mutations.md):
+  TCGA-BRCA _CDH1_ and _PIK3CA_ mutations by histology and subtype
+- [Synteny from an all-vs-all minimap2 alignment (E. coli strains) in R](docs/tutorials/allvsall_synteny.md):
+  the paa operon, the Shiga-toxin island and IAI39's inversions from one PAF
 
 ## Docs
 
-- [Get started](vignettes/ggjbrowse.Rmd): a track, its tables, a stack, genotypes and synteny
-- [docs/alignments.md](docs/alignments.md): BAM and CRAM (`jbrowse_alignments()`): color, filter, sort, split, methylation
-- [docs/features.md](docs/features.md): GFF3, GTF, BED and BigBed (`jbrowse_features()`): gene glyphs, labels, facets
-- [docs/wiggle.md](docs/wiggle.md): BigWig (`jbrowse_wiggle()`): bars, lines, density, rows per source, clustering
-- [docs/variants.md](docs/variants.md): VCF (`jbrowse_variants()`): genotypes by sample, bands, clustering
-- [docs/synteny.md](docs/synteny.md): PAF, PIF, delta, chain and MashMap: ribbons, dotplots, several genomes
-- [docs/stack.md](docs/stack.md): several tracks (`jbrowse_stack()`): end-to-end regions, collapsed introns
-- [docs/grammar.md](docs/grammar.md): the geoms, keys, scales and facets that `autoplot()` composes
-- [docs/api.md](docs/api.md): every reader, helper and geom, what each returns, and the table keys
+- [Get started](vignettes/ggjbrowse.Rmd): a track, its tables, a stack,
+  genotypes and synteny
+- [docs/alignments.md](docs/alignments.md): BAM and CRAM
+  (`jbrowse_alignments()`): color, filter, sort, split, methylation
+- [docs/features.md](docs/features.md): GFF3, GTF, BED and BigBed
+  (`jbrowse_features()`): gene glyphs, labels, facets
+- [docs/wiggle.md](docs/wiggle.md): BigWig (`jbrowse_wiggle()`): bars, lines,
+  density, rows per source, clustering
+- [docs/variants.md](docs/variants.md): VCF (`jbrowse_variants()`): genotypes by
+  sample, bands, clustering
+- [docs/synteny.md](docs/synteny.md): PAF, PIF, delta, chain and MashMap:
+  ribbons, dotplots, several genomes
+- [docs/stack.md](docs/stack.md): several tracks (`jbrowse_stack()`): end-to-end
+  regions, collapsed introns
+- [docs/grammar.md](docs/grammar.md): the geoms, keys, scales and facets that
+  `autoplot()` composes
+- [docs/api.md](docs/api.md): every reader, helper and geom, what each returns,
+  and the table keys
 - [docs/gallery.md](docs/gallery.md): the R and `jb2export` code of each figure
-- [docs/faq.md](docs/faq.md): how the engine works, what one call does, common errors
+- [docs/faq.md](docs/faq.md): how the engine works, what one call does, common
+  errors
 - [CONTRIBUTING.md](CONTRIBUTING.md): setup, rebuilding the engine, CI
 
 ## Not yet
 
-- A CRAN submission: the new-submission NOTE from `R CMD check --as-cran`, and the 7.9 MB installed size
+- A CRAN submission: the new-submission NOTE from `R CMD check --as-cran`, and
+  the 7.9 MB installed size
 
 ## See also
 
@@ -149,12 +185,15 @@ Whole analyses done in R, each on the data and question of a [JBrowse tutorial](
 
 Other R tools
 
-- [ggbandage](https://github.com/GMOD/ggbandage) - pangenome graphs as ggplot2 layers
-- [ggtubemap](https://github.com/GMOD/ggtubemap) - pangenome tubemaps as ggplot2 layers
+- [ggbandage](https://github.com/GMOD/ggbandage) - pangenome graphs as ggplot2
+  layers
+- [ggtubemap](https://github.com/GMOD/ggtubemap) - pangenome tubemaps as ggplot2
+  layers
 
 ## Academic use
 
-Written with [NHGRI](https://www.genome.gov) funding as part of [JBrowse](https://jbrowse.org); please cite its most recent paper.
+Written with [NHGRI](https://www.genome.gov) funding as part of
+[JBrowse](https://jbrowse.org); please cite its most recent paper.
 
 ## License
 
