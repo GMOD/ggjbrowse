@@ -454,10 +454,11 @@ index_beside <- function(file, type) {
 }
 
 # The adapter config the engine reads `file` through: a track's own adapter
-# config as given, each of its locations a path or URL made readable, or else
-# the one `guess` makes of a path or URL
+# config as given, each of its locations a path or URL made readable and its
+# arrays written as json_arrays() writes a display's, or else the one `guess`
+# makes of a path or URL
 adapter_of <- function(file, guess) {
-  if (is.list(file)) return(readable(file))
+  if (is.list(file)) return(json_arrays(readable(file)))
   if (!is.character(file)) {
     stop("`file` is a path, a URL or an adapter config, not a ",
       class(file)[1], call. = FALSE)

@@ -10,6 +10,9 @@
   the config types it, as does one entry in any slot the schema types as a
   list of objects, a rule in `encoding$y$rules` given as a number included.
   They stopped with "TypeError: r.forEach is not a function".
+- An adapter config passed as `file` writes its lists as `display` does, so
+  one name in a `BedAdapter`'s `columnNames` reads as a list of one. It
+  stopped with "TypeError: r.forEach is not a function".
 
 - `junctions` and `arcs` name the region each end lies in as `start_region`
   and `end_region`, counted from 1 as `region` is and `NA` for an end in no

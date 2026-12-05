@@ -97,6 +97,17 @@ test_that("one value in a slot the schema types as a list reads as that list", {
   expect_false("gene" %in% kept$features$type)
 })
 
+test_that("one value in an adapter config's array slot reads as that list", {
+  bed <- withr::local_tempfile(fileext = ".bed")
+  writeLines(c("ctgA\t100\t200\tf1\t0\t+", "ctgA\t300\t400\tf2\t0\t-"), bed)
+  read_bed <- function(names) jbrowse_features(list(type = "BedAdapter",
+    bedLocation = list(localPath = bed), columnNames = names),
+    "ctgA:1-1,000")$features
+  one <- read_bed("chrom")
+  expect_equal(nrow(one), 2)
+  expect_identical(one, read_bed(I("chrom")))
+})
+
 test_that("one predicate in a slot the schema types as a list of them reads as that list", {
   lone <- jbrowse_features(gff, "ctgA:1-25,000", display = list(
     filter = list(field = "type", oneOf = "gene")))
