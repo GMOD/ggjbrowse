@@ -1,5 +1,7 @@
 # ggjbrowse (development version)
 
+- The bytes the engine reads cross from R as a raw vector, where they crossed
+  as base64 text: about 40 ms less per megabyte read, and the same tables.
 - `autoplot()` draws a quantitative track whose region holds no bins, alone
   or in a `jbrowse_stack()`. It stopped with "replacement has 1 row, data has
   0".

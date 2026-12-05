@@ -1,6 +1,6 @@
 # The engine is @jbrowse/tables' bare-host bundle, run in one V8 context per
 # session. Every byte it reads comes through read_range(), which JavaScript
-# calls synchronously; jsonlite sends the raw body back base64-encoded.
+# calls synchronously; the body crosses as a raw vector, a Uint8Array there.
 
 read_range <- function(url, start, end) {
   if (startsWith(url, "file://")) {
@@ -49,9 +49,13 @@ start_engine <- function() {
   }
   ctx <- V8::v8()
   ctx$eval(paste(
+    "var ggjbrowseRange = null;",
     "var jbrowseHost = { readRange: function(url, start, end) {",
-    "return console.r.call('ggjbrowse:::read_range_deferring',",
-    "{ url: url, start: start, end: end }) } };",
+    "var read = console.r.call('ggjbrowse:::read_range_deferring',",
+    "{ url: url, start: start, end: end });",
+    "var bytes = ggjbrowseRange;",
+    "ggjbrowseRange = null;",
+    "return { status: read.status, size: read.size, bytes: bytes } } };",
     "var ggjbrowseQueued = { warnings: [], errors: [] };",
     "function ggjbrowseQueue(kind) { return function() {",
     "ggjbrowseQueued[kind].push(Array.prototype.join.call(arguments, ' '))",
@@ -161,10 +165,13 @@ session$warnings <- character(0)
 }
 
 read_range_deferring <- function(url, start, end) {
-  withCallingHandlers(read_range(url, start, end), warning = function(w) {
-    session$warnings <- c(session$warnings, conditionMessage(w))
-    invokeRestart("muffleWarning")
-  })
+  read <- withCallingHandlers(read_range(url, start, end),
+    warning = function(w) {
+      session$warnings <- c(session$warnings, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    })
+  session$ctx$assign("ggjbrowseRange", read$bytes)
+  read[c("status", "size")]
 }
 
 # Runs use(<the engine's context>) and raises what the engine queued meanwhile,
