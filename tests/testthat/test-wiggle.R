@@ -117,6 +117,13 @@ test_that("a stepped line joins its bins, and a rule is labelled in its color", 
   expect_equal(labels$label, "gain")
 })
 
+test_that("one rule, a number or a named list, reads as the list of rules", {
+  rules <- function(y) jbrowse_wiggle(bw, "ctgA:1-50,000",
+    display = list(encoding = list(y = list(rules = y))))$rules
+  expect_equal(rules(500)$value, 500)
+  expect_equal(rules(list(value = 500, label = "gain"))$label, "gain")
+})
+
 test_that("a BigWig stacks over reads as one of the track's tracks", {
   bam <- system.file("extdata", "volvox-sorted.bam", package = "ggjbrowse")
   reads <- jbrowse_alignments(bam, "ctgA:1,001-6,000")

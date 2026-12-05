@@ -279,7 +279,7 @@ as_engine_json <- function(args) {
 }
 
 # The config slots that are arrays, at any depth: those the config schema
-# types as arrays of strings or numbers, and a field predicate's `oneOf`,
+# types as arrays that take strings or numbers, and a field predicate's `oneOf`,
 # `noneOf` and `range`, which it leaves untyped since they are frozen. None
 # holds booleans, so a logical in one is another slot of the same name
 ARRAY_SLOTS <- union(SCHEMA_ARRAY_SLOTS, c("oneOf", "noneOf", "range"))
@@ -312,11 +312,9 @@ json_arrays <- function(x) {
   x
 }
 
-# A display config as the engine reads it, a bare character `filter` a list
-# of entries however many it holds; NULL for an empty one
+# A display config as the engine reads it; NULL for an empty one
 display_config <- function(display) {
   if (!length(display)) return(NULL)
-  if (is.character(display$filter)) display$filter <- I(display$filter)
   json_arrays(display)
 }
 
