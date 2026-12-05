@@ -146,7 +146,7 @@ test_that("a lane's ruler labels only the ticks whose labels fit in the view", {
   labels <- tick_labels(at_edges)
   expect_equal(labels$x, m$width / 2)
   expect_equal(labels$label, "25 kbp")
-  drawn <- ggplot2::layer_data(autoplot(m), 6)
+  drawn <- ggplot2::layer_data(autoplot(m), 7)
   expect_true(all(c("x", "label") %in% names(drawn)))
   expect_true(all(drawn$x > 0 & drawn$x < m$width))
 })
@@ -200,4 +200,14 @@ test_that("genomes frames the anchor's window in its contig", {
   expect_lt(min(framed$blocks$x1), 0)
   expect_equal(min(jbrowse_multiway(paf, "ctgA:40,001-50,001",
     "volvox")$blocks$x1), 0)
+})
+
+test_that("a lane of alignments draws its sequence as a bar in the key's grey, the anchor a hairline", {
+  expect_equal(m$segments$bar, m$segments$lane != 1)
+  key <- m$keys$ribbons
+  expect_equal(unique(m$segments$color[m$segments$bar]),
+    key$color[key$label == "Lane sequence"])
+  expect_equal(nrow(m$holes), 0)
+  bars <- sequence_bars(on_axis(m))
+  expect_equal(unique(bars$ymax - bars$ymin), m$glyph$sequence_bar_px)
 })

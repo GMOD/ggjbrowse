@@ -70,8 +70,14 @@ a \code{jbrowse_multiway} list, beside the slots \link{jbrowse_result} lists:
 lane's window, to read its tracks over
 \item \code{segments}: the stretches of each lane's sequence across the view,
 cut where it opens a hole: \code{lane}, \code{chrom}, \code{start}, \code{end}, and \code{x1},
-\code{x2}, the pixels \code{start} and \code{end} sit at, and \code{region}, the row of
-\code{regions} it lies in
+\code{x2}, the pixels \code{start} and \code{end} sit at, \code{region}, the row of
+\code{regions} it lies in, \code{color}, and \code{bar}, whether it draws as the
+sequence bar of a lane of alignments, \code{glyph$sequence_bar_px} tall,
+or as a hairline
+\item \code{holes}: the box a lane of alignments draws in its bar's place across
+each hole: \code{lane}, \code{chrom}, \code{at}, the lane's base it opens at, \code{bp},
+the anchor's bases the lane lacks there, \code{x1}, \code{x2}, \code{region} and
+\code{color}
 \item \code{blocks}: each alignment or gene's placement on each lane: \code{lane},
 \code{group}, \code{name}, \code{chrom}, \code{start}, \code{end}, \code{strand} against the anchor,
 \code{x1}, \code{x2}, \code{region}

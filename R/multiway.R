@@ -100,8 +100,14 @@ lane_pin <- function(locus) {
 #'     lane's window, to read its tracks over
 #'   * `segments`: the stretches of each lane's sequence across the view,
 #'     cut where it opens a hole: `lane`, `chrom`, `start`, `end`, and `x1`,
-#'     `x2`, the pixels `start` and `end` sit at, and `region`, the row of
-#'     `regions` it lies in
+#'     `x2`, the pixels `start` and `end` sit at, `region`, the row of
+#'     `regions` it lies in, `color`, and `bar`, whether it draws as the
+#'     sequence bar of a lane of alignments, `glyph$sequence_bar_px` tall,
+#'     or as a hairline
+#'   * `holes`: the box a lane of alignments draws in its bar's place across
+#'     each hole: `lane`, `chrom`, `at`, the lane's base it opens at, `bp`,
+#'     the anchor's bases the lane lacks there, `x1`, `x2`, `region` and
+#'     `color`
 #'   * `blocks`: each alignment or gene's placement on each lane: `lane`,
 #'     `group`, `name`, `chrom`, `start`, `end`, `strand` against the anchor,
 #'     `x1`, `x2`, `region`
@@ -179,6 +185,8 @@ jbrowse_multiway <- function(file, region, anchor = NULL, lanes = NULL,
     match(lane_frame$assembly[lane], layout$axis) + region
   }
   segments$region <- in_layout(segments$lane, segments$region)
+  holes <- one_based(snake_frame(r$holes), "lane")
+  holes$region <- in_layout(holes$lane, holes$region)
   blocks <- one_based(snake_frame(r$blocks), "lane")
   blocks$region <- in_layout(blocks$lane, blocks$region)
   ribbons <- one_based(snake_frame(r$ribbons),
@@ -187,13 +195,14 @@ jbrowse_multiway <- function(file, region, anchor = NULL, lanes = NULL,
   ribbons$upper_region <- in_layout(ribbons$upper_lane, ribbons$upper_region)
   ribbons$lower_region <- in_layout(ribbons$lower_lane, ribbons$lower_region)
   comparative_result("jbrowse_multiway", "ribbons",
-    list(lanes = lane_frame, segments = segments, blocks = blocks,
-      ribbons = ribbons, alignments = keyed_alignments(r$alignments)),
+    list(lanes = lane_frame, segments = segments, holes = holes,
+      blocks = blocks, ribbons = ribbons, alignments = keyed_alignments(r$alignments)),
     layout, width, r$config, list(ribbons = legend_key(r, r$legendAlpha)),
     ramp_frames(r$ramps),
     unique(c(attr(missing, "warning"), read$warnings)),
     list(height = r$height, tick_interval = r$tickInterval,
-      rows_vs_anchor = r$rowsVsAnchor))
+      rows_vs_anchor = r$rowsVsAnchor,
+      glyph = list(sequence_bar_px = r$glyph$sequenceBarPx)))
 }
 
 # The anchor lane's regions: loci, a data frame or a GRanges. A
@@ -264,6 +273,7 @@ multiway_on_axis <- function(x) {
   r$y_bottom <- up(r$y_bottom)
   x$ribbons <- structure(r, on_axis = TRUE)
   x$segments$y <- lane_y[x$segments$lane]
+  x$holes$y <- lane_y[x$holes$lane]
   x$blocks$y <- lane_y[x$blocks$lane]
   x$blocks$box_top <- l$box_top[x$blocks$lane]
   x$blocks$box_bottom <- l$box_bottom[x$blocks$lane]
@@ -300,7 +310,9 @@ multiway_feet <- function(r) {
 #' `geom_jbrowse_lane_ribbons()` draws each ribbon from under its upper lane
 #' to over its lower lane as the display draws it: a filled trapezoid in its
 #' color at its opacity, or a one-pixel line where it is thinner than a
-#' pixel. `geom_jbrowse_lanes()` draws each lane's line, its ruler, labelled
+#' pixel. `geom_jbrowse_lanes()` draws each lane's sequence as the display
+#' does, a bar on a lane of alignments with a darker box across each hole and
+#' a hairline on any other lane, its ruler, labelled
 #' at each tick whose label fits inside the view, and, for a gene table, the
 #' boxes the ribbons join. Lanes stack top to bottom as the
 #' display lays them out over its `height`, y the pixels up from the stack's
@@ -346,9 +358,14 @@ geom_jbrowse_lanes <- function(data = NULL, ...) {
       ggplot2::aes(xmin = pmin(x1, x2), xmax = pmax(x1, x2),
         ymin = box_bottom, ymax = box_top),
       list(fill = "grey60", colour = "grey30", linewidth = 0.2, ...)),
-    jbrowse_layer(ggplot2::GeomSegment, data, function(x) x$segments, NULL,
-      ggplot2::aes(x = x1, xend = x2, y = y, yend = y),
-      list(colour = "grey35", linewidth = 0.4, ...)),
+    jbrowse_layer(ggplot2::GeomSegment, data,
+      function(x) x$segments[!x$segments$bar, , drop = FALSE], NULL,
+      ggplot2::aes(x = x1, xend = x2, y = y, yend = y, colour = I(color)),
+      list(linewidth = 0.4, ...)),
+    jbrowse_layer(ggplot2::GeomRect, data, sequence_bars, NULL,
+      ggplot2::aes(xmin = pmin(x1, x2), xmax = pmax(x1, x2), ymin = ymin,
+        ymax = ymax, fill = I(color)),
+      list(colour = NA, ...)),
     jbrowse_layer(ggplot2::GeomSegment, data, function(x) x$ticks, NULL,
       ggplot2::aes(x = x, xend = x, y = y, yend = y + tick_px),
       list(colour = "grey35", linewidth = 0.3, ...)),
@@ -358,6 +375,18 @@ geom_jbrowse_lanes <- function(data = NULL, ...) {
 }
 
 TICK_LABEL_MM <- 2.2
+
+# Each bar segment and hole box, `glyph$sequence_bar_px` tall on its lane's
+# middle
+sequence_bars <- function(x) {
+  cols <- c("x1", "x2", "y", "color")
+  bars <- rbind(x$segments[x$segments$bar, cols, drop = FALSE],
+    x$holes[, cols, drop = FALSE])
+  half <- x$glyph$sequence_bar_px / 2
+  bars$ymin <- bars$y - half
+  bars$ymax <- bars$y + half
+  bars
+}
 
 # Each lane's tick labels, those whose text would cross the view's edge at
 # PX_PER_INCH left out
