@@ -65,6 +65,15 @@ test_that("assigning reads drops the marks of the reads it leaves out", {
   expect_equal(nrow(nested$mismatches), nrow(a$mismatches))
 })
 
+test_that("assigning at a missing position fails as it does on a plain list", {
+  a <- jbrowse_alignments(bam, loci)
+  for (i in list(NA_integer_, NA_real_, NA)) {
+    plain <- unclass(a)
+    expected <- tryCatch(plain[[i]] <- a$reads, error = conditionMessage)
+    expect_error(a[[i]] <- a$reads, expected, fixed = TRUE)
+  }
+})
+
 test_that("a summary table drawn after its reads were filtered warns once", {
   rlang::local_options(rlib_warning_verbosity = "verbose")
   a <- jbrowse_alignments(bam, loci[1])

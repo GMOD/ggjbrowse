@@ -215,7 +215,7 @@ overlaid <- function(under, over, stated) {
   cls <- class(x)
   name <- if (length(i) != 1) NULL
     else if (!is.numeric(i)) i
-    else if (i >= 1) names(x)[i]
+    else if (!is.na(i) && i >= 1) names(x)[i]
   old <- if (is.character(name) && name %in% names(x)) .subset2(x, name)
   x <- unclass(x)
   x[[i]] <- value

@@ -34,6 +34,8 @@
   types it, as two values did. One value stopped the read.
 - `x[[i]] <- table` with `i` a position drops the children's rows, as
   `x[["reads"]] <- table` does.
+- `x[[NA]] <- value` on a result fails as it does on a list, where it
+  stopped with "missing value where TRUE/FALSE needed".
 - A `file` of `""`, which `system.file()` gives for a file that is not there,
   is refused as `ggjbrowse_missing_file`. It read "cannot tell the format of".
 - A variant matrix whose rows band and color by one field lists its row key in
