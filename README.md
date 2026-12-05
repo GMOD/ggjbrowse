@@ -152,26 +152,24 @@ Whole analyses done in R, each on the data and question of a
 
 - [Get started](vignettes/ggjbrowse.Rmd): a track, its tables, a stack,
   genotypes and synteny
-- [docs/alignments.md](docs/alignments.md): BAM and CRAM
-  (`jbrowse_alignments()`): color, filter, sort, split, methylation
-- [docs/features.md](docs/features.md): GFF3, GTF, BED and BigBed
+- [Alignments](docs/alignments.md): BAM and CRAM (`jbrowse_alignments()`):
+  color, filter, sort, split, methylation
+- [Features](docs/features.md): GFF3, GTF, BED and BigBed
   (`jbrowse_features()`): gene glyphs, labels, facets
-- [docs/wiggle.md](docs/wiggle.md): BigWig (`jbrowse_wiggle()`): bars, lines,
-  density, rows per source, clustering
-- [docs/variants.md](docs/variants.md): VCF (`jbrowse_variants()`): genotypes by
-  sample, bands, clustering
-- [docs/synteny.md](docs/synteny.md): PAF, PIF, delta, chain and MashMap:
-  ribbons, dotplots, several genomes
-- [docs/stack.md](docs/stack.md): several tracks (`jbrowse_stack()`): end-to-end
+- [Wiggle](docs/wiggle.md): BigWig (`jbrowse_wiggle()`): bars, lines, density,
+  rows per source, clustering
+- [Variants](docs/variants.md): VCF (`jbrowse_variants()`): genotypes by sample,
+  bands, clustering
+- [Synteny](docs/synteny.md): PAF, PIF, delta, chain and MashMap: ribbons,
+  dotplots, several genomes
+- [Stacks](docs/stack.md): several tracks (`jbrowse_stack()`): end-to-end
   regions, collapsed introns
-- [docs/grammar.md](docs/grammar.md): the geoms, keys, scales and facets that
+- [Grammar](docs/grammar.md): the geoms, keys, scales and facets that
   `autoplot()` composes
-- [docs/api.md](docs/api.md): every reader, helper and geom, what each returns,
-  and the table keys
-- [docs/gallery.md](docs/gallery.md): the R and `jb2export` code of each figure
-- [docs/faq.md](docs/faq.md): how the engine works, what one call does, common
-  errors
-- [CONTRIBUTING.md](CONTRIBUTING.md): setup, rebuilding the engine, CI
+- [API](docs/api.md): every reader, helper and geom, what each returns, and the
+  table keys
+- [Gallery](docs/gallery.md): the R and `jb2export` code of each figure
+- [FAQ](docs/faq.md): how the engine works, what one call does, common errors
 
 ## Not yet
 
