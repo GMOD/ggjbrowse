@@ -210,7 +210,8 @@ alignments_adapter <- function(file, index) {
 #'     `count` (the reads supporting it), `strand` (1, -1, or 0 where neither
 #'     the reads' tags nor the splice motif says) and `motif` (`"GT-AG
 #'     (canonical)"`, `"non-canonical"`, or `""` where the region's sequence
-#'     does not cover both ends), `shown` (whether the display draws it:
+#'     does not cover both ends), `motif_strand` (the strand the motif
+#'     implies, 1, -1 or 0), `shown` (whether the display draws it:
 #'     false under the display's junction filters, and for a junction with an
 #'     end in no region of several), `stroke_width` (the stroke in px),
 #'     `opacity`, the stroke's alpha, and `start_foot` and `end_foot` (the way
@@ -219,7 +220,8 @@ alignments_adapter <- function(file, index) {
 #'     way for an inversion; 0 for a splice or a gapped deletion, which draw
 #'     none), and `end_chrom`, the contig its `end` is on, spelled as
 #'     `chrom` is: `chrom` on every row but a split read joining two contigs,
-#'     where it is the other contig, the lesser name taking `start`. Such a
+#'     where it is the other contig, the name the file spells lesser taking
+#'     `start`. Such a
 #'     join is shown
 #'     only where regions hold both its ends, and has no span, so its
 #'     `arc_height` is 0 and its dome rises half as high as its feet lie apart
@@ -372,7 +374,7 @@ alignments_result <- function(t, assembly) {
   interbase_coverage <- frame("interbaseCoverage")
   indicators <- frame("indicators")
   junctions <- snake(end_regions(frame("junctions")))
-  arcs <- end_regions(frame("arcs"))
+  arcs <- snake(end_regions(frame("arcs")))
   arc_ticks <- frame("arcTicks")
   read_key <- engine_key(t$legend, t$legendTitle)
   arc_key <- engine_key(t$arcLegend, t$arcLegendTitle)

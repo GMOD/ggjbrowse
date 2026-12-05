@@ -219,7 +219,8 @@ is not that region's where the junction draws in its end's, and is
 spelled as the file spells it where no region names it),
 \code{count} (the reads supporting it), \code{strand} (1, -1, or 0 where neither
 the reads' tags nor the splice motif says) and \code{motif} (\code{"GT-AG (canonical)"}, \code{"non-canonical"}, or \code{""} where the region's sequence
-does not cover both ends), \code{shown} (whether the display draws it:
+does not cover both ends), \code{motif_strand} (the strand the motif
+implies, 1, -1 or 0), \code{shown} (whether the display draws it:
 false under the display's junction filters, and for a junction with an
 end in no region of several), \code{stroke_width} (the stroke in px),
 \code{opacity}, the stroke's alpha, and \code{start_foot} and \code{end_foot} (the way
@@ -228,7 +229,8 @@ back: outward for a deletion, inward for a duplication, both the same
 way for an inversion; 0 for a splice or a gapped deletion, which draw
 none), and \code{end_chrom}, the contig its \code{end} is on, spelled as
 \code{chrom} is: \code{chrom} on every row but a split read joining two contigs,
-where it is the other contig, the lesser name taking \code{start}. Such a
+where it is the other contig, the name the file spells lesser taking
+\code{start}. Such a
 join is shown
 only where regions hold both its ends, and has no span, so its
 \code{arc_height} is 0 and its dome rises half as high as its feet lie apart

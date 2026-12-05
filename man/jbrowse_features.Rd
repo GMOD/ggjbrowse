@@ -102,8 +102,8 @@ on screen: \code{position}, \code{y}, \code{direction}, \code{head_half_height},
 \code{feature}, \code{subfeature}
 \item \code{labels}: each name, description and transcript label the display
 shows: \code{text}, \code{kind}, \code{position} (its left edge, in bp), \code{y} (its top),
-\code{color}, \code{feature}, and \code{subfeature}, the transcript a transcript label
-names (\code{NA} for a feature's own label)
+\code{font_size} (in px), \code{color}, \code{feature}, and \code{subfeature}, the
+transcript a transcript label names (\code{NA} for a feature's own label)
 \item \code{sections}: under \code{display$facet}, each section's \code{key}, \code{label}, \code{top}
 and \code{height} in stacking order, the chip row the display names it in
 included; ungrouped, one section labelled \code{""}

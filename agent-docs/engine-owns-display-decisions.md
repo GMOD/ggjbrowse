@@ -75,16 +75,17 @@ How each piece reaches R:
 - **Keys:** the base key (empty while muted), the junction key and the
   interbase key, in the browser's own wording.
 - **Junctions:** `shown` under `filter.junctions`, and false for a junction
-  with a foot on no displayed region, which the band leaves out; `arcHeight`
-  from `junctionArcHeightFraction()` and `strokeWidth` from
+  with a foot on no displayed region, which the band leaves out; `arc_height`
+  from `junctionArcHeightFraction()` and `stroke_width` from
   `junctionStrokeWidth()`, in px, which R draws at 96 px an inch, as the
-  browser does; the rows in the band's paint order.
-- **Breakend feet:** `startFoot` and `endFoot` on `junctions`, the
+  browser does; the rows in the band's paint order; and `region`, the one
+  each row is filed under, as the arcs table files an arc.
+- **Breakend feet:** `start_foot` and `end_foot` on `junctions`, the
   way each foot runs, and `glyph$footPx`, its length. R draws a foot to the
   edge of its region, as the link mark stops one.
 - **Joins between contigs:** a split read joining two contigs is one
-  `junctions` row ending on `endRefName`, `shown` only where regions hold
-  both ends, with an `arcHeight` of 0. R sizes its dome from the figure, as
+  `junctions` row ending on `end_chrom`, `shown` only where regions hold
+  both ends, with an `arc_height` of 0. R sizes its dome from the figure, as
   it does a read connection between contigs: half its feet's distance apart
   in px, held at the band's reach less half its stroke.
 - **Interchromosomal ticks:** `foot` on `arc_ticks`, the way each tick's

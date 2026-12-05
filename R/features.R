@@ -99,8 +99,8 @@ features_adapter <- function(file, index) {
 #'     `feature`, `subfeature`
 #'   * `labels`: each name, description and transcript label the display
 #'     shows: `text`, `kind`, `position` (its left edge, in bp), `y` (its top),
-#'     `color`, `feature`, and `subfeature`, the transcript a transcript label
-#'     names (`NA` for a feature's own label)
+#'     `font_size` (in px), `color`, `feature`, and `subfeature`, the
+#'     transcript a transcript label names (`NA` for a feature's own label)
 #'   * `sections`: under `display$facet`, each section's `key`, `label`, `top`
 #'     and `height` in stacking order, the chip row the display names it in
 #'     included; ungrouped, one section labelled `""`
@@ -407,15 +407,10 @@ geom_jbrowse_amino_acids <- function(mapping = NULL, data = NULL, ...) {
 #' @export
 geom_jbrowse_labels <- function(mapping = NULL, data = NULL, ...) {
   data <- replacing(data, "labels", "geom_jbrowse_labels")
-  labels <- function(x) {
-    d <- x$labels
-    n <- nrow(d)
-    d$size <- rep(x$glyph$fontSize, n)
-    display_extent(d, x)
-  }
+  labels <- function(x) display_extent(x$labels, x)
   jbrowse_layer(GeomDisplayText, data, labels, mapping,
     ggplot2::aes(x = position, y = y, label = text, colour = I(color),
-      size = I(size), px_wide = I(px_wide), px_tall = I(px_tall)),
+      size = I(font_size), px_wide = I(px_wide), px_tall = I(px_tall)),
     list(hjust = 0, vjust = 1, ...))
 }
 
