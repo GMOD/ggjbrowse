@@ -956,10 +956,10 @@ test_that("a foot stops at the edge of its region, one on the edge draws nothing
       reach = a$glyph$footPx / px_of(a, 1400))
   }
   f <- feet_at(197787668)
-  expect_equal(unique(f$j$endRegion), 1)
+  expect_equal(unique(f$j$end_region), 2)
   expect_equal(f$arc, seq_len(nrow(f$j)))
   edge <- f$a$regions$cum_end[1]
-  cut_short <- f$j$startRegion == 0 & f$j$startFoot > 0
+  cut_short <- f$j$start_region == 1 & f$j$startFoot > 0
   expect_gt(sum(cut_short), 0)
   expect_gt(sum(!cut_short), 0)
   expect_equal(f$tip[cut_short], rep(edge, sum(cut_short)))
@@ -973,7 +973,8 @@ test_that("a foot stops at the edge of its region, one on the edge draws nothing
   expect_equal(on_edge$arc, which(!at_edge))
   spliced <- jbrowse_alignments(extdata("gapdh_direct_rna.bam"),
     c("chr12:6,534,201-6,535,700", "chr12:6,537,201-6,538,700"))
-  off <- pmin(spliced$junctions$startRegion, spliced$junctions$endRegion) < 0
+  off <- is.na(spliced$junctions$start_region) |
+    is.na(spliced$junctions$end_region)
   expect_gt(max(spliced$junctions$count[off]),
     min(spliced$junctions$count[spliced$junctions$shown]))
   expect_false(any(spliced$junctions$shown[off]))
@@ -985,10 +986,10 @@ test_that("a split read joining two contigs is one junction ending on endRefName
   j <- a$junctions
   expect_equal(as.list(j[j$endRefName != j$chrom,
     c("chrom", "start", "endRefName", "end", "count", "class", "arcHeight",
-      "startRegion", "endRegion", "startFoot", "endFoot", "shown")]),
+      "start_region", "end_region", "startFoot", "endFoot", "shown")]),
     list(chrom = "ctgA", start = 20000, endRefName = "ctgB", end = 3000,
-      count = 6, class = "translocation", arcHeight = 0, startRegion = 0,
-      endRegion = 1, startFoot = -1, endFoot = 1, shown = TRUE))
+      count = 6, class = "translocation", arcHeight = 0, start_region = 1,
+      end_region = 2, startFoot = -1, endFoot = 1, shown = TRUE))
   expect_equal(sum(j$shown), 1)
   band <- a$band_stack[["junctions"]]
   stroke <- j$strokeWidth[j$shown]
@@ -1022,6 +1023,17 @@ test_that("a split read joining two contigs is one junction ending on endRefName
   expect_false(one$junctions$shown)
   expect_equal(nrow(ggplot2::layer_data(ggplot2::ggplot(one) +
     geom_jbrowse_junctions())), 0)
+})
+
+test_that("a junction whose start lies in no region keeps its own contig, names no start region, and draws in its end's", {
+  a <- jbrowse_alignments(extdata("volvox-translocation.bam"),
+    c("ctgB:2,501-3,500", "ctgA:1-1,000"))
+  j <- a$junctions[a$junctions$endRefName == "ctgB" & a$junctions$end == 3000, ]
+  expect_equal(as.list(j[c("chrom", "start", "start_region", "end_region",
+    "region", "shown")]), list(chrom = "ctgA", start = 20000,
+    start_region = NA_integer_, end_region = 1L, region = 1L, shown = FALSE))
+  expect_equal(nrow(bam$junctions), 0)
+  expect_type(bam$junctions$start_region, "integer")
 })
 
 test_that("the read-connection band's arcs draw no breakend feet, a split read's included, as JBrowse's Per-read arcs draw none", {

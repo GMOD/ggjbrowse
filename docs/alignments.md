@@ -88,7 +88,9 @@ resolved config it decided from:
   `endRefName`, the contig as the file spells it; on every other row it names
   the junction's own contig, in the file's spelling where `chrom` follows the
   region's. It is shown only
-  where the regions hold both its ends. It has no span, so its `arcHeight`
+  where the regions hold both its ends: `start_region` and `end_region` name
+  the region each end lies in, counted as `region` is, and are `NA` for an
+  end in none. It has no span, so its `arcHeight`
   is 0 and its dome rises half as high as its feet lie apart in the figure,
   up to the band's top, as JBrowse draws it.
 - `allele_coverage$shown` marks the alleles the coverage band stacks, by

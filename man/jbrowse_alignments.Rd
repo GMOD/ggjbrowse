@@ -211,7 +211,10 @@ those events number over 30\% of a depth of 8 reads or more:
 \code{position}, \code{type} (the most common there), \code{color}
 \item \code{junctions}: the reads' splice gaps merged, each once over every
 region, in the order the display paints them, the fewest reads first:
-\code{start}, \code{end},
+\code{start}, \code{end}, \code{start_region} and \code{end_region} (the region each end
+lies in, counted as \code{region} is, \code{NA} for an end in no region; \code{region}
+is the one the junction draws in, its start's, else its end's, else
+the first it crosses),
 \code{count} (the reads supporting it), \code{strand} (1, -1, or 0 where neither
 the reads' tags nor the splice motif says) and \code{motif} (\code{"GT-AG (canonical)"}, \code{"non-canonical"}, or \code{""} where the region's sequence
 does not cover both ends), \code{shown} (whether the display draws it:
@@ -228,7 +231,9 @@ contig, the lesser name taking \code{start}. Such a join is shown
 only where regions hold both its ends, and has no span, so its
 \code{arcHeight} is 0 and its dome rises half as high as its feet lie apart
 \item \code{arcs}: under \code{display$readConnections}, each connection the band draws:
-\code{start} and \code{end} (its feet), \code{shape} (\code{"arc"}, or the read cloud's
+\code{start} and \code{end} (its feet), \code{start_region} and \code{end_region} (the
+region each foot lies in, as a junction's), \code{shape} (\code{"arc"}, or the
+read cloud's
 \code{"flat"}, \code{"flatSplit"} for a split read, and \code{"unplaced"} for one whose
 partner is outside the region), \code{level} (the
 \code{"insertSizeAndOrientation"} level whose color it paints: \code{"normal"},

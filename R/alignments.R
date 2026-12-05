@@ -201,7 +201,10 @@ alignments_adapter <- function(file, index) {
 #'     `position`, `type` (the most common there), `color`
 #'   * `junctions`: the reads' splice gaps merged, each once over every
 #'     region, in the order the display paints them, the fewest reads first:
-#'     `start`, `end`,
+#'     `start`, `end`, `start_region` and `end_region` (the region each end
+#'     lies in, counted as `region` is, `NA` for an end in no region; `region`
+#'     is the one the junction draws in, its start's, else its end's, else
+#'     the first it crosses),
 #'     `count` (the reads supporting it), `strand` (1, -1, or 0 where neither
 #'     the reads' tags nor the splice motif says) and `motif` (`"GT-AG
 #'     (canonical)"`, `"non-canonical"`, or `""` where the region's sequence
@@ -219,7 +222,9 @@ alignments_adapter <- function(file, index) {
 #'     only where regions hold both its ends, and has no span, so its
 #'     `arcHeight` is 0 and its dome rises half as high as its feet lie apart
 #'   * `arcs`: under `display$readConnections`, each connection the band draws:
-#'     `start` and `end` (its feet), `shape` (`"arc"`, or the read cloud's
+#'     `start` and `end` (its feet), `start_region` and `end_region` (the
+#'     region each foot lies in, as a junction's), `shape` (`"arc"`, or the
+#'     read cloud's
 #'     `"flat"`, `"flatSplit"` for a split read, and `"unplaced"` for one whose
 #'     partner is outside the region), `level` (the
 #'     `"insertSizeAndOrientation"` level whose color it paints: `"normal"`,
@@ -296,10 +301,13 @@ jbrowse_alignments <- function(file, region = NULL, display = NULL,
     row_limit = max(WHOLE_FILE_ROWS, span_limit),
     byteLimit = byte_limit, spanLimit = span_limit)
   x <- alignments_result(t, assembly)
-  x$junctions$region <- junction_region(x$junctions,
-    unlist(t$readAs$refName), regions)
+  contigs <- unlist(t$readAs$refName)
+  x$junctions$region <- junction_region(x$junctions, contigs, regions)
+  named <- regions$chrom[match(x$junctions$refName, contigs)]
+  start_chrom <- ifelse(is.na(named), x$junctions$refName, named)
   x$junctions$refName <- NULL
   x <- in_one_call(x, regions, t, width)
+  x$junctions$chrom <- start_chrom
   x$sequence <- if (has_sequence(assembly)) region_bases(assembly, regions)
   x
 }
@@ -359,8 +367,8 @@ alignments_result <- function(t, assembly) {
   modification_coverage <- frame("modificationCoverage")
   interbase_coverage <- frame("interbaseCoverage")
   indicators <- frame("indicators")
-  junctions <- frame("junctions")
-  arcs <- frame("arcs")
+  junctions <- end_regions(frame("junctions"))
+  arcs <- end_regions(frame("arcs"))
   arc_ticks <- frame("arcTicks")
   read_key <- engine_key(t$legend, t$legendTitle)
   arc_key <- engine_key(t$arcLegend, t$arcLegendTitle)
@@ -429,15 +437,30 @@ jbrowse_sequence <- function(assembly, region) {
   bases
 }
 
+# The region each end of an arc or junction lies in, counted from 1 as
+# `region` is, NA for an end in none, where the engine counts from 0 and
+# writes -1
+end_regions <- function(d) {
+  held <- function(region) {
+    i <- as.integer(region) + 1L
+    replace(i, i < 1L, NA)
+  }
+  d$startRegion <- held(d$startRegion)
+  d$endRegion <- held(d$endRegion)
+  names(d)[match(c("startRegion", "endRegion"), names(d))] <-
+    c("start_region", "end_region")
+  d
+}
+
 # The 0-based region a junction draws in: the one holding its start, else its
 # end, else the first on its contig that it crosses
 junction_region <- function(j, contigs, regions) {
-  region <- ifelse(j$startRegion >= 0, j$startRegion, j$endRegion)
-  for (k in which(region < 0)) {
+  region <- ifelse(is.na(j$start_region), j$end_region, j$start_region)
+  for (k in which(is.na(region))) {
     region[k] <- c(which(contigs == j$refName[k] & j$start[k] < regions$end &
-      j$end[k] > regions$start), 1L)[1] - 1L
+      j$end[k] > regions$start), 1L)[1]
   }
-  as.integer(region)
+  as.integer(region) - 1L
 }
 
 # A band's y axis as the display autoscales it: its domain, its type

@@ -1,5 +1,11 @@
 # ggjbrowse (development version)
 
+- `junctions` and `arcs` name the region each end lies in as `start_region`
+  and `end_region`, counted from 1 as `region` is and `NA` for an end in no
+  region. They were `startRegion` and `endRegion`, counted from 0 with -1 for
+  none.
+- A junction whose start lies in no region lists its own contig as `chrom`.
+  It listed the contig of the region it draws in, its end's.
 - The bytes the engine reads cross from R as a raw vector, where they crossed
   as base64 text for the engine to decode. The tables are the same.
 - `autoplot()` draws a quantitative track whose region holds no bins, alone

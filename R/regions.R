@@ -374,7 +374,7 @@ has_regions <- function(d, regions) {
 }
 
 # A read connection or splice junction with each foot on the axis in the
-# region the engine names it by (`startRegion`, `endRegion`), so one across
+# region the engine names it by (`start_region`, `end_region`), so one across
 # two regions arcs over the gap between them, and a foot outside every region
 # at the edge of the connection's own region. A connection between two
 # contigs has no genomic radius, so its dome rises half as high as its feet
@@ -384,11 +384,11 @@ arcs_on_axis <- function(d, regions) {
   if (nrow(regions) == 1) return(structure(d, on_axis = TRUE))
   r <- regions
   place <- function(pos, foot) {
-    i <- ifelse(foot >= 0, foot + 1L, d$region)
+    i <- ifelse(is.na(foot), d$region, foot)
     on_offsets(r, i, pmin(pmax(pos, r$start[i]), r$end[i]))
   }
-  d$start <- place(d$start, d$startRegion)
-  d$end <- place(d$end, d$endRegion)
+  d$start <- place(d$start, d$start_region)
+  d$end <- place(d$end, d$end_region)
   if (!is.null(d$y)) {
     across <- across_contigs(d, r)
     d$y[across] <- abs(d$end[across] - d$start[across]) / 2
@@ -398,9 +398,8 @@ arcs_on_axis <- function(d, regions) {
 
 # Whether each of `d`'s arcs has its feet in regions of two contigs
 across_contigs <- function(d, regions) {
-  chrom <- function(region) regions$chrom[pmax(region, 0) + 1L]
-  d$startRegion >= 0 & d$endRegion >= 0 &
-    chrom(d$startRegion) != chrom(d$endRegion)
+  both <- !is.na(d$start_region) & !is.na(d$end_region)
+  both & regions$chrom[d$start_region] != regions$chrom[d$end_region]
 }
 
 # The connectors on that axis: each end moved by its own region's offset and

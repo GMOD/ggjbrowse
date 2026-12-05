@@ -579,14 +579,14 @@ breakend_feet <- function(x, d, width) {
   r <- x$regions
   several <- nrow(r) > 1
   tip <- function(at, dir, region) {
-    held <- pmax(region, 0) + 1L
+    held <- ifelse(is.na(region), 1L, region)
     lo <- if (several) r$cum_start[held] else -Inf
     hi <- if (several) r$cum_end[held] else Inf
-    ifelse(several & region < 0, at, foot_tip(at, dir, reach, lo, hi))
+    ifelse(several & is.na(region), at, foot_tip(at, dir, reach, lo, hi))
   }
   at <- c(d$start, d$end)
-  to <- c(tip(d$start, d$startFoot, d$startRegion),
-    tip(d$end, d$endFoot, d$endRegion))
+  to <- c(tip(d$start, d$startFoot, d$start_region),
+    tip(d$end, d$endFoot, d$end_region))
   drawn <- which(to != at)
   arc <- rep(seq_len(nrow(d)), 2)[drawn]
   data.frame(arc = rep(arc, each = 2),

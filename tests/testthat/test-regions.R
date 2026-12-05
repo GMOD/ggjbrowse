@@ -318,7 +318,7 @@ test_that("an arc between two contigs rises half as high as its feet lie apart",
   axis <- region_layout(data.frame(chrom = c("chr3", "chr10"),
     start = c(1000, 5000), end = c(2000, 6000)))
   arcs <- data.frame(start = c(1500, 1200), end = c(5500, 1800),
-    y = c(0, 300), startRegion = c(0L, 0L), endRegion = c(1L, 0L),
+    y = c(0, 300), start_region = c(1L, 1L), end_region = c(2L, 1L),
     region = c(1L, 1L))
   placed <- arcs_on_axis(arcs, axis)
   expect_equal(placed$y[1], (placed$end[1] - placed$start[1]) / 2)
