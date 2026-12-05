@@ -556,3 +556,13 @@ test_that("a label layer takes geom_text's own parameters", {
   expect_false(label_grob()$check.overlap)
   expect_true(label_grob(check_overlap = TRUE)$check.overlap)
 })
+
+test_that("one transcripts sort value reads as that value alone in a list", {
+  gff <- extdata("gapdh_gencode.gff3.gz")
+  region <- "chr12:6,534,201-6,538,700"
+  one <- jbrowse_features(gff, region,
+    display = list(transcripts = list(field = "tag", sort = "CCDS")))
+  listed <- jbrowse_features(gff, region,
+    display = list(transcripts = list(field = "tag", sort = I("CCDS"))))
+  expect_identical(one$features, listed$features)
+})

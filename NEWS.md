@@ -13,6 +13,13 @@
 - An adapter config passed as `file` writes its lists as `display` does, so
   one name in a `BedAdapter`'s `columnNames` reads as a list of one. It
   stopped with "TypeError: r.forEach is not a function".
+- One value in `display$transcripts$sort` reads as a list of one, as a facet's
+  or `rows`' `sort` does. It stopped with "TypeError: r.forEach is not a
+  function".
+- A row named like a config slot, such as a bigWig source called `values`,
+  keeps the label and color `jbrowse_rows()` gives it. It fell back to its
+  name with a warning that the map could not take the value.
+- The labels geom sizes each label from its row's `font_size`.
 
 - `junctions` and `arcs` name the region each end lies in as `start_region`
   and `end_region`, counted from 1 as `region` is and `NA` for an end in no

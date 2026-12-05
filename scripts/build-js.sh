@@ -8,6 +8,7 @@ set -eu
 jbc=${JBROWSE_COMPONENTS:-../jbrowse-components}
 out=inst/js/jbrowse-tables.js
 node "$jbc/packages/tables/scripts/build-bundle.mjs" "$out.tmp"
+node scripts/array-slots.mjs "$jbc"
 commit=$(git -C "$jbc" rev-parse HEAD)
 ref=${JBROWSE_REF:-$(git -C "$jbc" describe --tags --exact-match 2>/dev/null || echo unreleased)}
 version=$(node -p "require('$jbc/packages/tables/package.json').version")
@@ -17,5 +18,4 @@ version=$(node -p "require('$jbc/packages/tables/package.json').version")
 } > "$out"
 rm "$out.tmp"
 node scripts/credit-bundle.mjs "$jbc/packages/tables/src/bundle.ts"
-node scripts/array-slots.mjs "$jbc"
 echo "built $out from $commit"

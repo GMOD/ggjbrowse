@@ -52,7 +52,7 @@ jbrowse_rows <- function(field = NULL, sort = NULL, kept = NULL,
   }
   rows <- list(field = field, sort = name_list(sort), kept = name_list(kept),
     filter = if ("field" %in% names(filter)) list(filter) else filter,
-    labels = as.list(labels), colors = as.list(colors),
+    labels = unlist(labels), colors = unlist(colors),
     color = if (is.character(color)) list(field = color) else color,
     step = step, tree = tree, axis = axis)
   rows[!vapply(rows, function(m) is.null(m) || identical(m, list()), NA)]

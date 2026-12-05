@@ -251,7 +251,8 @@ test_that("jbrowse_rows writes named vectors as maps and leaves unset members ou
     colors = c(HG01879 = "crimson"), color = "superpopulation",
     filter = list(field = "superpopulation", oneOf = "African"))
   expect_equal(names(rows), c("field", "sort", "filter", "colors", "color"))
-  expect_equal(rows$colors, list(HG01879 = "crimson"))
+  expect_equal(display_config(list(rows = rows))$rows$colors,
+    list(HG01879 = "crimson"))
   expect_equal(rows$color, list(field = "superpopulation"))
   expect_length(rows$filter, 1)
   expect_error(jbrowse_rows(labels = c("Dad")), "names each row")
@@ -264,6 +265,15 @@ test_that("a sample's color reaches its haplotype rows, named from HP1", {
   hg01879 <- v$rows[v$rows$sample == "HG01879", ]
   expect_equal(as.character(hg01879$name), c("HG01879 HP1", "HG01879 HP2"))
   expect_equal(hg01879$color, c("#dc143c", "#dc143c"))
+})
+
+test_that("a row named after an array slot keeps its label and color as one value", {
+  config <- display_config(list(rows = jbrowse_rows(
+    labels = list(values = "K562 cells", hepg2 = "HepG2"),
+    colors = c(category = "red"))))
+  expect_identical(config$rows$labels,
+    list(values = "K562 cells", hepg2 = "HepG2"))
+  expect_identical(config$rows$colors, list(category = "red"))
 })
 
 test_that("a boolean stays a boolean, a named vector a map, one kept row an array", {
