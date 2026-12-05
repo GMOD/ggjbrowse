@@ -20,6 +20,9 @@
   keeps the label and color `jbrowse_rows()` gives it. It fell back to its
   name with a warning that the map could not take the value.
 - The labels geom sizes each label from its row's `font_size`.
+- A `filter` entry the alignments cannot apply, such as `strand` (which
+  `flags.REVERSE` asks) or a field no read carries, warns and names it. The
+  reads came back unfiltered without a word.
 
 - `junctions` and `arcs` name the region each end lies in as `start_region`
   and `end_region`, counted from 1 as `region` is and `NA` for an end in no

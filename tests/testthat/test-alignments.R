@@ -1230,3 +1230,13 @@ test_that("a mismatch's letter fades with its box, and none draws under 5% opaci
     geom_jbrowse_letters(), 1)
   expect_equal(nrow(kept), sum(faint$mismatches$quality == 30))
 })
+
+test_that("a filter entry the reads cannot apply warns, naming the field that asks the same", {
+  bam <- extdata("volvox-sorted.bam")
+  plain <- jbrowse_alignments(bam, "ctgA:1-5000")
+  expect_warning(
+    strand <- jbrowse_alignments(bam, "ctgA:1-5000",
+      display = list(filter = list(field = "strand", equal = 1))),
+    "flags.REVERSE")
+  expect_equal(nrow(strand$reads), nrow(plain$reads))
+})
