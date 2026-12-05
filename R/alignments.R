@@ -305,7 +305,6 @@ jbrowse_alignments <- function(file, region = NULL, display = NULL,
     byteLimit = byte_limit, spanLimit = span_limit)
   x <- alignments_result(t, assembly)
   contigs <- unlist(t$readAs$refName)
-  x$junctions$region <- junction_region(x$junctions, contigs, regions)
   start_chrom <- in_regions_spelling(x$junctions$ref_name, contigs, regions)
   x$junctions$end_chrom <- in_regions_spelling(x$junctions$end_ref_name,
     contigs, regions)
@@ -462,17 +461,6 @@ end_regions <- function(d) {
 in_regions_spelling <- function(named, contigs, regions) {
   spelled <- regions$chrom[match(named, contigs)]
   as.character(ifelse(is.na(spelled), named, spelled))
-}
-
-# The 0-based region a junction draws in: the one holding its start, else its
-# end, else the first on its contig that it crosses
-junction_region <- function(j, contigs, regions) {
-  region <- ifelse(is.na(j$start_region), j$end_region, j$start_region)
-  for (k in which(is.na(region))) {
-    region[k] <- c(which(contigs == j$ref_name[k] & j$start[k] < regions$end &
-      j$end[k] > regions$start), 1L)[1]
-  }
-  as.integer(region) - 1L
 }
 
 # A band's y axis as the display autoscales it: its domain, its type
