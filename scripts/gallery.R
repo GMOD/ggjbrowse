@@ -24,10 +24,8 @@ jb2export <- strsplit(Sys.getenv("JB2EXPORT",
 width <- 1500
 dir <- "gallery"
 jb2export_version <- c(
-  "It needs 5.0.0-beta or later, since 4.3.0 cannot draw most of these, and",
-  "the clustered rows and the alignments' band settings, such as",
-  "`coverage.height=`, need jbrowse-components commit `586faa2bd3`, in no",
-  "release yet.")
+  "It needs 5.0.0-beta.21 or later, the first to read `--trackConfigs`. The",
+  "images here were drawn at jbrowse-components commit `ad186832a6`.")
 
 # jb2export reads the checkout's copy of the data, and configs committed beside
 # the images, so each command in docs/gallery.md runs from the repo root
@@ -383,7 +381,7 @@ jbrowse_stack(genes)
   variants_by_population = list(
     caption = "20 people from each superpopulation genotyped at 249 variants, a column per record, the East Asians homozygous for the alt allele at many of the first 40.",
     title = "100 people's genotypes across DCST2 (GRCh37), colored by superpopulation",
-    locus = "1:155,000,001-155,050,000", height = 7,
+    locus = "1:155,000,001-155,050,000", height = 5.75,
     jbrowse = c("--genome", "hg19", "--trackConfigs", population_tracks(), "--track",
       "people", "--loc", "1:155,000,001-155,050,000"),
     r = r"-(
@@ -395,7 +393,7 @@ autoplot(v, layout = "columns")
   variants_clustered = list(
     caption = "Most East Asians gather near the top, the Africans and Europeans further down.",
     title = "100 people's genotypes across DCST2 clustered, the tree beside the rows",
-    locus = "1:155,000,001-155,050,000", height = 7,
+    locus = "1:155,000,001-155,050,000", height = 5.75,
     jbrowse = c("--genome", "hg19", "--trackConfigs", population_tracks(), "--track",
       "people", "runClustering=true", "--loc", "1:155,000,001-155,050,000"),
     r = r"-(
@@ -408,7 +406,7 @@ autoplot(v, layout = "columns")
   variants_banded = list(
     caption = "Each superpopulation clusters apart in its own band, and the records crowding a pixel fade by how many share it.",
     title = "100 people's genotypes across DCST2 in a band per superpopulation, each band clustered",
-    locus = "1:155,000,001-155,050,000", height = 7,
+    locus = "1:155,000,001-155,050,000", height = 5.75,
     jbrowse = c("--genome", "hg19", "--trackConfigs", population_tracks(), "--track",
       "people", "variantLayout=genomic", "facet=superpopulation",
       "runClustering=true", "--loc", "1:155,000,001-155,050,000"),

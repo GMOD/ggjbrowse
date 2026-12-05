@@ -12,10 +12,8 @@ ggjbrowse and by JBrowse.
 
 - **JBrowse:** each shell recipe runs `jb2export` from `@jbrowse/img`,
   JBrowse's own renderer, from the root of a checkout of this repo.
-  It needs 5.0.0-beta or later, since 4.3.0 cannot draw most of these, and
-  the clustered rows and the alignments' band settings, such as
-  `coverage.height=`, need jbrowse-components commit `586faa2bd3`, in no
-  release yet.
+  It needs 5.0.0-beta.21 or later, the first to read `--trackConfigs`. The
+  images here were drawn at jbrowse-components commit `ad186832a6`.
 - `scripts/gallery.R` draws both and writes this page, so edit an example
   there.
 
