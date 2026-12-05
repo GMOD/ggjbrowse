@@ -266,7 +266,7 @@ test_that("a sample's color reaches its haplotype rows, named from HP1", {
   expect_equal(hg01879$color, c("#dc143c", "#dc143c"))
 })
 
-test_that("a boolean in an array-named slot stays a boolean, a named vector a map", {
+test_that("a boolean stays a boolean, a named vector a map, one kept row an array", {
   config <- display_config(list(rows = list(axis = list(labels = FALSE),
     labels = c(HG01879 = "Mother"), kept = "HG01879")))
   expect_identical(config$rows$axis$labels, FALSE)

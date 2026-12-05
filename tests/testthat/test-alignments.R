@@ -253,6 +253,9 @@ test_that("the display's sort object lays the rows out", {
   l <- jbrowse_alignments(extdata("volvox-sorted.bam"), "ctgA:1,001-6,000",
     display = list(sort = list(field = "length")))
   expect_false(identical(l$reads$row, bam$reads$row))
+  named <- jbrowse_alignments(extdata("volvox-sorted.bam"), "ctgA:1,001-6,000",
+    display = list(sort = "length"))
+  expect_identical(named$reads$row, l$reads$row)
 })
 
 test_that("splice junctions arc above the coverage, counted and stranded", {

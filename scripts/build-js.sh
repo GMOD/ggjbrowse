@@ -1,7 +1,8 @@
 #!/bin/sh
 # Rebuilds inst/js/jbrowse-tables.js from a jbrowse-components checkout
 # (../jbrowse-components, or $JBROWSE_COMPONENTS), names on its first line
-# the commit it was built from, and credits its packages in inst/COPYRIGHTS.
+# the commit it was built from, credits its packages in inst/COPYRIGHTS, and
+# regenerates R/array-slots.R from the same checkout's config schema.
 # Run `pnpm install` in that checkout first.
 set -eu
 jbc=${JBROWSE_COMPONENTS:-../jbrowse-components}
@@ -16,4 +17,5 @@ version=$(node -p "require('$jbc/packages/tables/package.json').version")
 } > "$out"
 rm "$out.tmp"
 node scripts/credit-bundle.mjs "$jbc/packages/tables/src/bundle.ts"
+node scripts/array-slots.mjs "$jbc"
 echo "built $out from $commit"

@@ -1,5 +1,11 @@
 # ggjbrowse (development version)
 
+- The config slots one string or number reads as a list of are those
+  jbrowse-components' config schema types as lists, where a hand-written
+  list had drifted. `display = list(sort = "length")` on alignments sorts
+  by length; it stopped with "AlignmentsSort takes field, pos, refName and
+  within, not ["length"]".
+
 - `junctions` and `arcs` name the region each end lies in as `start_region`
   and `end_region`, counted from 1 as `region` is and `NA` for an end in no
   region. They were `startRegion` and `endRegion`, counted from 0 with -1 for

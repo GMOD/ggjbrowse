@@ -278,12 +278,11 @@ as_engine_json <- function(args) {
     digits = I(17)))
 }
 
-# The config slots the schemas type as arrays, at any depth: a color's
-# `domain` and `names`, a facet's or row arrangement's `sort`, `kept`, a field
-# predicate's `oneOf`, an assembly's `aliases`. A boolean in one of these
-# slots is another slot of the same name, such as `rows$axis$labels`
-ARRAY_SLOTS <- c("domain", "names", "sort", "range", "labels", "hidden", "kept",
-  "oneOf", "noneOf", "types", "laneGeneTracks", "tracks", "aliases")
+# The config slots that are arrays, at any depth: those the config schema
+# types as arrays of strings or numbers, and a field predicate's `oneOf`,
+# `noneOf` and `range`, which it leaves untyped since they are frozen. None
+# holds booleans, so a logical in one is another slot of the same name
+ARRAY_SLOTS <- union(SCHEMA_ARRAY_SLOTS, c("oneOf", "noneOf", "range"))
 
 # A config with each unnamed vector but a logical in an ARRAY_SLOTS slot a JSON
 # array however many values it holds, where jsonlite would write one as a
