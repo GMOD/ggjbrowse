@@ -213,14 +213,15 @@ overlaid <- function(under, over, stated) {
 #' @export
 `[[<-.jbrowse_result` <- function(x, i, value) {
   cls <- class(x)
-  old <- if (is.character(i) && i %in% names(x)) .subset2(x, i)
+  name <- if (is.numeric(i)) names(x)[i] else i
+  old <- if (is.character(name) && name %in% names(x)) .subset2(x, name)
   x <- unclass(x)
   x[[i]] <- value
   class(x) <- cls
-  family <- if (is.character(i)) families_of(x)[[i]]
+  family <- if (is.character(name)) families_of(x)[[name]]
   if (is.null(family) || !is.data.frame(value)) return(x)
   if (is.data.frame(old) && lost(old, value, family$key)) {
-    attr(x, "filtered") <- union(attr(x, "filtered"), i)
+    attr(x, "filtered") <- union(attr(x, "filtered"), name)
   }
   for (child in intersect(family$children, names(x))) {
     d <- .subset2(x, child)

@@ -86,6 +86,17 @@ test_that("one filter expression reads as the list the schema types", {
   expect_true(all(genes$features$type == "gene"))
 })
 
+test_that("one value in a slot the schema types as a list reads as that list", {
+  expect_gt(nrow(jbrowse_features(gff, "ctgA:1-25,000", display = list(
+    containers = list(types = "gene")))$features), 0)
+  expect_gt(nrow(jbrowse_features(gff, "ctgA:1-25,000", display = list(
+    transcripts = list(types = "mRNA")))$features), 0)
+  kept <- jbrowse_features(gff, "ctgA:1-25,000", display = list(
+    filter = list(list(field = "type", noneOf = "gene"))))
+  expect_gt(nrow(kept$features), 0)
+  expect_false("gene" %in% kept$features$type)
+})
+
 test_that("a fitted track gives up what the browser gives up to fit it", {
   fit <- jbrowse_features(gff, "ctgA:1-25,000",
     display = list(heightMode = "fit", height = 100))

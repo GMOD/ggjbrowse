@@ -345,9 +345,11 @@ GeomJBrowseBars <- ggplot2::ggproto("GeomJBrowseBars", ggplot2::GeomRect,
 # it, so no antialiased seam shows between cells narrower than a device pixel
 under_next <- function(d) {
   n <- nrow(d)
-  abuts <- c(d$row[-1] == d$row[-n] & d$start[-1] >= d$start[-n] &
-    d$start[-1] <= d$end[-n], FALSE)
-  d$end[abuts] <- d$end[which(abuts) + 1]
+  if (n > 1) {
+    abuts <- c(d$row[-1] == d$row[-n] & d$start[-1] >= d$start[-n] &
+      d$start[-1] <= d$end[-n], FALSE)
+    d$end[abuts] <- d$end[which(abuts) + 1]
+  }
   d
 }
 

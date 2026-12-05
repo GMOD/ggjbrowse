@@ -276,7 +276,7 @@ as_engine_json <- function(args) {
 # predicate's `oneOf`, an assembly's `aliases`. A boolean in one of these
 # slots is another slot of the same name, such as `rows$axis$labels`
 ARRAY_SLOTS <- c("domain", "names", "sort", "range", "labels", "hidden", "kept",
-  "oneOf", "laneGeneTracks", "tracks", "aliases")
+  "oneOf", "noneOf", "types", "laneGeneTracks", "tracks", "aliases")
 
 # A config with each unnamed vector but a logical in an ARRAY_SLOTS slot a JSON
 # array however many values it holds, where jsonlite would write one as a
@@ -448,6 +448,11 @@ adapter_of <- function(file, guess) {
   if (!is.character(file)) {
     stop("`file` is a path, a URL or an adapter config, not a ",
       class(file)[1], call. = FALSE)
+  }
+  if (identical(file, "")) {
+    rlang::abort(paste("`file` is \"\", the path system.file() gives for a",
+      "file that is not there"), class = "ggjbrowse_missing_file", path = file,
+      call = NULL)
   }
   guess()
 }

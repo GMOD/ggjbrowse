@@ -1,5 +1,15 @@
 # ggjbrowse (development version)
 
+- `autoplot()` draws a quantitative track whose region holds no bins, alone
+  or in a `jbrowse_stack()`. It stopped with "replacement has 1 row, data has
+  0".
+- One value in `display`'s `containers$types`, `transcripts$types` or a
+  filter's `noneOf` reads as the list the config types it, as two values did.
+  One value stopped the read.
+- `x[[i]] <- table` with `i` a position drops the children's rows, as
+  `x[["reads"]] <- table` does.
+- A `file` of `""`, which `system.file()` gives for a file that is not there,
+  is refused as `ggjbrowse_missing_file`. It read "cannot tell the format of".
 - A variant matrix whose rows band and color by one field lists its row key in
   the bands' order, from jbrowse-components 10c6daaf61, where it listed the
   values in the order the samples file first gives them. The colors are

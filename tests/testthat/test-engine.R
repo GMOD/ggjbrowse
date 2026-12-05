@@ -64,6 +64,9 @@ test_that("a file or index that is not there stops naming it", {
     class = "ggjbrowse_missing_file")
   expect_error(jbrowse_alignments(file.path(dir, "nope.bam"), "ctgA:1-1000"),
     "there is no file .*nope.bam", class = "ggjbrowse_missing_file")
+  expect_error(jbrowse_features(extdata("nope.gff3.gz"), "ctgA:1-1000"),
+    "system.file\\(\\) gives for a file that is not there",
+    class = "ggjbrowse_missing_file")
   expect_error(jbrowse_alignments(bam, "ctgA:1-1000",
     index = file.path(dir, "nope.bai")), "passed as `index =`, is not there",
     class = "ggjbrowse_missing_file")

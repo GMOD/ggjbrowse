@@ -93,6 +93,15 @@ test_that("an empty region draws, whatever the plot type", {
   }
 })
 
+test_that("a region with no bins draws beside its source", {
+  empty <- jbrowse_wiggle(system.file("extdata", "gapdh_phylop100way.bw",
+    package = "ggjbrowse"), "chr12:1-1,000")
+  expect_equal(nrow(empty$bins), 0)
+  expect_equal(nrow(empty$sources), 1)
+  expect_s3_class(ggplot2::ggplot_build(ggplot2::autoplot(empty)),
+    "ggplot_built")
+})
+
 test_that("a stepped line joins its bins, and a rule is labelled in its color", {
   x <- jbrowse_wiggle(bw, "ctgA:1-50,000", display = list(
     mark = list(type = "line", extent = "none"),

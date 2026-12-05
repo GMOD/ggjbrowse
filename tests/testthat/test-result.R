@@ -52,6 +52,11 @@ test_that("assigning reads drops the marks of the reads it leaves out", {
   first$reads <- a$reads[a$reads$region == 1, ]
   expect_setequal(unique(first$mismatches$region), 1)
   expect_equal(nrow(first$mismatches), sum(a$mismatches$region == 1))
+
+  by_position <- a
+  by_position[[which(names(a) == "reads")]] <- subset(a$reads, strand == 1)
+  expect_equal(nrow(by_position$mismatches), nrow(kept$mismatches))
+  expect_equal(attr(by_position, "filtered"), "reads")
 })
 
 test_that("a summary table drawn after its reads were filtered warns once", {
