@@ -102,7 +102,7 @@ lane_pin <- function(locus) {
 #'     cut where it opens a hole: `lane`, `chrom`, `start`, `end`, and `x1`,
 #'     `x2`, the pixels `start` and `end` sit at, `region`, the row of
 #'     `regions` it lies in, `color`, and `bar`, whether it draws as the
-#'     sequence bar of a lane of alignments, `glyph$sequence_bar_px` tall,
+#'     sequence bar of a lane of alignments, `glyph$sequenceBarPx` tall,
 #'     or as a hairline
 #'   * `holes`: the box a lane of alignments draws in its bar's place across
 #'     each hole: `lane`, `chrom`, `at`, the lane's base it opens at, `bp`,
@@ -133,6 +133,7 @@ lane_pin <- function(locus) {
 #'   and `y_bottom` pixels down from its top, `tick_interval` the bp between
 #'   each lane's ticks, and `rows_vs_anchor` whether each lane is stated
 #'   against the anchor alone, as a star of pairwise files states it.
+#'   `glyph` holds the pixel sizes the display draws its fixed marks at.
 #' @export
 #' @examples
 #' e <- function(f) system.file("extdata", f, package = "ggjbrowse")
@@ -202,7 +203,7 @@ jbrowse_multiway <- function(file, region, anchor = NULL, lanes = NULL,
     unique(c(attr(missing, "warning"), read$warnings)),
     list(height = r$height, tick_interval = r$tickInterval,
       rows_vs_anchor = r$rowsVsAnchor,
-      glyph = list(sequence_bar_px = r$glyph$sequenceBarPx)))
+      glyph = r$glyph))
 }
 
 # The anchor lane's regions: loci, a data frame or a GRanges. A
@@ -376,16 +377,15 @@ geom_jbrowse_lanes <- function(data = NULL, ...) {
 
 TICK_LABEL_MM <- 2.2
 
-# Each bar segment and hole box, `glyph$sequence_bar_px` tall on its lane's
-# middle
 sequence_bars <- function(x) {
   cols <- c("x1", "x2", "y", "color")
-  bars <- rbind(x$segments[x$segments$bar, cols, drop = FALSE],
-    x$holes[, cols, drop = FALSE])
-  half <- x$glyph$sequence_bar_px / 2
-  bars$ymin <- bars$y - half
-  bars$ymax <- bars$y + half
-  bars
+  bars <- x$segments[x$segments$bar, , drop = FALSE]
+  holes <- x$holes[x$holes$lane %in% bars$lane, , drop = FALSE]
+  marks <- rbind(bars[cols], holes[cols])
+  half <- x$glyph$sequenceBarPx / 2
+  marks$ymin <- marks$y - half
+  marks$ymax <- marks$y + half
+  marks
 }
 
 # Each lane's tick labels, those whose text would cross the view's edge at

@@ -209,5 +209,18 @@ test_that("a lane of alignments draws its sequence as a bar in the key's grey, t
     key$color[key$label == "Lane sequence"])
   expect_equal(nrow(m$holes), 0)
   bars <- sequence_bars(on_axis(m))
-  expect_equal(unique(bars$ymax - bars$ymin), m$glyph$sequence_bar_px)
+  expect_equal(unique(bars$ymax - bars$ymin), m$glyph$sequenceBarPx)
+})
+
+test_that("a hole draws as a box in its lane's bar, and goes with the lane's segments", {
+  holed <- m
+  holed$holes <- data.frame(lane = c(2, 3), region = 1L, chrom = "ctgA",
+    at = 1000, bp = 500, x1 = c(100, 200), x2 = c(120, 230),
+    color = "#454545")
+  boxes <- subset(sequence_bars(on_axis(holed)), color == "#454545")
+  expect_equal(boxes$x1, c(100, 200))
+  expect_equal(unique(boxes$ymax - boxes$ymin), m$glyph$sequenceBarPx)
+  holed$segments <- subset(holed$segments, lane != 3)
+  expect_equal(subset(sequence_bars(on_axis(holed)), color == "#454545")$x1,
+    100)
 })

@@ -6,7 +6,7 @@
   unchanged.
 - `geom_jbrowse_lanes()` draws each lane's sequence as the multi-way display
   does, from jbrowse-components df6d743287: a lane of alignments as a bar
-  `glyph$sequence_bar_px` tall in the key's "Lane sequence" grey, with a
+  `glyph$sequenceBarPx` tall in the key's "Lane sequence" grey, with a
   darker "Not in lane" box across each hole, and any other lane as a hairline.
   It drew every lane as a dark grey line and no hole. `segments` carries each
   stretch's `color` and `bar`, and the new `holes` table each box. The key's

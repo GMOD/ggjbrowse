@@ -72,7 +72,7 @@ lane's window, to read its tracks over
 cut where it opens a hole: \code{lane}, \code{chrom}, \code{start}, \code{end}, and \code{x1},
 \code{x2}, the pixels \code{start} and \code{end} sit at, \code{region}, the row of
 \code{regions} it lies in, \code{color}, and \code{bar}, whether it draws as the
-sequence bar of a lane of alignments, \code{glyph$sequence_bar_px} tall,
+sequence bar of a lane of alignments, \code{glyph$sequenceBarPx} tall,
 or as a hairline
 \item \code{holes}: the box a lane of alignments draws in its bar's place across
 each hole: \code{lane}, \code{chrom}, \code{at}, the lane's base it opens at, \code{bp},
@@ -104,6 +104,7 @@ the engine resolves it, \code{rows} as \code{lanes} writes it. \code{width} is t
 and \code{y_bottom} pixels down from its top, \code{tick_interval} the bp between
 each lane's ticks, and \code{rows_vs_anchor} whether each lane is stated
 against the anchor alone, as a star of pairwise files states it.
+\code{glyph} holds the pixel sizes the display draws its fixed marks at.
 }
 \description{
 Runs JBrowse's own multi-way synteny display in V8 under a linear genome
