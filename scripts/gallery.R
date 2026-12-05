@@ -384,7 +384,7 @@ jbrowse_stack(genes)
     caption = "20 people from each superpopulation genotyped at 249 variants, a column per record, the East Asians homozygous for the alt allele at many of the first 40.",
     title = "100 people's genotypes across DCST2 (GRCh37), colored by superpopulation",
     locus = "1:155,000,001-155,050,000", height = 7,
-    jbrowse = c("--genome", "hg19", "--tracks", population_tracks(), "--track",
+    jbrowse = c("--genome", "hg19", "--trackConfigs", population_tracks(), "--track",
       "people", "--loc", "1:155,000,001-155,050,000"),
     r = r"-(
 v <- jbrowse_variants(e("1000g_dcst2.vcf.gz"), "1:155,000,001-155,050,000",
@@ -396,7 +396,7 @@ autoplot(v, layout = "columns")
     caption = "Most East Asians gather near the top, the Africans and Europeans further down.",
     title = "100 people's genotypes across DCST2 clustered, the tree beside the rows",
     locus = "1:155,000,001-155,050,000", height = 7,
-    jbrowse = c("--genome", "hg19", "--tracks", population_tracks(), "--track",
+    jbrowse = c("--genome", "hg19", "--trackConfigs", population_tracks(), "--track",
       "people", "runClustering=true", "--loc", "1:155,000,001-155,050,000"),
     r = r"-(
 v <- jbrowse_variants(e("1000g_dcst2.vcf.gz"), "1:155,000,001-155,050,000",
@@ -409,7 +409,7 @@ autoplot(v, layout = "columns")
     caption = "Each superpopulation clusters apart in its own band, and the records crowding a pixel fade by how many share it.",
     title = "100 people's genotypes across DCST2 in a band per superpopulation, each band clustered",
     locus = "1:155,000,001-155,050,000", height = 7,
-    jbrowse = c("--genome", "hg19", "--tracks", population_tracks(), "--track",
+    jbrowse = c("--genome", "hg19", "--trackConfigs", population_tracks(), "--track",
       "people", "variantLayout=genomic", "facet=superpopulation",
       "runClustering=true", "--loc", "1:155,000,001-155,050,000"),
     r = r"-(

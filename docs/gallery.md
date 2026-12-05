@@ -407,7 +407,7 @@ autoplot(v, layout = "columns")
 
 ```sh
 jb2export --genome hg19 \
-  --tracks gallery/jb2export/people.tracks.json \
+  --trackConfigs gallery/jb2export/people.tracks.json \
   --track people \
   --loc 1:155,000,001-155,050,000 \
   --width 1500 --out variants_by_population.png
@@ -435,7 +435,7 @@ autoplot(v, layout = "columns")
 
 ```sh
 jb2export --genome hg19 \
-  --tracks gallery/jb2export/people.tracks.json \
+  --trackConfigs gallery/jb2export/people.tracks.json \
   --track people runClustering=true \
   --loc 1:155,000,001-155,050,000 \
   --width 1500 --out variants_clustered.png
@@ -466,7 +466,7 @@ autoplot(v)
 
 ```sh
 jb2export --genome hg19 \
-  --tracks gallery/jb2export/people.tracks.json \
+  --trackConfigs gallery/jb2export/people.tracks.json \
   --track people variantLayout=genomic facet=superpopulation runClustering=true \
   --loc 1:155,000,001-155,050,000 \
   --width 1500 --out variants_banded.png
