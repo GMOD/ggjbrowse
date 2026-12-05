@@ -204,7 +204,8 @@ alignments_adapter <- function(file, index) {
 #'     `start`, `end`, `start_region` and `end_region` (the region each end
 #'     lies in, counted as `region` is, `NA` for an end in no region; `region`
 #'     is the one the junction draws in, its start's, else its end's, else
-#'     the first it crosses; `chrom` is the contig its `start` is on, which
+#'     the first on its start's contig that it crosses, else the first;
+#'     `chrom` is the contig its `start` is on, which
 #'     is not that region's where the junction draws in its end's, and is
 #'     spelled as the file spells it where no region names it),
 #'     `count` (the reads supporting it), `strand` (1, -1, or 0 where neither

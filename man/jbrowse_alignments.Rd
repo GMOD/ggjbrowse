@@ -214,7 +214,8 @@ region, in the order the display paints them, the fewest reads first:
 \code{start}, \code{end}, \code{start_region} and \code{end_region} (the region each end
 lies in, counted as \code{region} is, \code{NA} for an end in no region; \code{region}
 is the one the junction draws in, its start's, else its end's, else
-the first it crosses; \code{chrom} is the contig its \code{start} is on, which
+the first on its start's contig that it crosses, else the first;
+\code{chrom} is the contig its \code{start} is on, which
 is not that region's where the junction draws in its end's, and is
 spelled as the file spells it where no region names it),
 \code{count} (the reads supporting it), \code{strand} (1, -1, or 0 where neither
