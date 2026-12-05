@@ -93,6 +93,14 @@ test_that("a file whose name has no extension is not its own index", {
     "/reads\\.csi\\?")
 })
 
+test_that("the engine holds no range's bytes once a read returns", {
+  jbrowse_alignments(bam, "ctgA:1-1000")
+  expect_null(engine()$get("ggjbrowseRange"))
+  expect_error(jbrowse_alignments(file.path(withr::local_tempdir(),
+    "nope.bam"), "ctgA:1-1000"), class = "ggjbrowse_missing_file")
+  expect_null(engine()$get("ggjbrowseRange"))
+})
+
 test_that("a nested column reads as a list column, a missing row NA", {
   wire <- jsonlite::fromJSON(paste0('{"t": {"n": [1, 2, 3], "x": {"$list": ',
     '{"lengths": [2, -1, 1], "values": [4, 5, 6]}}}}'), simplifyVector = TRUE,

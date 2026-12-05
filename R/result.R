@@ -213,7 +213,9 @@ overlaid <- function(under, over, stated) {
 #' @export
 `[[<-.jbrowse_result` <- function(x, i, value) {
   cls <- class(x)
-  name <- if (is.numeric(i)) names(x)[i] else i
+  name <- if (length(i) != 1) NULL
+    else if (!is.numeric(i)) i
+    else if (i >= 1) names(x)[i]
   old <- if (is.character(name) && name %in% names(x)) .subset2(x, name)
   x <- unclass(x)
   x[[i]] <- value

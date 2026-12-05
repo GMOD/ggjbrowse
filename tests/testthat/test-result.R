@@ -57,6 +57,12 @@ test_that("assigning reads drops the marks of the reads it leaves out", {
   by_position[[which(names(a) == "reads")]] <- subset(a$reads, strand == 1)
   expect_equal(nrow(by_position$mismatches), nrow(kept$mismatches))
   expect_equal(attr(by_position, "filtered"), "reads")
+
+  nested <- a
+  nested[[c(which(names(a) == "reads"), which(names(a$reads) == "mapq"))]] <-
+    a$reads$mapq + 1
+  expect_equal(nested$reads$mapq, a$reads$mapq + 1)
+  expect_equal(nrow(nested$mismatches), nrow(a$mismatches))
 })
 
 test_that("a summary table drawn after its reads were filtered warns once", {
