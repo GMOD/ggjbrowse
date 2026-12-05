@@ -78,21 +78,20 @@ resolved config it decided from:
 - `junctions$shown` marks the arcs the junctions band draws, by
   `filter$junctions`, and false for a junction with an end in no region of
   several, which the band leaves out; narrow it with `&` rather than replace
-  it. Each arc rises to its `arcHeight` share of the band and
-  strokes `strokeWidth` px, which R draws at 96 px an inch, as the browser does.
+  it. Each arc rises to its `arc_height` share of the band and
+  strokes `stroke_width` px, which R draws at 96 px an inch, as the browser does.
   The rows come in the order the band paints them, the fewest reads first.
 - A split junction's arc ends in two breakend feet, short ticks that run the
-  way `startFoot` and `endFoot` say: outward for a deletion, inward for a
+  way `start_foot` and `end_foot` say: outward for a deletion, inward for a
   duplication, and both the same way for an inversion.
 - A split read joining two contigs is one junction whose end is on
-  `endRefName`, the contig as the file spells it; on every other row it names
-  the junction's own contig, in the file's spelling where `chrom` follows the
-  region's. It is shown only
+  `end_chrom`, spelled as `chrom` is; on every other row the two are the
+  same. It is shown only
   where the regions hold both its ends: `start_region` and `end_region` name
   the region each end lies in, counted as `region` is, and are `NA` for an
   end in none. A junction's `chrom` is the contig its `start` is on, also
   where no region holds that start and it is listed in its end's region. It
-  has no span, so its `arcHeight`
+  has no span, so its `arc_height`
   is 0 and its dome rises half as high as its feet lie apart in the figure,
   up to the band's top, as JBrowse draws it.
 - `allele_coverage$shown` marks the alleles the coverage band stacks, by

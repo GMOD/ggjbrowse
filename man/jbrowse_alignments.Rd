@@ -215,23 +215,23 @@ region, in the order the display paints them, the fewest reads first:
 lies in, counted as \code{region} is, \code{NA} for an end in no region; \code{region}
 is the one the junction draws in, its start's, else its end's, else
 the first it crosses; \code{chrom} is the contig its \code{start} is on, which
-is not that region's where the junction draws in its end's, and is in
-the file's spelling where no region names it),
+is not that region's where the junction draws in its end's, and is
+spelled as the file spells it where no region names it),
 \code{count} (the reads supporting it), \code{strand} (1, -1, or 0 where neither
 the reads' tags nor the splice motif says) and \code{motif} (\code{"GT-AG (canonical)"}, \code{"non-canonical"}, or \code{""} where the region's sequence
 does not cover both ends), \code{shown} (whether the display draws it:
 false under the display's junction filters, and for a junction with an
-end in no region of several), \code{strokeWidth} (the stroke in px),
-\code{opacity}, the stroke's alpha, and \code{startFoot} and \code{endFoot} (the way
+end in no region of several), \code{stroke_width} (the stroke in px),
+\code{opacity}, the stroke's alpha, and \code{start_foot} and \code{end_foot} (the way
 a split junction's breakend foot runs from each end, 1 forward and -1
 back: outward for a deletion, inward for a duplication, both the same
 way for an inversion; 0 for a splice or a gapped deletion, which draw
-none), and \code{endRefName}, the contig its \code{end} is on as the file spells
-it (\code{chrom} follows the region's spelling, so the two differ under
-refName aliases); for a split read joining two contigs it is the other
-contig, the lesser name taking \code{start}. Such a join is shown
+none), and \code{end_chrom}, the contig its \code{end} is on, spelled as
+\code{chrom} is: \code{chrom} on every row but a split read joining two contigs,
+where it is the other contig, the lesser name taking \code{start}. Such a
+join is shown
 only where regions hold both its ends, and has no span, so its
-\code{arcHeight} is 0 and its dome rises half as high as its feet lie apart
+\code{arc_height} is 0 and its dome rises half as high as its feet lie apart
 \item \code{arcs}: under \code{display$readConnections}, each connection the band draws:
 \code{start} and \code{end} (its feet), \code{start_region} and \code{end_region} (the
 region each foot lies in, as a junction's), \code{shape} (\code{"arc"}, or the
@@ -252,7 +252,7 @@ itself), \code{support} (the reads behind it) and \code{width} (the stroke in px
 \item \code{arc_ticks}: the interchromosomal ticks: \code{position}, \code{support},
 \code{partners} (the contigs reached), \code{color}, \code{width} and \code{foot} (the way
 its breakend foot runs along the band's baseline, 1 forward and -1
-back, the side its junction keeps, as \code{startFoot} does)
+back, the side its junction keeps, as \code{start_foot} does)
 \item \code{sections}: under \code{display$facet}, each section's \code{key} and \code{label} in stacking
 order; ungrouped, one section labelled \code{""}
 }

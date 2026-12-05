@@ -6,6 +6,10 @@
   none.
 - A junction whose start lies in no region lists its own contig as `chrom`.
   It listed the contig of the region it draws in, its end's.
+- The `junctions` table's `arcHeight`, `strokeWidth` and `motifStrand` are
+  `arc_height`, `stroke_width` and `motif_strand`, and the `labels` table's
+  `fontSize` is `font_size`, so no table spells a column the engine draws
+  from in camelCase.
 - The bytes the engine reads cross from R as a raw vector, where they crossed
   as base64 text for the engine to decode. The tables are the same.
 - `autoplot()` draws a quantitative track whose region holds no bins, alone
@@ -52,13 +56,13 @@
   ff818c2eec: one junction counted from either end, its feet the way its
   pieces run, in the inter-chromosomal color, under a dome half as high as its
   feet lie apart in the figure, up to the band's top. The `junctions` table
-  names the contig its end is on as `endRefName`, and
+  names the contig its end is on as `end_chrom`, and
   `geom_jbrowse_junction_counts()` takes `width`, as the dome's height
   depends on it.
 - `geom_jbrowse_junctions()` draws a split junction's breakend feet, as
   JBrowse does: a short tick from each end of the arc, outward for a
   deletion, inward for a duplication and both the same way for an inversion.
-  The `junctions` table states them as `startFoot` and `endFoot`, and
+  The `junctions` table states them as `start_foot` and `end_foot`, and
   `geom_jbrowse_junctions()` takes `width`. A junction's arc ends square, as
   its feet do, where it ended round. The read-connection band's arcs draw
   none, as JBrowse's Per-read arcs draw none.

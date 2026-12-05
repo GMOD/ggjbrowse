@@ -209,7 +209,7 @@ jbrowse_features <- function(file, region = NULL, display = NULL,
     chevrons = snake(on_feature("chevrons")),
     arrows = snake(on_feature("arrows")),
     amino_acids = snake(on_feature("aminoAcids")),
-    labels = on_feature("labels"), sections = sections,
+    labels = snake(on_feature("labels")), sections = sections,
     samples = vcf$samples, annotations = vcf$annotations)
   fields <- list(
     attributes = if (nrow(attributes$fields)) attributes$fields,

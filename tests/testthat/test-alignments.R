@@ -879,10 +879,10 @@ test_that("the junction band draws the junctions the display shows, at its heigh
   drawn <- ggplot2::layer_data(ggplot2::ggplot(a) + geom_jbrowse_junctions())
   expect_equal(length(unique(drawn$group)), sum(j$shown))
   shown <- j[j$shown, ]
-  expect_equal(tapply(drawn$y, drawn$group, max), shown$arcHeight,
+  expect_equal(tapply(drawn$y, drawn$group, max), shown$arc_height,
     tolerance = 1e-3, ignore_attr = TRUE)
   expect_equal(tapply(drawn$linewidth, drawn$group, unique),
-    shown$strokeWidth / PX_PER_INCH * 96 / ggplot2::.pt,
+    shown$stroke_width / PX_PER_INCH * 96 / ggplot2::.pt,
     ignore_attr = TRUE)
   a$junctions$shown <- TRUE
   every <- ggplot2::layer_data(ggplot2::ggplot(a) + geom_jbrowse_junctions())
@@ -893,9 +893,9 @@ test_that("a junction's stroke and opacity are the engine's, 1 to 6 px on a log 
   a <- jbrowse_alignments(extdata("gapdh_direct_rna.bam"),
     "chr12:6,534,201-6,538,700")
   j <- a$junctions
-  expect_equal(j$strokeWidth, pmin(6, pmax(1, 1.25 * log10(j$count + 1))))
-  expect_equal(j$opacity, 1 - 0.45 * (j$strokeWidth - 1) / 5)
-  expect_equal(j$opacity[j$strokeWidth == 1], rep(1, sum(j$strokeWidth == 1)))
+  expect_equal(j$stroke_width, pmin(6, pmax(1, 1.25 * log10(j$count + 1))))
+  expect_equal(j$opacity, 1 - 0.45 * (j$stroke_width - 1) / 5)
+  expect_equal(j$opacity[j$stroke_width == 1], rep(1, sum(j$stroke_width == 1)))
   expect_lt(min(j$opacity), 1)
   drawn <- ggplot2::layer_data(ggplot2::ggplot(a) + geom_jbrowse_junctions())
   expect_equal(tapply(drawn$alpha, drawn$group, unique), j$opacity[j$shown],
@@ -906,7 +906,7 @@ test_that("a split junction's arc ends in two breakend feet, each the engine's l
   a <- jbrowse_alignments(extdata("hg00151_chr1_inversion.bam"),
     "chr1:197,786,900-197,789,700", display = list(unit = "chain"))
   j <- a$junctions[a$junctions$shown, ]
-  expect_setequal(paste(j$level, j$startFoot, j$endFoot),
+  expect_setequal(paste(j$level, j$start_foot, j$end_foot),
     c("LL -1 -1", "RR 1 1"))
   drawn <- ggplot2::layer_data(ggplot2::ggplot(a) +
     geom_jbrowse_junctions(width = 1400))
@@ -921,12 +921,12 @@ test_that("a split junction's arc ends in two breakend feet, each the engine's l
   expect_equal(per(feet, "x", function(x) x[1]),
     as.vector(rbind(j$start, j$end)))
   expect_equal(per(feet, "x", diff),
-    as.vector(rbind(j$startFoot, j$endFoot)) * reach)
+    as.vector(rbind(j$start_foot, j$end_foot)) * reach)
   expect_equal(per(feet, "linewidth", unique),
-    rep(px_to_linewidth(j$strokeWidth), each = 2))
+    rep(px_to_linewidth(j$stroke_width), each = 2))
   expect_equal(per(feet, "colour", unique), rep(j$color, each = 2))
   expect_equal(per(feet, "y", unique),
-    rep(j$strokeWidth / 2 * JUNCTION_BAND_TOP / a$band_stack[["junctions"]],
+    rep(j$stroke_width / 2 * JUNCTION_BAND_TOP / a$band_stack[["junctions"]],
       each = 2))
 })
 
@@ -934,7 +934,7 @@ test_that("junctions come in the order the band paints them, so the better suppo
   a <- jbrowse_alignments(extdata("hg00151_chr1_inversion.bam"),
     "chr1:197,786,900-197,789,700", display = list(unit = "chain"))
   j <- a$junctions
-  join <- j$endRefName != j$chrom
+  join <- j$end_chrom != j$chrom
   expect_true(any(join))
   expect_false(any(tapply(join, j$section, is.unsorted)))
   expect_false(any(tapply(j$count, paste(j$section, join), is.unsorted)))
@@ -959,16 +959,16 @@ test_that("a foot stops at the edge of its region, one on the edge draws nothing
   expect_equal(unique(f$j$end_region), 2)
   expect_equal(f$arc, seq_len(nrow(f$j)))
   edge <- f$a$regions$cum_end[1]
-  cut_short <- f$j$start_region == 1 & f$j$startFoot > 0
+  cut_short <- f$j$start_region == 1 & f$j$start_foot > 0
   expect_gt(sum(cut_short), 0)
   expect_gt(sum(!cut_short), 0)
   expect_equal(f$tip[cut_short], rep(edge, sum(cut_short)))
   expect_true(all(edge - f$from[cut_short] < f$reach))
   expect_equal((f$tip - f$from)[!cut_short],
-    (f$j$startFoot * f$reach)[!cut_short])
+    (f$j$start_foot * f$reach)[!cut_short])
   on_edge <- feet_at(197787658)
   at_edge <- on_edge$j$start == on_edge$a$regions$cum_end[1] &
-    on_edge$j$startFoot > 0
+    on_edge$j$start_foot > 0
   expect_gt(sum(at_edge), 0)
   expect_equal(on_edge$arc, which(!at_edge))
   spliced <- jbrowse_alignments(extdata("gapdh_direct_rna.bam"),
@@ -980,19 +980,19 @@ test_that("a foot stops at the edge of its region, one on the edge draws nothing
   expect_false(any(spliced$junctions$shown[off]))
 })
 
-test_that("a split read joining two contigs is one junction ending on endRefName, drawn where regions hold both its ends as a dome half as high as its feet lie apart, held at the band's reach, its feet the way its pieces keep them", {
+test_that("a split read joining two contigs is one junction ending on end_chrom, drawn where regions hold both its ends as a dome half as high as its feet lie apart, held at the band's reach, its feet the way its pieces keep them", {
   bam <- extdata("volvox-translocation.bam")
   a <- jbrowse_alignments(bam, c("ctgA:19,501-20,500", "ctgB:2,501-3,500"))
   j <- a$junctions
-  expect_equal(as.list(j[j$endRefName != j$chrom,
-    c("chrom", "start", "endRefName", "end", "count", "class", "arcHeight",
-      "start_region", "end_region", "startFoot", "endFoot", "shown")]),
-    list(chrom = "ctgA", start = 20000, endRefName = "ctgB", end = 3000,
-      count = 6, class = "translocation", arcHeight = 0, start_region = 1,
-      end_region = 2, startFoot = -1, endFoot = 1, shown = TRUE))
+  expect_equal(as.list(j[j$end_chrom != j$chrom,
+    c("chrom", "start", "end_chrom", "end", "count", "class", "arc_height",
+      "start_region", "end_region", "start_foot", "end_foot", "shown")]),
+    list(chrom = "ctgA", start = 20000, end_chrom = "ctgB", end = 3000,
+      count = 6, class = "translocation", arc_height = 0, start_region = 1,
+      end_region = 2, start_foot = -1, end_foot = 1, shown = TRUE))
   expect_equal(sum(j$shown), 1)
   band <- a$band_stack[["junctions"]]
-  stroke <- j$strokeWidth[j$shown]
+  stroke <- j$stroke_width[j$shown]
   feet_apart <- 21024 - 20000
   axis_bp <- 21524 - 19500
   drawn <- function(width) {
@@ -1019,7 +1019,7 @@ test_that("a split read joining two contigs is one junction ending on endRefName
   expect_equal(label$label, 6)
   expect_equal(label$y, apex, tolerance = 1e-3)
   one <- jbrowse_alignments(bam, "ctgA:19,501-20,500")
-  expect_equal(one$junctions$endRefName, "ctgB")
+  expect_equal(one$junctions$end_chrom, "ctgB")
   expect_false(one$junctions$shown)
   expect_equal(nrow(ggplot2::layer_data(ggplot2::ggplot(one) +
     geom_jbrowse_junctions())), 0)
@@ -1028,7 +1028,7 @@ test_that("a split read joining two contigs is one junction ending on endRefName
 test_that("a junction whose start lies in no region keeps its own contig, names no start region, and draws in its end's", {
   a <- jbrowse_alignments(extdata("volvox-translocation.bam"),
     c("ctgB:2,501-3,500", "ctgA:1-1,000"))
-  j <- a$junctions[a$junctions$endRefName == "ctgB" & a$junctions$end == 3000, ]
+  j <- a$junctions[a$junctions$end_chrom == "ctgB" & a$junctions$end == 3000, ]
   expect_equal(as.list(j[c("chrom", "start", "start_region", "end_region",
     "region", "shown")]), list(chrom = "ctgA", start = 20000,
     start_region = NA_integer_, end_region = 1L, region = 1L, shown = FALSE))
@@ -1037,13 +1037,29 @@ test_that("a junction whose start lies in no region keeps its own contig, names 
   expect_type(bam$junctions$chrom, "character")
 })
 
+test_that("a junction's chrom and end_chrom are spelled as the regions spell their contigs, and as the file does a contig no region names", {
+  aliases <- withr::local_tempfile(lines = c("ctgA\tA", "ctgB\tB"))
+  volvox <- jbrowse_assembly(extdata("volvox.fa"), aliases, "volvox")
+  bam <- extdata("volvox-translocation.bam")
+  both <- jbrowse_alignments(bam, c("A:19,501-20,500", "B:2,501-3,500"),
+    assembly = volvox)$junctions
+  expect_equal(both[both$end == 3000, c("chrom", "end_chrom")],
+    data.frame(chrom = "A", end_chrom = "B"), ignore_attr = TRUE)
+  expect_equal(both$end_chrom[both$end != 3000],
+    both$chrom[both$end != 3000])
+  end_only <- jbrowse_alignments(bam, "B:2,501-3,500",
+    assembly = volvox)$junctions
+  expect_equal(end_only[end_only$end == 3000, c("chrom", "end_chrom")],
+    data.frame(chrom = "ctgA", end_chrom = "B"), ignore_attr = TRUE)
+})
+
 test_that("the read-connection band's arcs draw no breakend feet, a split read's included, as JBrowse's Per-read arcs draw none", {
   a <- jbrowse_alignments(extdata("hg00151_chr1_inversion.bam"),
     "chr1:197,786,900-197,789,700",
     display = list(unit = "chain", readConnections = list(show = TRUE)))
   arcs <- a$arcs[a$arcs$shape == "arc", ]
   expect_true(all(c("inversion", "duplication") %in% arcs$class))
-  expect_false(any(c("startFoot", "endFoot") %in% names(a$arcs)))
+  expect_false(any(c("start_foot", "end_foot") %in% names(a$arcs)))
   drawn <- ggplot2::layer_data(ggplot2::ggplot(a) +
     geom_jbrowse_arcs(width = 1400), 1)
   points <- table(drawn$group)

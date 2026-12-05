@@ -205,24 +205,24 @@ alignments_adapter <- function(file, index) {
 #'     lies in, counted as `region` is, `NA` for an end in no region; `region`
 #'     is the one the junction draws in, its start's, else its end's, else
 #'     the first it crosses; `chrom` is the contig its `start` is on, which
-#'     is not that region's where the junction draws in its end's, and is in
-#'     the file's spelling where no region names it),
+#'     is not that region's where the junction draws in its end's, and is
+#'     spelled as the file spells it where no region names it),
 #'     `count` (the reads supporting it), `strand` (1, -1, or 0 where neither
 #'     the reads' tags nor the splice motif says) and `motif` (`"GT-AG
 #'     (canonical)"`, `"non-canonical"`, or `""` where the region's sequence
 #'     does not cover both ends), `shown` (whether the display draws it:
 #'     false under the display's junction filters, and for a junction with an
-#'     end in no region of several), `strokeWidth` (the stroke in px),
-#'     `opacity`, the stroke's alpha, and `startFoot` and `endFoot` (the way
+#'     end in no region of several), `stroke_width` (the stroke in px),
+#'     `opacity`, the stroke's alpha, and `start_foot` and `end_foot` (the way
 #'     a split junction's breakend foot runs from each end, 1 forward and -1
 #'     back: outward for a deletion, inward for a duplication, both the same
 #'     way for an inversion; 0 for a splice or a gapped deletion, which draw
-#'     none), and `endRefName`, the contig its `end` is on as the file spells
-#'     it (`chrom` follows the region's spelling, so the two differ under
-#'     refName aliases); for a split read joining two contigs it is the other
-#'     contig, the lesser name taking `start`. Such a join is shown
+#'     none), and `end_chrom`, the contig its `end` is on, spelled as
+#'     `chrom` is: `chrom` on every row but a split read joining two contigs,
+#'     where it is the other contig, the lesser name taking `start`. Such a
+#'     join is shown
 #'     only where regions hold both its ends, and has no span, so its
-#'     `arcHeight` is 0 and its dome rises half as high as its feet lie apart
+#'     `arc_height` is 0 and its dome rises half as high as its feet lie apart
 #'   * `arcs`: under `display$readConnections`, each connection the band draws:
 #'     `start` and `end` (its feet), `start_region` and `end_region` (the
 #'     region each foot lies in, as a junction's), `shape` (`"arc"`, or the
@@ -243,7 +243,7 @@ alignments_adapter <- function(file, index) {
 #'   * `arc_ticks`: the interchromosomal ticks: `position`, `support`,
 #'     `partners` (the contigs reached), `color`, `width` and `foot` (the way
 #'     its breakend foot runs along the band's baseline, 1 forward and -1
-#'     back, the side its junction keeps, as `startFoot` does)
+#'     back, the side its junction keeps, as `start_foot` does)
 #'   * `sections`: under `display$facet`, each section's `key` and `label` in stacking
 #'     order; ungrouped, one section labelled `""`
 #'
@@ -306,10 +306,11 @@ jbrowse_alignments <- function(file, region = NULL, display = NULL,
   x <- alignments_result(t, assembly)
   contigs <- unlist(t$readAs$refName)
   x$junctions$region <- junction_region(x$junctions, contigs, regions)
-  named <- regions$chrom[match(x$junctions$refName, contigs)]
-  start_chrom <- as.character(ifelse(is.na(named), x$junctions$refName,
-    named))
-  x$junctions$refName <- NULL
+  start_chrom <- in_regions_spelling(x$junctions$ref_name, contigs, regions)
+  x$junctions$end_chrom <- in_regions_spelling(x$junctions$end_ref_name,
+    contigs, regions)
+  x$junctions <- x$junctions[!names(x$junctions) %in% c("ref_name",
+    "end_ref_name")]
   x <- in_one_call(x, regions, t, width)
   x$junctions$chrom <- start_chrom
   x$sequence <- if (has_sequence(assembly)) region_bases(assembly, regions)
@@ -371,7 +372,7 @@ alignments_result <- function(t, assembly) {
   modification_coverage <- frame("modificationCoverage")
   interbase_coverage <- frame("interbaseCoverage")
   indicators <- frame("indicators")
-  junctions <- end_regions(frame("junctions"))
+  junctions <- snake(end_regions(frame("junctions")))
   arcs <- end_regions(frame("arcs"))
   arc_ticks <- frame("arcTicks")
   read_key <- engine_key(t$legend, t$legendTitle)
@@ -456,12 +457,19 @@ end_regions <- function(d) {
   d
 }
 
+# Each contig the file names as the regions spell it, where one of them is on
+# it, and as the file does where none is
+in_regions_spelling <- function(named, contigs, regions) {
+  spelled <- regions$chrom[match(named, contigs)]
+  as.character(ifelse(is.na(spelled), named, spelled))
+}
+
 # The 0-based region a junction draws in: the one holding its start, else its
 # end, else the first on its contig that it crosses
 junction_region <- function(j, contigs, regions) {
   region <- ifelse(is.na(j$start_region), j$end_region, j$start_region)
   for (k in which(is.na(region))) {
-    region[k] <- c(which(contigs == j$refName[k] & j$start[k] < regions$end &
+    region[k] <- c(which(contigs == j$ref_name[k] & j$start[k] < regions$end &
       j$end[k] > regions$start), 1L)[1]
   }
   as.integer(region) - 1L

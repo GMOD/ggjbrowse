@@ -551,11 +551,11 @@ junction_paths <- function(x, width = NULL) {
   arcs$section <- j$section[arcs$id]
   arcs$count <- j$count[arcs$id]
   arcs$strand <- j$strand[arcs$id]
-  arcs$width <- px_to_linewidth(j$strokeWidth[arcs$id])
+  arcs$width <- px_to_linewidth(j$stroke_width[arcs$id])
   arcs
 }
 
-# Each junction's apex as a fraction of its band: the engine's `arcHeight`,
+# Each junction's apex as a fraction of its band: the engine's `arc_height`,
 # or for a split read joining two contigs, which has no span to plot, half as
 # high as its feet lie apart at the figure's px per bp, held at the band's
 # reach, as the display draws it
@@ -563,13 +563,13 @@ junction_apex <- function(x, j, width) {
   reach <- junction_band_px(x) / JUNCTION_BAND_TOP
   apart <- abs(j$end - j$start) * px_of(x, width)
   ifelse(across_contigs(j, x$regions),
-    pmin(apart / 2, reach - j$strokeWidth / 2) / reach, j$arcHeight)
+    pmin(apart / 2, reach - j$stroke_width / 2) / reach, j$arc_height)
 }
 
 # The breakend feet of `d`'s arcs, `d` the junctions table on the figure's
 # axis, each as a path of two points: a foot runs the engine's
 # `glyph$footPx` pixels from its end at the figure's px per bp, the way
-# `startFoot` or `endFoot` says, and stops at the edge of the region holding
+# `start_foot` or `end_foot` says, and stops at the edge of the region holding
 # its end, as the display draws it. An end on no region of several has none.
 # `arc` is the row of `d` a point's foot belongs to, and `id` sorts a foot
 # after its own arc and before the next, the start's foot first, since the
@@ -585,8 +585,8 @@ breakend_feet <- function(x, d, width) {
     ifelse(several & is.na(region), at, foot_tip(at, dir, reach, lo, hi))
   }
   at <- c(d$start, d$end)
-  to <- c(tip(d$start, d$startFoot, d$start_region),
-    tip(d$end, d$endFoot, d$end_region))
+  to <- c(tip(d$start, d$start_foot, d$start_region),
+    tip(d$end, d$end_foot, d$end_region))
   drawn <- which(to != at)
   arc <- rep(seq_len(nrow(d)), 2)[drawn]
   data.frame(arc = rep(arc, each = 2),
@@ -609,15 +609,15 @@ junction_marks <- function(x, width = NULL) {
   feet <- breakend_feet(x, j, width)
   px <- JUNCTION_BAND_TOP / junction_band_px(x)
   ticks <- data.frame(id = feet$id, x = feet$x,
-    y = j$strokeWidth[feet$arc] / 2 * px,
+    y = j$stroke_width[feet$arc] / 2 * px,
     color = j$color[feet$arc], opacity = j$opacity[feet$arc],
     section = j$section[feet$arc], count = j$count[feet$arc],
     strand = j$strand[feet$arc],
-    width = px_to_linewidth(j$strokeWidth[feet$arc]))
+    width = px_to_linewidth(j$stroke_width[feet$arc]))
   rbind(arcs, ticks[names(arcs)])
 }
 
-# The junctions band's y axis: an arc's `arcHeight` is its apex as a fraction
+# The junctions band's y axis: an arc's `arc_height` is its apex as a fraction
 # of the band, which leaves this much of itself above the tallest
 JUNCTION_BAND_TOP <- 1.08
 
