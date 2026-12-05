@@ -214,7 +214,9 @@ region, in the order the display paints them, the fewest reads first:
 \code{start}, \code{end}, \code{start_region} and \code{end_region} (the region each end
 lies in, counted as \code{region} is, \code{NA} for an end in no region; \code{region}
 is the one the junction draws in, its start's, else its end's, else
-the first it crosses),
+the first it crosses; \code{chrom} is the contig its \code{start} is on, which
+is not that region's where the junction draws in its end's, and is in
+the file's spelling where no region names it),
 \code{count} (the reads supporting it), \code{strand} (1, -1, or 0 where neither
 the reads' tags nor the splice motif says) and \code{motif} (\code{"GT-AG (canonical)"}, \code{"non-canonical"}, or \code{""} where the region's sequence
 does not cover both ends), \code{shown} (whether the display draws it:
@@ -267,7 +269,8 @@ take its \code{row} and \code{section} from \code{reads} when drawn, so reassign
 \code{reads$row} moves them; assigning \code{reads} drops the marks of the reads it
 leaves out. The other tables have \code{section}, a factor in stacking
 order, each section's rows starting at 0. Every table has the 1-based
-\code{region} each row was read in, with its \code{chrom}, and every mark table
+\code{region} each row was read in, with its \code{chrom} (a junction's is its
+start's), and every mark table
 \code{color}, the color the display paints the mark. The coverage band's
 tables, the junctions and the arcs count every read the engine read and
 stay as they were when \code{reads} is filtered: filter with \code{display = list(filter = ...)} to recompute them. \code{fade} is the share of the depth a mark's site holds, zeroed

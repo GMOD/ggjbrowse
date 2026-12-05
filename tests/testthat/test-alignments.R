@@ -1034,6 +1034,7 @@ test_that("a junction whose start lies in no region keeps its own contig, names 
     start_region = NA_integer_, end_region = 1L, region = 1L, shown = FALSE))
   expect_equal(nrow(bam$junctions), 0)
   expect_type(bam$junctions$start_region, "integer")
+  expect_type(bam$junctions$chrom, "character")
 })
 
 test_that("the read-connection band's arcs draw no breakend feet, a split read's included, as JBrowse's Per-read arcs draw none", {

@@ -204,7 +204,9 @@ alignments_adapter <- function(file, index) {
 #'     `start`, `end`, `start_region` and `end_region` (the region each end
 #'     lies in, counted as `region` is, `NA` for an end in no region; `region`
 #'     is the one the junction draws in, its start's, else its end's, else
-#'     the first it crosses),
+#'     the first it crosses; `chrom` is the contig its `start` is on, which
+#'     is not that region's where the junction draws in its end's, and is in
+#'     the file's spelling where no region names it),
 #'     `count` (the reads supporting it), `strand` (1, -1, or 0 where neither
 #'     the reads' tags nor the splice motif says) and `motif` (`"GT-AG
 #'     (canonical)"`, `"non-canonical"`, or `""` where the region's sequence
@@ -257,7 +259,8 @@ alignments_adapter <- function(file, index) {
 #'   `reads$row` moves them; assigning `reads` drops the marks of the reads it
 #'   leaves out. The other tables have `section`, a factor in stacking
 #'   order, each section's rows starting at 0. Every table has the 1-based
-#'   `region` each row was read in, with its `chrom`, and every mark table
+#'   `region` each row was read in, with its `chrom` (a junction's is its
+#'   start's), and every mark table
 #'   `color`, the color the display paints the mark. The coverage band's
 #'   tables, the junctions and the arcs count every read the engine read and
 #'   stay as they were when `reads` is filtered: filter with `display =
@@ -304,7 +307,8 @@ jbrowse_alignments <- function(file, region = NULL, display = NULL,
   contigs <- unlist(t$readAs$refName)
   x$junctions$region <- junction_region(x$junctions, contigs, regions)
   named <- regions$chrom[match(x$junctions$refName, contigs)]
-  start_chrom <- ifelse(is.na(named), x$junctions$refName, named)
+  start_chrom <- as.character(ifelse(is.na(named), x$junctions$refName,
+    named))
   x$junctions$refName <- NULL
   x <- in_one_call(x, regions, t, width)
   x$junctions$chrom <- start_chrom

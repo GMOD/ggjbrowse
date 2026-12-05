@@ -90,7 +90,9 @@ resolved config it decided from:
   region's. It is shown only
   where the regions hold both its ends: `start_region` and `end_region` name
   the region each end lies in, counted as `region` is, and are `NA` for an
-  end in none. It has no span, so its `arcHeight`
+  end in none. A junction's `chrom` is the contig its `start` is on, also
+  where no region holds that start and it is listed in its end's region. It
+  has no span, so its `arcHeight`
   is 0 and its dome rises half as high as its feet lie apart in the figure,
   up to the band's top, as JBrowse draws it.
 - `allele_coverage$shown` marks the alleles the coverage band stacks, by
