@@ -97,6 +97,15 @@ test_that("one value in a slot the schema types as a list reads as that list", {
   expect_false("gene" %in% kept$features$type)
 })
 
+test_that("one predicate in a slot the schema types as a list of them reads as that list", {
+  lone <- jbrowse_features(gff, "ctgA:1-25,000", display = list(
+    filter = list(field = "type", oneOf = "gene")))
+  listed <- jbrowse_features(gff, "ctgA:1-25,000", display = list(
+    filter = list(list(field = "type", oneOf = "gene"))))
+  expect_gt(nrow(lone$features), 0)
+  expect_identical(lone$features, listed$features)
+})
+
 test_that("a fitted track gives up what the browser gives up to fit it", {
   fit <- jbrowse_features(gff, "ctgA:1-25,000",
     display = list(heightMode = "fit", height = 100))

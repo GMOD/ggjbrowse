@@ -5,6 +5,11 @@
   list had drifted. `display = list(sort = "length")` on alignments sorts
   by length; it stopped with "AlignmentsSort takes field, pos, refName and
   within, not ["length"]".
+- One predicate written as a named list in `display`'s `filter`, such as
+  `filter = list(field = "type", oneOf = "gene")`, reads as the list of one
+  the config types it, as do a lone entry in any slot the schema types as a
+  list of objects (`encoding$y$rules`, `marks`, `transform`). It stopped with
+  "TypeError: r.forEach is not a function".
 
 - `junctions` and `arcs` name the region each end lies in as `start_region`
   and `end_region`, counted from 1 as `region` is and `NA` for an end in no

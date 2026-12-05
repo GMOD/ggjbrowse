@@ -286,8 +286,10 @@ ARRAY_SLOTS <- union(SCHEMA_ARRAY_SLOTS, c("oneOf", "noneOf", "range"))
 
 # A config with each unnamed vector but a logical in an ARRAY_SLOTS slot a JSON
 # array however many values it holds, where jsonlite would write one as a
-# scalar, and each named vector a JSON object, where jsonlite would drop its
-# names, so `rows$colors = c(HG002 = "red")` is a map
+# scalar, each named list in a SCHEMA_OBJECT_ARRAY_SLOTS slot a list of one,
+# so a lone `filter = list(field = "type", oneOf = "gene")` is the one entry
+# of the list the slot takes, and each named vector a JSON object, where
+# jsonlite would drop its names, so `rows$colors = c(HG002 = "red")` is a map
 json_arrays <- function(x) {
   if (inherits(x, "AsIs")) return(x)
   if (is.atomic(x) && !is.null(names(x))) return(as.list(x))
@@ -298,6 +300,13 @@ json_arrays <- function(x) {
     if (is.atomic(value) && !is.logical(value) && length(value) &&
       is.null(names(value))) {
       x[[slot]] <- I(value)
+    }
+  }
+  for (slot in intersect(names(x), SCHEMA_OBJECT_ARRAY_SLOTS)) {
+    value <- x[[slot]]
+    if (is.list(value) && !inherits(value, "AsIs") && length(value) &&
+      !is.null(names(value))) {
+      x[[slot]] <- list(value)
     }
   }
   x
