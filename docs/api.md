@@ -103,7 +103,8 @@ Every table has a `region` column, the 1-based row of `regions` each row was
 read in, and a table with coordinates of its own has `chrom`. A record read
 in two regions is listed in each, its copies sharing its key. The contig is
 `chrom`, as in a BED file and the `regions` frame, where JBrowse's configs
-say `refName`; a junction's other end is `end_chrom`.
+say `refName`; a junction's other end is `end_chrom`. A `strand` is 1, -1, or 0
+where none is known, as a display's config writes it, not `+` and `-`.
 
 A comparative table names a region per axis: a ribbon's `query_region` and
 `target_region`, a segment's `x_region` and `y_region`, a multi-way
