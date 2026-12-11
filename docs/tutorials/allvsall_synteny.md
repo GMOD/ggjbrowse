@@ -6,16 +6,16 @@ Strains of one bacterial species share most of their chromosome and differ by
 gene islands one strain picked up and by stretches that flipped. One minimap2
 run aligns every strain against every other and writes a single all-vs-all PAF.
 We'll read that PAF for five _E. coli_ strains in R: stack the strains with
-ggjbrowse, measure how much of each pair aligns and at what identity, find which
-strains lack K-12's phenylacetate (paa) operon, find the Shiga-toxin genes in
-the stretch of Sakai with no alignment to K-12, and locate IAI39's inversions.
+ggjbrowse, measure how much of each pair aligns and at what identity, find the
+Shiga-toxin genes in the stretch of Sakai with no alignment to K-12, and locate
+IAI39's inversions.
 
 - **In:** the all-vs-all PAF, each strain's FASTA index and RefSeq genes.
 - **Out:** a stack of the five strains, an identity and coverage table for the
-  ten pairs, and tables of the paa operon's coverage, the Shiga-toxin island
-  and IAI39's inverted segments, with ggplot figures of each.
-- **The check:** the website page's statements about the paa operon, the
-  Shiga-toxin genes and IAI39 against the tables, and a count of the PAF's
+  ten pairs, and tables of the Shiga-toxin island and IAI39's inverted
+  segments, with ggplot figures of each.
+- **The check:** the website page's statements about the Shiga-toxin genes and
+  IAI39 against the tables, and a count of the PAF's
   records between two strains against the pair tables.
 
 The same analysis in the JBrowse app is the
@@ -265,84 +265,6 @@ alignments |>
 
 ![K-12 against each other strain, each alignment a line at its identity along K-12: NCTC86's lines sit near 100% across the chromosome, and the other strains' lines spread from about 90% to 100%](figures/allvsall_synteny-identity-plot-1.png)
 
-## The paa operon
-
-The website's one-vs-all figure shows K-12's phenylacetate (paa) operon, where some strains
-stop at the shaded edge and NCTC86 runs through.
-
-K-12's RefSeq genes give the operon's span, from _paaZ_ to _paaY_. For each
-other strain, we'll count the operon's bases its alignments cover, and find
-where its alignments of 2 kb and over stop on either side:
-
-
-``` r
-paa_locus <- "chr:1,380,001-1,540,000"
-operon <- genes("K12", paa_locus)$features |>
-  filter(startsWith(name, "paa")) |>
-  select(name, start, end, strand)
-span <- c(start = min(operon$start), end = max(operon$end))
-operon$name
-#>  [1] "paaZ" "paaA" "paaB" "paaC" "paaD" "paaE" "paaF" "paaG" "paaH" "paaI"
-#> [11] "paaJ" "paaK" "paaX" "paaY"
-
-k12_pairs <- filter(alignments, first == "K12")
-covered <- k12_pairs |>
-  filter(query_end > span[["start"]], query_start < span[["end"]]) |>
-  summarise(covered = union_bp(pmax(query_start, span[["start"]]),
-    pmin(query_end, span[["end"]])), .by = second)
-flanks <- k12_pairs |>
-  filter(length >= 2000) |>
-  summarise(
-    stops = max(query_end[query_end <= span[["start"]]]),
-    resumes = min(query_start[query_start >= span[["end"]]]),
-    .by = second)
-paa <- tibble(strain = strains[-1]) |>
-  left_join(covered, by = c(strain = "second")) |>
-  left_join(flanks, by = c(strain = "second")) |>
-  mutate(covered = coalesce(covered, 0),
-    share = covered / (span[["end"]] - span[["start"]]))
-paa
-#> # A tibble: 4 × 5
-#>   strain covered   stops resumes share
-#>   <chr>    <dbl>   <int>   <int> <dbl>
-#> 1 Sakai        0 1446100 1472702     0
-#> 2 CFT073       0 1446270 1477575     0
-#> 3 NCTC86   13465 1411941 1470515     1
-#> 4 IAI39        0 1446143 1472903     0
-```
-
-The operon spans 13.5 kb of K-12, and NCTC86's alignments cover all of it. Sakai's, CFT073's and IAI39's
-alignments stop within 200 bp of each other at about 1,446,100, 5 kb before
-_paaZ_, and resume 7 kb to 13 kb past _paaY_.
-
-The stack below puts NCTC86 next to K-12, so its ribbon runs through the operon,
-whose genes are drawn over the anchor lane. Each ribbon joins two adjacent
-lanes, so the white gap under NCTC86 is the stretch Sakai lacks:
-
-
-``` r
-paa_stack <- jbrowse_multiway(ava, paa_locus, "K12",
-  lanes = c("NCTC86", "Sakai", "CFT073", "IAI39"),
-  display = list(ribbons = list(encoding = list(color = list(field = "strand")))))
-paa_stack$lanes |> select(assembly, locus, flipped)
-#>   assembly                   locus flipped
-#> 1      K12 chr:1,380,001-1,540,000   FALSE
-#> 2   NCTC86 chr:1,643,407-1,803,405   FALSE
-#> 3    Sakai chr:1,895,903-2,055,901   FALSE
-#> 4   CFT073 chr:1,593,579-1,734,766   FALSE
-#> 5    IAI39 chr:1,718,406-1,878,405   FALSE
-paa_genes <- genes("K12", paa_locus, display = list(displayMode = "collapsed",
-  filter = list(list(field = "name", oneOf = as.list(operon$name))),
-  labels = list(name = list(show = FALSE), description = list(show = FALSE))))
-```
-
-
-``` r
-autoplot(paa_stack, above = list(`paa operon` = paa_genes))
-```
-
-![160 kb around K-12's paa operon, its genes above the K-12 lane: NCTC86's ribbon runs through the operon, and the lanes below NCTC86 have no ribbon across the 26 kb stretch that holds it](figures/allvsall_synteny-paa-stack-plot-1.png)
-
 ## The Shiga-toxin island in Sakai
 
 The website reads the K-12 row at `chr:1,026,000-1,126,000` and the Sakai row
@@ -490,10 +412,8 @@ the dotplot shows as the downhill lines far off the diagonal.
 
 ## The check
 
-The website page makes three statements the tables can test:
+The website page makes two statements the tables can test:
 
-- NCTC86's alignments run through K-12's paa operon, and other strains stop at
-  its edge.
 - The stretch of Sakai right of the ribbon, which holds _stx2A_ and _stx2B_,
   has no alignment to K-12.
 - The inversions are IAI39's.
@@ -513,26 +433,22 @@ sample_of <- function(column) {
 between_strains <- sum(sample_of(1) != sample_of(6))
 
 cat(sprintf(paste0(
-  "paa operon covered: %s\n",
   "K-12 alignments over stx2A or stx2B: %d\n",
   "pairs with a reversed run of 100 kb or more: %s\n",
   "records between two strains: %d in the PAF, %d in the pair tables\n"),
-  paste0(paa$strain, " ", round(100 * paa$share), "%", collapse = ", "),
   sum(k12_sakai$target_end > min(stx$start) &
     k12_sakai$target_start < max(stx$end)),
   paste(unique(paste(reversed$first, reversed$second, sep = "-")),
     collapse = ", "),
   between_strains, nrow(alignments)))
-#> paa operon covered: Sakai 0%, CFT073 0%, NCTC86 100%, IAI39 0%
 #> K-12 alignments over stx2A or stx2B: 0
 #> pairs with a reversed run of 100 kb or more: K12-IAI39, Sakai-IAI39, CFT073-IAI39, NCTC86-IAI39
 #> records between two strains: 6124 in the PAF, 6124 in the pair tables
 ```
 
-NCTC86 covers the whole operon and the other three strains none of it, no K-12
-alignment reaches the Shiga-toxin genes, and the only pairs with a reversed run
-are IAI39's four. The ten pair tables hold as many records as the PAF has between
-two strains.
+No K-12 alignment reaches the Shiga-toxin genes, and the only pairs with a
+reversed run are IAI39's four. The ten pair tables hold as many records as the
+PAF has between two strains.
 
 ## Reproduce it end to end
 
@@ -561,7 +477,7 @@ NCBI's `datasets` CLI, minimap2, samtools, htslib and the JBrowse CLI:
 - `whole()` gives one contig per strain here. With several, `jbrowse_synteny()`
   lays them end to end on each row, and `union_bp()` takes intervals on one
   contig, so group by `query_chrom` or `target_chrom` as well.
-- Change `paa_locus` and `operon` for any island of one strain, and the
+- Change `k12_window` and `sakai_window` for any island of one strain, and the
   `length` and `gap` thresholds in `runs_of()` for smaller inversions.
 
 ## See also
