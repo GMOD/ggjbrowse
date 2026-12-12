@@ -336,7 +336,7 @@ test_that("rows take their samples file's colors under rows$color, keyed by the 
     samples = extdata("dog10k_amy2b_samples.tsv"),
     display = list(rows = list(color = list(field = "group"))))
   expect_equal(attr(v$keys$rows, "title"), "Group")
-  expect_equal(v$keys$rows$label, c("Breed dog", "Village dog", "Gray wolf"))
+  expect_equal(v$keys$rows$label, c("Breed dog", "Gray wolf", "Village dog"))
   expect_setequal(as.character(unique(v$rows$color)),
     as.character(v$keys$rows$color))
   built <- ggplot_build(autoplot(v))
