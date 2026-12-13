@@ -74,7 +74,7 @@ hosted PAF record for record.
 ## Reading the PAF in R
 
 The website's identity track reads jbrowse.org's copy of the PAF through
-`MultiGenomePAFAdapter`, listing the five strains:
+`PAFAdapter`, listing the five strains:
 
 <!-- jbrowse
 chunk: track
@@ -380,7 +380,7 @@ replace:
 - Name each sequence `sample#haplotype#contig` before aligning, as the
   `minimap2` chunk does, and set `ava$uri` to your PAF and `ava$assemblyNames`
   to your samples. `jbrowse make-pif` indexes a large PAF, and the readers take
-  the `.pif.gz` with a `MultiGenomeIndexedPAFAdapter` config.
+  the `.pif.gz` with a `PIFAdapter` config.
 - Point `genomes` at your FASTAs, each with its `.fai` beside it, for the
   contig lengths, and `genes()` at your annotation.
 - `whole()` gives one contig per strain here. With several, `jbrowse_synteny()`
