@@ -518,7 +518,7 @@ test_that("an axis on an assembly a multi-genome file's sides leave out takes th
   writeLines(c(hit("A#1#chr", 1000, "B#1#chr", 1100),
     hit("A#1#chr", 1000, "C#1#chr", 1200),
     hit("B#1#chr", 1100, "C#1#chr", 1200)), paf)
-  ava <- list(type = "MultiGenomePAFAdapter", uri = paf,
+  ava <- list(type = "PAFAdapter", uri = paf,
     assemblyNames = c("A", "B", "C"))
   whole <- jbrowse_synteny(ava, assemblies = list(a, c3))
   expect_equal(whole$regions$assembly, c("A", "C"))

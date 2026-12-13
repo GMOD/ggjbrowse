@@ -146,7 +146,7 @@ multiway_args <- function(genomes) {
       genome, genome))))
   liftover <- function(genome, assembly) {
     pif <- inst(sprintf("hg38To%s.over.pif.gz", genome))
-    list(type = "PairwiseIndexedPAFAdapter", pifGzLocation = local_file(pif),
+    list(type = "PIFAdapter", pifGzLocation = local_file(pif),
       index = list(location = local_file(paste0(pif, ".csi")),
         indexType = "CSI"),
       assemblyNames = c(assembly, "hg38"))
@@ -540,7 +540,7 @@ autoplot(s, above = gene_track("hg002_mat_genes.gff3.gz", "chr8_MATERNAL"),
     jbrowse = c(multiway_args(c("panTro6", "gorGor6", "ponAbe3")), "--loc",
       "chr17:7,400,001-7,700,000"),
     r = r"-(
-liftover <- function(genome, assembly) list(type = "PairwiseIndexedPAFAdapter",
+liftover <- function(genome, assembly) list(type = "PIFAdapter",
   pifGzLocation = list(uri = e(sprintf("hg38To%s.over.pif.gz", genome))),
   index = list(
     location = list(uri = e(sprintf("hg38To%s.over.pif.gz.csi", genome))),

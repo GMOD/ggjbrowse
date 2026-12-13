@@ -63,7 +63,7 @@
         "type": "MultiPairwiseSyntenyAdapter",
         "adapters": [
           {
-            "type": "PairwiseIndexedPAFAdapter",
+            "type": "PIFAdapter",
             "pifGzLocation": {
               "localPath": "../../inst/extdata/hg38ToPanTro6.over.pif.gz",
               "locationType": "LocalPathLocation"
@@ -78,7 +78,7 @@
             "assemblyNames": ["panTro6", "hg38"]
           },
           {
-            "type": "PairwiseIndexedPAFAdapter",
+            "type": "PIFAdapter",
             "pifGzLocation": {
               "localPath": "../../inst/extdata/hg38ToGorGor6.over.pif.gz",
               "locationType": "LocalPathLocation"
@@ -93,7 +93,7 @@
             "assemblyNames": ["gorGor6", "hg38"]
           },
           {
-            "type": "PairwiseIndexedPAFAdapter",
+            "type": "PIFAdapter",
             "pifGzLocation": {
               "localPath": "../../inst/extdata/hg38ToPonAbe3.over.pif.gz",
               "locationType": "LocalPathLocation"

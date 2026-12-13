@@ -39,7 +39,7 @@ bottom; x is the view's pixels.
 }
 \examples{
 e <- function(f) system.file("extdata", f, package = "ggjbrowse")
-liftover <- function(genome, assembly) list(type = "PairwiseIndexedPAFAdapter",
+liftover <- function(genome, assembly) list(type = "PIFAdapter",
   pifGzLocation = list(uri = e(sprintf("hg38To\%s.over.pif.gz", genome))),
   index = list(location = list(uri = e(sprintf("hg38To\%s.over.pif.gz.csi",
     genome))), indexType = "CSI"), assemblyNames = c(assembly, "hg38"))

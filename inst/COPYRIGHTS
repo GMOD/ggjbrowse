@@ -7,7 +7,7 @@ the JBrowse authors) with the packages below, minified.
 - Each package's source is on npm under its name and version
 - The Apache-2.0 text: https://www.apache.org/licenses/LICENSE-2.0
 
-- @babel/runtime 7.29.17
+- @babel/runtime 7.29.19
   License: MIT
   Copyright: Copyright (c) 2014-present Sebastian McKenzie and other contributors
 - @emotion/cache 11.14.0
@@ -214,7 +214,7 @@ the JBrowse authors) with the packages below, minified.
 - dompurify 3.5.1
   License: (MPL-2.0 OR Apache-2.0)
   Copyright: Dr.-Ing. Mario Heiderich, Cure53
-- generic-filehandle2 2.7.2
+- generic-filehandle2 2.7.3
   License: MIT
   Copyright: Colin Diesh
 - hoist-non-react-statics 3.3.2

@@ -20,7 +20,7 @@ jbrowse_multiway(
 \item{file}{an all-vs-all PAF (plain or gzipped) whose sequences are named
 \code{sample#haplotype#contig} (PanSN), or the same as an indexed \code{.pif.gz},
 a path or a URL; or a JBrowse multi-genome synteny track's \code{adapter}
-config, as a list, such as a \code{MultiGenomePAFAdapter} declaring its
+config, as a list, such as a \code{PAFAdapter} declaring its
 \code{attributeColumns}, an \code{MCScanBlocksAdapter} or a
 \code{MultiPairwiseSyntenyAdapter}}
 
@@ -118,7 +118,7 @@ view's pixels, where each lane's frame places them.
 }
 \examples{
 e <- function(f) system.file("extdata", f, package = "ggjbrowse")
-liftover <- function(genome, assembly) list(type = "PairwiseIndexedPAFAdapter",
+liftover <- function(genome, assembly) list(type = "PIFAdapter",
   pifGzLocation = list(uri = e(sprintf("hg38To\%s.over.pif.gz", genome))),
   index = list(location = list(uri = e(sprintf("hg38To\%s.over.pif.gz.csi",
     genome))), indexType = "CSI"), assemblyNames = c(assembly, "hg38"))

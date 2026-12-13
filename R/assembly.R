@@ -130,10 +130,10 @@ jbrowse_contigs <- function(x, assembly = NULL, index = NULL) {
     contigs)
 }
 
-PAIRWISE_ADAPTERS <- c("PAFAdapter", "PairwiseIndexedPAFAdapter",
-  "DeltaAdapter", "ChainAdapter", "MashMapAdapter", "MCScanAnchorsAdapter",
-  "MCScanSimpleAnchorsAdapter", "MCScanBlocksAdapter", "BlastTabularAdapter",
-  "MultiPairwiseSyntenyAdapter")
+PAIRWISE_ADAPTERS <- c("PAFAdapter", "PIFAdapter",
+  "PairwiseIndexedPAFAdapter", "DeltaAdapter", "ChainAdapter", "MashMapAdapter",
+  "MCScanAnchorsAdapter", "MCScanSimpleAnchorsAdapter", "MCScanBlocksAdapter",
+  "BlastTabularAdapter", "MultiPairwiseSyntenyAdapter")
 
 # Whether `x` is an assembly, a pairwise alignment file or a linear file:
 # a list by its adapter `type`, which an assembly config lacks, and a path by

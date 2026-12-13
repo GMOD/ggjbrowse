@@ -3,9 +3,9 @@
 # indexed as a PIF
 multiway_adapter <- function(file, index) {
   guess_adapter(file, index, list(
-    list(pattern = "\\.paf(\\.b?gz)?$", type = "MultiGenomePAFAdapter",
+    list(pattern = "\\.paf(\\.b?gz)?$", type = "PAFAdapter",
       slot = "pafLocation"),
-    list(pattern = "\\.pif\\.b?gz$", type = "MultiGenomeIndexedPAFAdapter",
+    list(pattern = "\\.pif\\.b?gz$", type = "PIFAdapter",
       slot = "pifGzLocation", index = "TBI")),
     "an all-vs-all .paf (optionally .gz) or a .pif.gz with its index")
 }
@@ -60,7 +60,7 @@ lane_pin <- function(locus) {
 #' @param file an all-vs-all PAF (plain or gzipped) whose sequences are named
 #'   `sample#haplotype#contig` (PanSN), or the same as an indexed `.pif.gz`,
 #'   a path or a URL; or a JBrowse multi-genome synteny track's `adapter`
-#'   config, as a list, such as a `MultiGenomePAFAdapter` declaring its
+#'   config, as a list, such as a `PAFAdapter` declaring its
 #'   `attributeColumns`, an `MCScanBlocksAdapter` or a
 #'   `MultiPairwiseSyntenyAdapter`
 #' @param region the anchor lane's regions, drawn end to end: loci as
@@ -137,7 +137,7 @@ lane_pin <- function(locus) {
 #' @export
 #' @examples
 #' e <- function(f) system.file("extdata", f, package = "ggjbrowse")
-#' liftover <- function(genome, assembly) list(type = "PairwiseIndexedPAFAdapter",
+#' liftover <- function(genome, assembly) list(type = "PIFAdapter",
 #'   pifGzLocation = list(uri = e(sprintf("hg38To%s.over.pif.gz", genome))),
 #'   index = list(location = list(uri = e(sprintf("hg38To%s.over.pif.gz.csi",
 #'     genome))), indexType = "CSI"), assemblyNames = c(assembly, "hg38"))
@@ -330,7 +330,7 @@ multiway_feet <- function(r) {
 #' @export
 #' @examples
 #' e <- function(f) system.file("extdata", f, package = "ggjbrowse")
-#' liftover <- function(genome, assembly) list(type = "PairwiseIndexedPAFAdapter",
+#' liftover <- function(genome, assembly) list(type = "PIFAdapter",
 #'   pifGzLocation = list(uri = e(sprintf("hg38To%s.over.pif.gz", genome))),
 #'   index = list(location = list(uri = e(sprintf("hg38To%s.over.pif.gz.csi",
 #'     genome))), indexType = "CSI"), assemblyNames = c(assembly, "hg38"))
@@ -493,7 +493,7 @@ lane_band <- function(track, x, lane, where) {
 #' @exportS3Method ggplot2::autoplot
 #' @examples
 #' e <- function(f) system.file("extdata", f, package = "ggjbrowse")
-#' liftover <- function(genome, assembly) list(type = "PairwiseIndexedPAFAdapter",
+#' liftover <- function(genome, assembly) list(type = "PIFAdapter",
 #'   pifGzLocation = list(uri = e(sprintf("hg38To%s.over.pif.gz", genome))),
 #'   index = list(location = list(uri = e(sprintf("hg38To%s.over.pif.gz.csi",
 #'     genome))), indexType = "CSI"), assemblyNames = c(assembly, "hg38"))

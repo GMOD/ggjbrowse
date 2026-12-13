@@ -689,7 +689,7 @@ jb2export --config gallery/jb2export/synteny_genes.config.json \
 Each lane runs in its own genome's coordinates, every liftOver ribbon in hg38's orientation, with gaps where a genome lacks sequence the one above has.
 
 ```r
-liftover <- function(genome, assembly) list(type = "PairwiseIndexedPAFAdapter",
+liftover <- function(genome, assembly) list(type = "PIFAdapter",
   pifGzLocation = list(uri = e(sprintf("hg38To%s.over.pif.gz", genome))),
   index = list(
     location = list(uri = e(sprintf("hg38To%s.over.pif.gz.csi", genome))),

@@ -103,7 +103,7 @@ test_that("an assembly config as a JBrowse config writes it serves as one", {
 test_that("a star of pairwise files lists its shared assembly's contigs and its first mate's", {
   local <- function(f) list(localPath = extdata(f),
     locationType = "LocalPathLocation")
-  pif <- function(f, mate) list(type = "PairwiseIndexedPAFAdapter",
+  pif <- function(f, mate) list(type = "PIFAdapter",
     pifGzLocation = local(f), index = list(location = local(paste0(f, ".csi")),
       indexType = "CSI"), assemblyNames = c(mate, "hg38"))
   star <- list(type = "MultiPairwiseSyntenyAdapter", adapters = list(

@@ -20,7 +20,7 @@ SYNTENY_FORMATS <- list(
     slot = "chainLocation"),
   list(pattern = "\\.out(\\.gz)?$", type = "MashMapAdapter",
     slot = "outLocation"),
-  list(pattern = "\\.pif\\.b?gz$", type = "PairwiseIndexedPAFAdapter",
+  list(pattern = "\\.pif\\.b?gz$", type = "PIFAdapter",
     slot = "pifGzLocation", index = "TBI"))
 
 # One axis of a comparative view for the engine: its regions, the assembly
