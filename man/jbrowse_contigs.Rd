@@ -40,9 +40,10 @@ it states: the regions a whole-genome \code{\link[=jbrowse_dotplot]{jbrowse_dotp
 either axis, the frame gives it the rows of its assembly, as a
 comparative result's \code{regions}, which adds \code{axis}, does. An adapter
 config over more than two assemblies lists two of them: the first two
-its \code{assemblyNames} names, else an \code{MCScanBlocksAdapter}'s first two
-\code{blockAssemblies}, else a \code{MultiPairwiseSyntenyAdapter}'s shared
-assembly and its first child's other one
+its \code{assemblyNames} names, else the \code{assemblyName}s of an
+\code{MCScanBlocksAdapter}'s first two \code{genomeColumns}, else a
+\code{MultiPairwiseSyntenyAdapter}'s shared assembly and its first child's
+other one
 }
 }
 \examples{

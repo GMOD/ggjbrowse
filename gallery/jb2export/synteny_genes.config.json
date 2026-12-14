@@ -68,7 +68,7 @@
         {
           "type": "LinearBasicDisplay",
           "displayId": "maternal genes-display",
-          "displayMode": "compact",
+          "compactness": "compact",
           "labels": {
             "name": {
               "show": false
@@ -106,7 +106,7 @@
         {
           "type": "LinearBasicDisplay",
           "displayId": "paternal genes-display",
-          "displayMode": "compact",
+          "compactness": "compact",
           "labels": {
             "name": {
               "show": false

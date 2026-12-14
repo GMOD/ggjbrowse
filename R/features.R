@@ -40,14 +40,15 @@ features_adapter <- function(file, index) {
 #' @param display the display's settings, as a track config's `displays`
 #'   entry writes them for a `LinearBasicDisplay`: a list with any of
 #'   `encoding = list(color = )` (`list(value = "purple")` for a constant, or
-#'   the color object's slots, such as `list(field = "type")`), `displayMode`
-#'   (`"normal"`, `"compact"`, `"superCompact"`, `"collapsed"`), `labels`
+#'   the color object's slots, such as `list(field = "type")`), `compactness`
+#'   (`"normal"`, `"compact"`, `"superCompact"`), `collapsed` (`TRUE` packs
+#'   every feature onto one row with its labels hidden), `labels`
 #'   (parts `name`, `description` and `subfeatures`, each with its `show`,
 #'   such as `list(description = list(show = FALSE))`; `name` and
 #'   `description` take a `field`, `subfeatures` a `placement` of `"auto"`,
 #'   `"below"` or `"overlay"` and the `field` a part's name reads, so a gene
 #'   named by `gene_name` names its transcripts by `transcript_name`),
-#'   `geneGlyphMode` (`"auto"`, `"all"`, `"representative"`),
+#'   `transcripts = list(mode = )` (`"auto"`, `"all"`, `"representative"`),
 #'   `utrs = list(encoding = list(color = ))`,
 #'   `mark = list(height = )`, `filter` (jexl expressions, and `"geneLike"`
 #'   for the genes alone), `chevrons = list(show = )`, `facet` (a field such as

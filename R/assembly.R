@@ -84,9 +84,10 @@ fasta_index <- function(reference, suffix) {
 #'   either axis, the frame gives it the rows of its assembly, as a
 #'   comparative result's `regions`, which adds `axis`, does. An adapter
 #'   config over more than two assemblies lists two of them: the first two
-#'   its `assemblyNames` names, else an `MCScanBlocksAdapter`'s first two
-#'   `blockAssemblies`, else a `MultiPairwiseSyntenyAdapter`'s shared
-#'   assembly and its first child's other one
+#'   its `assemblyNames` names, else the `assemblyName`s of an
+#'   `MCScanBlocksAdapter`'s first two `genomeColumns`, else a
+#'   `MultiPairwiseSyntenyAdapter`'s shared assembly and its first child's
+#'   other one
 #' @param x a [jbrowse_assembly()], an assembly as a JBrowse config's
 #'   `assemblies` entry writes it, or a FASTA or 2bit path or URL; or a
 #'   linear or pairwise file, a path or URL, or a JBrowse track's `adapter`

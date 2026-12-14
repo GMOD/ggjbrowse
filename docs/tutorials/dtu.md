@@ -297,7 +297,7 @@ this code writes, with a few more attributes and only the genes with a called
 transcript. `jbrowse_features()` reads it back:
 
 - **Given no region**, it reads the whole file, every contig the file lists.
-- **`geneGlyphMode = "all"`** keeps every isoform of a gene, where the display
+- **`transcripts = list(mode = "all")`** keeps every isoform of a gene, where the display
   would show fewer at this zoom.
 - **Each transcript's attributes** are columns of `subfeatures`, keyed as the
   file writes them. A GFF3 declares no types, so `dif` and the rest arrive as
@@ -311,7 +311,7 @@ library(dplyr)
 
 published <- "https://jbrowse.org/demos/dtu/dtu_muscle_vs_liver.gff3.gz"
 annotation <- jbrowse_features(published,
-  display = list(geneGlyphMode = "all"))
+  display = list(transcripts = list(mode = "all")))
 
 transcripts <- annotation$subfeatures |>
   filter(type == "transcript") |>

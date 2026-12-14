@@ -1,5 +1,9 @@
 # ggjbrowse (development version)
 
+- Docs, examples and tests spell `display` settings as jbrowse-components'
+  v5 config does, once the engine bundle follows it: `compactness` and
+  `collapsed` for `displayMode`, `transcripts = list(mode = )` for
+  `geneGlyphMode`.
 - A multi-way plot's ribbon key draws each ribbon chip faded to the ribbons'
   opacity over the band, as JBrowse's key does, once the engine bundle
   follows jbrowse-components 22c114f37c; a chip's color no longer equals

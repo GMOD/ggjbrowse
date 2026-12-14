@@ -35,14 +35,15 @@ file or contig is refused past 5 million rows in any one table}
 \item{display}{the display's settings, as a track config's \code{displays}
 entry writes them for a \code{LinearBasicDisplay}: a list with any of
 \code{encoding = list(color = )} (\code{list(value = "purple")} for a constant, or
-the color object's slots, such as \code{list(field = "type")}), \code{displayMode}
-(\code{"normal"}, \code{"compact"}, \code{"superCompact"}, \code{"collapsed"}), \code{labels}
+the color object's slots, such as \code{list(field = "type")}), \code{compactness}
+(\code{"normal"}, \code{"compact"}, \code{"superCompact"}), \code{collapsed} (\code{TRUE} packs
+every feature onto one row with its labels hidden), \code{labels}
 (parts \code{name}, \code{description} and \code{subfeatures}, each with its \code{show},
 such as \code{list(description = list(show = FALSE))}; \code{name} and
 \code{description} take a \code{field}, \code{subfeatures} a \code{placement} of \code{"auto"},
 \code{"below"} or \code{"overlay"} and the \code{field} a part's name reads, so a gene
 named by \code{gene_name} names its transcripts by \code{transcript_name}),
-\code{geneGlyphMode} (\code{"auto"}, \code{"all"}, \code{"representative"}),
+\code{transcripts = list(mode = )} (\code{"auto"}, \code{"all"}, \code{"representative"}),
 \code{utrs = list(encoding = list(color = ))},
 \code{mark = list(height = )}, \code{filter} (jexl expressions, and \code{"geneLike"}
 for the genes alone), \code{chevrons = list(show = )}, \code{facet} (a field such as

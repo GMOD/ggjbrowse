@@ -617,7 +617,7 @@ test_that("a display slot the schema refuses is named", {
     display = list(unit = "bogus")), "`display\\$unit` is \"bogus\"",
     class = "ggjbrowse_bad_display")
   expect_error(jbrowse_features(extdata("volvox.sort.gff3.gz"), "ctgA:1-400",
-    display = list(displayMode = "huge")), "`display\\$displayMode`",
+    display = list(compactness = "huge")), "`display\\$compactness`",
     class = "ggjbrowse_bad_display")
 })
 

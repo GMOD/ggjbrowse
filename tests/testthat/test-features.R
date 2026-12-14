@@ -37,7 +37,7 @@ test_that("a feature's parts read labels.subfeatures.field, not labels.name", {
 
 test_that("a chevron flattens to fit its row", {
   flat <- jbrowse_features(gff, "ctgA:1-25,000",
-    display = list(displayMode = "superCompact"))
+    display = list(compactness = "superCompact"))
   expect_gt(nrow(flat$chevrons), 0)
   expect_true(all(flat$chevrons$half_height < g$glyph$chevronHeight / 2))
   expect_true(all(g$chevrons$half_height == g$glyph$chevronHeight / 2))
@@ -379,7 +379,7 @@ test_that("features a config writes inline read as the same features in a file",
 
 test_that("a GFF3's attributes are columns keyed as the file writes them", {
   g <- jbrowse_features(extdata("gapdh_gencode.gff3.gz"), "chr12:6,534,201-6,538,700",
-     display = list(geneGlyphMode = "all"))
+     display = list(transcripts = list(mode = "all")))
   gapdh <- g$features[g$features$name == "GAPDH", ]
   expect_equal(gapdh$ID, "ENSG00000111640.15")
   expect_equal(gapdh$gene_name, "GAPDH")
@@ -396,7 +396,7 @@ test_that("a GFF3's attributes are columns keyed as the file writes them", {
 
 test_that("an exon names its transcript, so its box joins to it", {
   g <- jbrowse_features(extdata("gapdh_gencode.gff3.gz"), "chr12:6,534,201-6,538,700",
-     display = list(geneGlyphMode = "all"))
+     display = list(transcripts = list(mode = "all")))
   exons <- g$rects[!is.na(g$rects$subfeature), ]
   expect_gt(nrow(exons), nrow(g$subfeatures))
   tx <- g$subfeatures[exons$subfeature, ]

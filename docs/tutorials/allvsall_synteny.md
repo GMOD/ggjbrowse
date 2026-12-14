@@ -284,7 +284,7 @@ sakai_window <- "chr:1,205,000-1,305,000"
 island <- jbrowse_synteny(ava, k12_window, sakai_window,
   assemblies = c("K12", "Sakai"), labels = c(K12 = "K-12", Sakai = "Sakai"),
   display = list(encoding = list(color = list(field = "strand"))))
-unlabelled <- list(displayMode = "compact", filter = "geneLike",
+unlabelled <- list(compactness = "compact", filter = "geneLike",
   labels = list(name = list(show = FALSE), description = list(show = FALSE)))
 stx_only <- list(
   filter = list(list(field = "name", oneOf = list("stx2A", "stx2B"))),
