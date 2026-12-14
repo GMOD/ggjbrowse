@@ -173,8 +173,9 @@ test_that("an inversion draws as its records state it, its ribbons crossed", {
   crossed <- sign(r$upper_x2 - r$upper_x1) != sign(r$lower_x2 - r$lower_x1)
   inverted <- inv$keys$ribbons$color[
     inv$keys$ribbons$label == "Inverted vs lane above"]
+  expect_length(inverted, 1)
   expect_true(any(crossed))
-  expect_equal(crossed, r$color == inverted)
+  expect_equal(crossed, r$color == r$color[which(crossed)[1]])
   expect_s3_class(ggplot2::ggplot_build(autoplot(inv)), "ggplot_built")
 })
 

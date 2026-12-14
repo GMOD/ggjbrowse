@@ -1,5 +1,9 @@
 # ggjbrowse (development version)
 
+- A multi-way plot's ribbon key draws each ribbon chip faded to the ribbons'
+  opacity over the band, as JBrowse's key does, once the engine bundle
+  follows jbrowse-components 22c114f37c; a chip's color no longer equals
+  its ribbons' raw ink.
 - The config slots one string or number reads as a list of are those
   jbrowse-components' config schema types as lists, where a hand-written
   list had drifted. `display = list(sort = "length")` on alignments sorts
