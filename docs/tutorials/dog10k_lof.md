@@ -74,7 +74,7 @@ library(dplyr)
 library(readr)
 library(ggplot2)
 
-twobit <- "https://hgdownload.soe.ucsc.edu/goldenPath/canFam4/bigZips/canFam4.2bit"
+twobit <- "https://jbrowse.org/demos/dog10k/canFam4.2bit"
 refseq <- paste0("https://api.genome.ucsc.edu/getData/track?genome=canFam4;",
   "track=ncbiRefSeqCurated;chrom=chr30;start=38258000;end=38265000")
 window <- c(start = 38258000, end = 38265000)

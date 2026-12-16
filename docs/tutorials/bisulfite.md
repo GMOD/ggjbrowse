@@ -154,7 +154,7 @@ on, `NC_003070.9:4,398,001-4,412,000`. It holds the gene AT1G12930
 (RefSeq `NM_101164.5`) on the left and a transposon on the right.
 
 - **`assembly`:** a CRAM stores its reads against a reference, here TAIR10's
-  2bit from the UCSC genome browser. A BAM needs it only for `bisulfite`
+  chromosome 1 as an indexed FASTA. A BAM needs it only for `bisulfite`
   coloring, which reads each cytosine's context off the reference.
 - **`display`:** the alignments track's settings, spelled as a JBrowse track
   config spells its `displayDefaults`.
@@ -164,12 +164,12 @@ on, `NC_003070.9:4,398,001-4,412,000`. It holds the gene AT1G12930
 library(ggjbrowse)
 library(ggplot2)
 
-tair10 <- "https://hgdownload.soe.ucsc.edu/hubs/GCF/000/001/735/GCF_000001735.4"
-tair10_2bit <- file.path(tair10, "GCF_000001735.4.2bit")
-cram <- "https://jbrowse.org/demos/bisulfite/arabidopsis_wgbs_bisulfite.cram"
+demos <- "https://jbrowse.org/demos/bisulfite"
+tair10 <- file.path(demos, "arabidopsis_chr1.fa")
+cram <- file.path(demos, "arabidopsis_wgbs_bisulfite.cram")
 locus <- "NC_003070.9:4,398,001-4,412,000"
 
-cg <- jbrowse_alignments(cram, locus, assembly = tair10_2bit,
+cg <- jbrowse_alignments(cram, locus, assembly = tair10,
   display = list(pileup = list(bases = list(show = TRUE,
     encoding = list(color = "bisulfite"),
     filter = list(list(field = "context", oneOf = "CG"))))))
@@ -227,8 +227,8 @@ We'll read each context into its own result, so each draws as its own pileup,
 and the TAIR10 genome hub's RefSeq genes and RepeatMasker annotation beside
 them:
 
-- **Genes and repeats:** `jbrowse_features()` reads the hub's BigBed files by
-  URL.
+- **Genes and repeats:** `jbrowse_features()` reads the TAIR10 hub's BigBed
+  files by URL.
 - **Long repeats only:** RepeatMasker's table is a data frame, so `subset()`
   keeps repeats longer than 1 kb, which drops the short simple repeats and keeps
   the LTR retrotransposon `META1_LTR#LTR/Copia`. No RefSeq transcript overlaps
@@ -237,7 +237,7 @@ them:
 
 
 ``` r
-bbi <- file.path(tair10, "bbi", "GCF_000001735.4_TAIR10.1.")
+bbi <- file.path(demos, "GCF_000001735.4_TAIR10.1.")
 genes <- jbrowse_features(paste0(bbi, "ncbiRefSeq.bb"), locus)
 repeats <- jbrowse_features(paste0(bbi, "rmsk.bb"), locus)
 subset(repeats$features, end - start > 1000, c(name, start, end))
@@ -246,7 +246,7 @@ subset(repeats$features, end - start > 1000, c(name, start, end))
 
 contexts <- c("CG", "CHG", "CHH")
 reads <- lapply(contexts, function(context)
-  jbrowse_alignments(cram, locus, assembly = tair10_2bit,
+  jbrowse_alignments(cram, locus, assembly = tair10,
     display = list(pileup = list(bases = list(show = TRUE,
       encoding = list(color = "bisulfite"),
       filter = list(list(field = "context", oneOf = context)))))))
@@ -286,7 +286,7 @@ regions <- data.frame(
   region = c("gene body AT1G12930", "silenced element"),
   from = c(4398322, 4406000), to = c(4405669, 4410000))
 
-calls <- jbrowse_alignments(cram, locus, assembly = tair10_2bit,
+calls <- jbrowse_alignments(cram, locus, assembly = tair10,
   display = list(pileup = list(bases = list(show = TRUE,
     encoding = list(color = "bisulfite"),
     unmodified = list(show = TRUE),
