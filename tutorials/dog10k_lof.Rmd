@@ -13,7 +13,7 @@ ggplot2, with the wild canids as the control. A copy-number figure then shows
 the gene's expansion across the same animals.
 
 - **In:** the Dog10K SNV callset and sample table, the canFam4 reference, and
-  RefSeq's _CYP1A2_ exons.
+  RefSeq's _CYP1A2_ gene model.
 - **Out:** the stop codon's coordinate, a genotype matrix of 39 animals, a
   per-breed allele-frequency figure and a copy-number figure.
 - **The check:** the callset's own allele count at the stop site, which the
@@ -27,8 +27,7 @@ The same analysis in the JBrowse app is the
 In R:
 
 ```r
-install.packages(c("remotes", "ggplot2", "dplyr", "tidyr", "readr",
-  "jsonlite"))
+install.packages(c("remotes", "ggplot2", "dplyr", "tidyr", "readr"))
 remotes::install_github("GMOD/ggjbrowse")
 ```
 
@@ -58,12 +57,15 @@ only:
   - "The variant is p.Arg373Ter."
 replace:
   - from: "The build script rebuilds _CYP1A2_'s coding sequence\nfrom the reference and the RefSeq exon structure, translates it, and reports\ncodon 373:"
-    to: "We'll rebuild _CYP1A2_'s coding sequence from the reference and the\nRefSeq exon structure, then translate it to find codon 373."
+    to: "We'll translate _CYP1A2_'s RefSeq model over the reference to find\ncodon 373."
 -->
 
-`jbrowse_sequence()` reads the reference bases through JBrowse's own 2bit
-reader, and UCSC's REST API serves the exon structure. Each exon is clipped to
-the coding region, and the codons come out of a standard codon table:
+`jbrowse_features()` reads _CYP1A2_ from the RefSeq genes JBrowse hosts for
+canFam4. Given the 2bit as `assembly` and a base a pixel, it translates the
+coding sequence as the view's "Show amino acids" does: a row per codon with its
+span on the genome, and a row on each side of an intron that splits one. It
+does so only at a base a pixel or finer, so `width` matches the region's 7,000
+bp:
 
 ```{r derive}
 library(ggjbrowse)
@@ -72,36 +74,18 @@ library(readr)
 library(ggplot2)
 
 twobit <- "https://jbrowse.org/demos/dog10k/canFam4.2bit"
-refseq <- paste0("https://api.genome.ucsc.edu/getData/track?genome=canFam4;",
-  "track=ncbiRefSeqCurated;chrom=chr30;start=38258000;end=38265000")
-window <- c(start = 38258000, end = 38265000)
+refseq <- "https://jbrowse.org/ucsc/canFam4/ncbiRefSeqCurated.gff.gz"
+gene <- jbrowse_features(refseq, "chr30:38,258,001-38,265,000",
+  index = paste0(refseq, ".csi"), assembly = twobit, width = 7000)
+residues <- gene$amino_acids
 
-tx <- jsonlite::fromJSON(refseq)$ncbiRefSeqCurated |>
-  filter(startsWith(name, "NM_"))
-exons <- tibble(
-  start = as.integer(strsplit(tx$exonStarts, ",")[[1]]),
-  end = as.integer(strsplit(tx$exonEnds, ",")[[1]])) |>
-  mutate(start = pmax(start, tx$cdsStart), end = pmin(end, tx$cdsEnd)) |>
-  filter(start < end)
-
-reference <- strsplit(toupper(
-  jbrowse_sequence(twobit, data.frame(chrom = "chr30",
-    start = window[["start"]], end = window[["end"]]))), "")[[1]]
-position <- unlist(Map(seq, exons$start, exons$end - 1))
-cds <- paste(reference[position - window[["start"]] + 1], collapse = "")
-
-first <- c("T", "C", "A", "G")
-grid <- expand.grid(third = first, second = first, first = first)
-code <- setNames(
-  strsplit("FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",
-    "")[[1]],
-  paste0(grid$first, grid$second, grid$third))
-codons <- substring(cds, seq(1, nchar(cds) - 2, 3), seq(3, nchar(cds), 3))
-protein <- unname(code[codons])
-
-stop_site <- position[3 * 373 - 2] + 1
-cat(sprintf("%s CDS %d bp, %d codons\ncodon 373 = %s (%s) at chr30:%d\n",
-  tx$name, nchar(cds), length(codons), codons[373], protein[373], stop_site))
+residue <- filter(residues, protein_index == 373 - 1)
+stopifnot(nrow(residue) == 1)
+stop_site <- residue$start + 1
+cat(sprintf("%s: %d codons\ncodon 373 = %s (%s) at chr30:%d\n",
+  gene$subfeatures$name, max(residues$protein_index) + 1,
+  jbrowse_sequence(twobit, sprintf("chr30:%d-%d", stop_site, stop_site + 2)),
+  residue$amino_acid, stop_site))
 ```
 
 <!-- jbrowse
@@ -339,9 +323,9 @@ ticks <- distinct(rows, y, label)
 ggplot(rows) +
   geom_rect(aes(xmin = start, xmax = end, ymin = y - 0.45, ymax = y + 0.45,
     fill = call)) +
-  annotate("rect", xmin = min(exons$start), xmax = max(exons$end),
+  annotate("rect", xmin = min(residues$start), xmax = max(residues$end),
     ymin = max(rows$y) + 0.8, ymax = max(rows$y) + 1.2) +
-  annotate("text", x = min(exons$start) - 1500, y = max(rows$y) + 1,
+  annotate("text", x = min(residues$start) - 1500, y = max(rows$y) + 1,
     label = "CYP1A2", fontface = "italic", hjust = 1, size = 3.5) +
   scale_fill_manual(values = cn_palette, drop = FALSE) +
   scale_y_continuous(breaks = ticks$y, labels = ticks$label,
@@ -357,7 +341,7 @@ A table makes the same reading at the gene's coding start, one call per animal:
 
 ```{r copy-number-table}
 at_gene <- rows |>
-  filter(start <= min(exons$start), end > min(exons$start)) |>
+  filter(start <= min(residues$start), end > min(residues$start)) |>
   group_by(row) |>
   summarise(animals = n(), copy_numbers = paste(sort(unique(copyNumber)),
     collapse = ", "), .groups = "drop")
@@ -369,7 +353,7 @@ gene's coding start are:
 
 ```{r expansion-share}
 cohort |>
-  filter(start <= min(exons$start), end > min(exons$start)) |>
+  filter(start <= min(residues$start), end > min(residues$start)) |>
   summarise(animals = n(), three_or_more = sum(copyNumber >= 3),
     share = mean(copyNumber >= 3))
 ```
@@ -416,8 +400,8 @@ title: Reproducing the files with the build scripts
   `samples` file with a `name` column and one column per attribute colors the
   rows through `rows$color`.
 - Read a different site by changing `stop_site`. Derive it from a protein change
-  with the same steps: exon starts and ends from the gene's annotation, the CDS
-  translated, the codon's first base.
+  the same way: the codon's row in `amino_acids`, whose `start` + 1 is its
+  first base on a plus-strand gene and whose `end` is on a minus-strand one.
 - `frequency` is a plain table. Group `alleles` by any column of your sample
   sheet to get the allele's frequency in that grouping.
 - Keep a control group in the sample sheet, as the wolves are here, so the
