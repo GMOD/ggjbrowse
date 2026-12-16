@@ -114,7 +114,8 @@ cg <- jbrowse_alignments(cram, locus, assembly = tair10_2bit,
 section: Load the TAIR10 assembly and the WGBS BAM
 title: false
 only:
-  - "In [grammar-of-graphics](/docs/config_guides/mark_display) terms"
+  - "JBrowse describes a track in [grammar-of-graphics](/docs/config_guides/mark_display) terms"
+  - "paints all three"
 -->
 
 `autoplot()` draws the result as the browser draws the track: the coverage band
