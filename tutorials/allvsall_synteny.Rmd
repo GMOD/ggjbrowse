@@ -216,8 +216,8 @@ title: The Shiga-toxin island in Sakai
 only:
   - "Navigate the K-12 row to"
 replace:
-  - from: "Navigate the K-12 row to `chr:1,026,000-1,126,000` and the Sakai row to\n`chr:1,205,000-1,305,000`."
-    to: "The website reads the K-12 row at `chr:1,026,000-1,126,000` and the Sakai row\nat `chr:1,205,000-1,305,000`."
+  - from: "Navigate the K-12 row to `chr:1,026,000-1,146,000` and the Sakai row to\n`chr:1,205,000-1,325,000`."
+    to: "The website reads the K-12 row at `chr:1,026,000-1,146,000` and the Sakai row\nat `chr:1,205,000-1,325,000`."
 -->
 
 `jbrowse_synteny()` reads the same two windows as a pair of rows, and
@@ -225,8 +225,8 @@ replace:
 the Shiga-toxin genes, by name, so their labels fit:
 
 ```{r stx}
-k12_window <- "chr:1,026,000-1,126,000"
-sakai_window <- "chr:1,205,000-1,305,000"
+k12_window <- "chr:1,026,000-1,146,000"
+sakai_window <- "chr:1,205,000-1,325,000"
 island <- jbrowse_synteny(ava, k12_window, sakai_window,
   assemblies = c("K12", "Sakai"), labels = c(K12 = "K-12", Sakai = "Sakai"),
   display = list(encoding = list(color = list(field = "strand"))))
@@ -241,7 +241,7 @@ fig <- autoplot(island,
     `Shiga toxin 2` = genes("Sakai", sakai_window, stx_only)))
 ```
 
-```{r stx-plot, fig.height = jbrowse_height(fig), fig.cap = "K-12 over Sakai at the Sp5 prophage: the wide forward ribbons end at Sakai's 1,246,166, and stx2A and stx2B sit in the stretch to their right that has no ribbon"}
+```{r stx-plot, fig.height = jbrowse_height(fig), fig.cap = "K-12 over Sakai at the Sp5 prophage: the wide forward ribbons stop at Sakai's 1,246,166 and resume past 1,300,000, and stx2A and stx2B sit in the stretch between, which has no ribbon"}
 fig
 ```
 
@@ -336,8 +336,8 @@ the dotplot shows as the downhill lines far off the diagonal.
 
 The website page makes two statements the tables can test:
 
-- The stretch of Sakai right of the ribbon, which holds _stx2A_ and _stx2B_,
-  has no alignment to K-12.
+- The stretch of Sakai between the two ribbons, which holds _stx2A_ and
+  _stx2B_, has no alignment to K-12.
 - The inversions are IAI39's.
 
 The ten pair tables also have to hold every record minimap2 wrote between two

@@ -224,7 +224,7 @@ fig
 ## Smoothing across the imprinted domain
 
 <!-- jbrowse
-section: Smooth across the imprinted domain
+section: Smooth each haplotype around SNRPN
 title: false
 only:
   - "A single CpG's fraction rests on the few reads"

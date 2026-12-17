@@ -281,8 +281,10 @@ only:
 replace:
   - from: "Open the SV calls and the tumor and normal read tracks at"
     to: "We'll read the SV calls and the tumor and normal reads at"
-  - from: "The ONT reads are aligned to GRCh38, so we load that assembly and the two read\ntracks. Each read file needs its index beside it, a `.crai` for the CRAM and a\n`.bai` for the BAM; for your own sample, swap the `uri`:"
-    to: "The ONT reads are aligned to GRCh38. Each read file needs its index beside\nit, a `.crai` for the CRAM and a `.bai` for the BAM, and the CRAM decodes\nagainst `hg38`'s FASTA, the one it was encoded with."
+  - from: "The ONT reads are aligned to GRCh38, so we load that assembly and the two read\ntracks. The tracks read the run's reads"
+    to: "The ONT reads are aligned to GRCh38. `tumor` and `normal` hold the\nrun's reads"
+  - from: "Each read file needs its index beside it; for your own sample, swap the `uri`:"
+    to: "Each read file needs its index beside it."
 -->
 
 The track menu's choices are `display` settings. The pileup's
