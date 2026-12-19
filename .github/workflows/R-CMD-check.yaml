@@ -27,16 +27,20 @@ jobs:
         with:
           r-version: ${{ matrix.r }}
           use-public-rspm: true
+      # pak takes the Bioconductor version from R's built-in default, fixed
+      # when that R shipped (R 4.6.2 says 3.23), so it keeps an out-of-date
+      # Bioconductor once the next one is out, and with it packages that no
+      # longer build against current CRAN. BiocManager reads Bioconductor's
+      # own config and names the current release for this R.
+      - name: Use Bioconductor's current release for this R
+        shell: Rscript {0}
+        run: |
+          install.packages("BiocManager")
+          cat(sprintf("R_BIOC_VERSION=%s\n", BiocManager::version()),
+            file = Sys.getenv("GITHUB_ENV"), append = TRUE)
       - uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
         with:
-          # BH 1.93.0-1 (CRAN, 2026-12-19) breaks BiocParallel's
-          # boost_patch_1_87, a source build on Linux that VariantAnnotation
-          # pulls in. Drop the pin once a BiocParallel past 1.46.0 builds
-          # against it. A `url::` ref, since pak reads `BH@1.90.0-1` as a
-          # second BH and refuses the plan.
-          extra-packages: |
-            any::rcmdcheck
-            url::https://cran.r-project.org/src/contrib/Archive/BH/BH_1.90.0-1.tar.gz
+          extra-packages: any::rcmdcheck
           needs: check
       - uses: r-lib/actions/check-r-package@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
         with:
