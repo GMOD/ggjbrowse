@@ -240,7 +240,7 @@ BAND_PLOTS <- list(junctions = junctions_plot, coverage = coverage_plot,
 #'
 #' Each band draws what the result says: the junctions whose `shown` is
 #' true, the allele segments whose `shown` is true, and each mark faded by
-#' its `fade` under the display's `pileup$fadeLowFrequency`. Edit those
+#' its `fade`, 0 where the read-count floor dropped it. Edit those
 #' columns to draw otherwise, as in
 #' `a$junctions$shown <- a$junctions$shown & a$junctions$count >= 5`.
 #' [jbrowse_stack()] stacks other tracks over the track.

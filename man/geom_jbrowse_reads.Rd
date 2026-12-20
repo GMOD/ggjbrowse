@@ -107,8 +107,8 @@ layer reads the result its plot was made from,
 Each geom draws what its table says: \code{geom_jbrowse_junctions()} the
 junctions whose \code{shown} is true, \code{geom_jbrowse_alleles()} the allele
 segments whose \code{shown} is true, and the mismatches, deletions,
-insertions and clips each faded by its \code{fade} while the display's
-\code{pileup$fadeLowFrequency} is on. An indel also fades as it shrinks below a
+insertions and clips each drawn opaque where its \code{fade} is above 0 and at
+the sub-pixel floor where the read-count floor zeroed it. An indel also fades as it shrinks below a
 pixel, an insertion of 10 bp or more draws as the display's wider bar,
 never faded by its \code{fade}, and a mismatch fades by its \code{quality} while
 \code{pileup$mismatches$encoding$opacity} maps \code{"baseQuality"}. The engine's

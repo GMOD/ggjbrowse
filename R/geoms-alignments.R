@@ -27,7 +27,6 @@ mark_alpha <- function(x, width, kind, marks) {
   pileup <- x$display$pileup
   args <- list(pxPerBp = px_of(x, width),
     featureHeight = x$read_pitch$featureHeight,
-    fadeLowFrequency = pileup$fadeLowFrequency,
     mismatchOpacity = pileup$mismatches$encoding$opacity)
   args[[kind]] <- lapply(marks, I)
   lapply(call_engine("alignmentMarkAlpha", args)[[kind]], as.numeric)
@@ -55,8 +54,8 @@ with_inset <- function(d, model) {
 #' Each geom draws what its table says: `geom_jbrowse_junctions()` the
 #' junctions whose `shown` is true, `geom_jbrowse_alleles()` the allele
 #' segments whose `shown` is true, and the mismatches, deletions,
-#' insertions and clips each faded by its `fade` while the display's
-#' `pileup$fadeLowFrequency` is on. An indel also fades as it shrinks below a
+#' insertions and clips each drawn opaque where its `fade` is above 0 and at
+#' the sub-pixel floor where the read-count floor zeroed it. An indel also fades as it shrinks below a
 #' pixel, an insertion of 10 bp or more draws as the display's wider bar,
 #' never faded by its `fade`, and a mismatch fades by its `quality` while
 #' `pileup$mismatches$encoding$opacity` maps `"baseQuality"`. The engine's
