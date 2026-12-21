@@ -47,26 +47,27 @@ jb2export --fasta inst/extdata/gapdh_hg38.fa.gz \
 
 <a id="long_reads_sv"></a>
 
-## COLO829 der(3) split reads chained across its two chr3 breakpoints
+## COLO829 der(3) split reads followed through their chr12 and chr10 inserts
 
-`chr3:25,358,500-25,359,800`
+`chr3:25,358,500-25,359,800 chr12:72,272,950-72,273,450 chr10:58,717,300-58,717,800`
 
 <table>
-<tr><td width="50%"><img src="../gallery/long_reads_sv-jbrowse.webp" alt="COLO829 der(3) split reads chained across its two chr3 breakpoints in JBrowse. Coverage steps down at the first breakpoint. Each read but the bottom one folds back over itself, so its segments take two rows colored by strand: the upper stops at the first breakpoint and the lower at the second, joined by an elbow along the upper row, keyed as skipping parts aligned outside this view: between them the read passes through pieces of chr12 and chr10. Under the coverage, each breakpoint carries a tick for its join to the other chromosome." width="100%"></td><td width="50%"><img src="../gallery/long_reads_sv-r.webp" alt="COLO829 der(3) split reads chained across its two chr3 breakpoints drawn by ggjbrowse. Coverage steps down at the first breakpoint. Each read but the bottom one folds back over itself, so its segments take two rows colored by strand: the upper stops at the first breakpoint and the lower at the second, joined by an elbow along the upper row, keyed as skipping parts aligned outside this view: between them the read passes through pieces of chr12 and chr10. Under the coverage, each breakpoint carries a tick for its join to the other chromosome." width="100%"></td></tr>
+<tr><td width="50%"><img src="../gallery/long_reads_sv-jbrowse.webp" alt="COLO829 der(3) split reads followed through their chr12 and chr10 inserts in JBrowse. Read left to right as each molecule runs: forward on chr3 to the first breakpoint, through 183 bp of chr12 and 199 bp of chr10, then back onto chr3 reversed from the second breakpoint, so the aggregate arcs over the coverage close one loop. Each chr3 fold-back takes two rows colored by strand, and coverage on chr3 steps down at each breakpoint while on chr12 and chr10 it rises only over the inserted piece." width="100%"></td><td width="50%"><img src="../gallery/long_reads_sv-r.webp" alt="COLO829 der(3) split reads followed through their chr12 and chr10 inserts drawn by ggjbrowse. Read left to right as each molecule runs: forward on chr3 to the first breakpoint, through 183 bp of chr12 and 199 bp of chr10, then back onto chr3 reversed from the second breakpoint, so the aggregate arcs over the coverage close one loop. Each chr3 fold-back takes two rows colored by strand, and coverage on chr3 steps down at each breakpoint while on chr12 and chr10 it rises only over the inserted piece." width="100%"></td></tr>
 </table>
 
-Coverage steps down at the first breakpoint. Each read but the bottom one folds back over itself, so its segments take two rows colored by strand: the upper stops at the first breakpoint and the lower at the second, joined by an elbow along the upper row, keyed as skipping parts aligned outside this view: between them the read passes through pieces of chr12 and chr10. Under the coverage, each breakpoint carries a tick for its join to the other chromosome.
+Read left to right as each molecule runs: forward on chr3 to the first breakpoint, through 183 bp of chr12 and 199 bp of chr10, then back onto chr3 reversed from the second breakpoint, so the aggregate arcs over the coverage close one loop. Each chr3 fold-back takes two rows colored by strand, and coverage on chr3 steps down at each breakpoint while on chr12 and chr10 it rises only over the inserted piece.
 
 ```r
-autoplot(jbrowse_alignments(e("colo829_tumor_chr3.bam"),
-  "chr3:25,358,500-25,359,800",
+loci <- c("chr3:25,358,500-25,359,800", "chr12:72,272,950-72,273,450",
+  "chr10:58,717,300-58,717,800")
+autoplot(jbrowse_alignments(e("colo829_tumor_der3.bam"), loci,
   display = list(unit = "chain", readConnections = list(show = TRUE), encoding = list(color = list(field = "strand")), filter = list(list(field = "split", equal = TRUE)))))
 ```
 
 ```sh
 jb2export --genome hg38 \
-  --bam inst/extdata/colo829_tumor_chr3.bam legend.show=true heightMode:grow growMaxHeight=2000 arcs:below unit=chain encoding.color.field=strand split:only \
-  --loc chr3:25,358,500-25,359,800 \
+  --bam inst/extdata/colo829_tumor_der3.bam legend.show=true heightMode:grow growMaxHeight=2000 arcs:below unit=chain encoding.color.field=strand split:only \
+  --loc 'chr3:25,358,500-25,359,800 chr12:72,272,950-72,273,450 chr10:58,717,300-58,717,800' \
   --width 1500 --out long_reads_sv.png
 ```
 

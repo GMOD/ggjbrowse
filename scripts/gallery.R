@@ -87,6 +87,10 @@ grow <- c("heightMode:grow", "growMaxHeight=2000")
 gapdh <- "chr12:6,534,201-6,538,700"
 two_loci <- c("chr12:6,534,201-6,535,700", "chr12:6,537,201-6,538,700")
 aa_loci <- c("chr12:6,534,811-6,534,880", "chr12:6,536,476-6,536,545")
+# The der(3) chain in read order: chr3 forward, the chr12 and chr10 inserts,
+# then chr3 again reversed
+der3_loci <- c("chr3:25,358,500-25,359,800", "chr12:72,272,950-72,273,450",
+  "chr10:58,717,300-58,717,800")
 rna <- inst("gapdh_direct_rna.bam")
 gencode <- inst("gapdh_gencode.gff3.gz")
 phylop <- inst("gapdh_phylop100way.bw")
@@ -201,16 +205,17 @@ genes <- jbrowse_features(e("gapdh_gencode.gff3.gz"),
 jbrowse_stack(genes, reads)
 )-"),
   long_reads_sv = list(
-    caption = "Coverage steps down at the first breakpoint. Each read but the bottom one folds back over itself, so its segments take two rows colored by strand: the upper stops at the first breakpoint and the lower at the second, joined by an elbow along the upper row, keyed as skipping parts aligned outside this view: between them the read passes through pieces of chr12 and chr10. Under the coverage, each breakpoint carries a tick for its join to the other chromosome.",
-    title = "COLO829 der(3) split reads chained across its two chr3 breakpoints",
-    locus = "chr3:25,358,500-25,359,800",
-    jbrowse = c(hg38, "--bam", inst("colo829_tumor_chr3.bam"),
+    caption = "Read left to right as each molecule runs: forward on chr3 to the first breakpoint, through 183 bp of chr12 and 199 bp of chr10, then back onto chr3 reversed from the second breakpoint, so the aggregate arcs over the coverage close one loop. Each chr3 fold-back takes two rows colored by strand, and coverage on chr3 steps down at each breakpoint while on chr12 and chr10 it rises only over the inserted piece.",
+    title = "COLO829 der(3) split reads followed through their chr12 and chr10 inserts",
+    locus = paste(der3_loci, collapse = " "),
+    jbrowse = c(hg38, "--bam", inst("colo829_tumor_der3.bam"),
       "legend.show=true", grow,
       "arcs:below", "unit=chain", "encoding.color.field=strand", "split:only",
-      "--loc", "chr3:25,358,500-25,359,800"),
+      "--loc", paste(der3_loci, collapse = " ")),
     r = r"-(
-autoplot(jbrowse_alignments(e("colo829_tumor_chr3.bam"),
-  "chr3:25,358,500-25,359,800",
+loci <- c("chr3:25,358,500-25,359,800", "chr12:72,272,950-72,273,450",
+  "chr10:58,717,300-58,717,800")
+autoplot(jbrowse_alignments(e("colo829_tumor_der3.bam"), loci,
   display = list(unit = "chain", readConnections = list(show = TRUE), encoding = list(color = list(field = "strand")), filter = list(list(field = "split", equal = TRUE)))))
 )-"),
   deletion = list(

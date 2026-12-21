@@ -347,7 +347,7 @@ test_that("the arcs and the read cloud hang from the band's top under placement 
 })
 
 test_that("a pileup keys the connectors it draws, and the read-connection band keys them once", {
-  colo <- extdata("colo829_tumor_chr3.bam")
+  colo <- extdata("colo829_tumor_der3.bam")
   chain <- function(...) jbrowse_alignments(colo, "chr3:25,358,500-25,359,800",
     display = list(unit = "chain", facet = list(field = "split"), ...))
   hidden <- THROUGH_HIDDEN
@@ -376,7 +376,7 @@ test_that("a pileup keys the connectors it draws, and the read-connection band k
 })
 
 test_that("a split read cut to its clip chains each piece once, with no junction to the clip's edge", {
-  colo <- jbrowse_alignments(extdata("colo829_tumor_chr3.bam"),
+  colo <- jbrowse_alignments(extdata("colo829_tumor_der3.bam"),
     "chr3:25,358,500-25,359,800", display = list(unit = "chain",
       readConnections = list(show = TRUE)))
   expect_equal(nrow(colo$arcs), 0)

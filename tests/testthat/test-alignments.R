@@ -550,7 +550,7 @@ test_that("the display's filter list keeps the reads it keeps", {
 
 test_that("svSignal only and exclude split the reads between them", {
   locus <- "chr3:25,357,600-25,361,000"
-  bam <- extdata("colo829_tumor_chr3.bam")
+  bam <- extdata("colo829_tumor_der3.bam")
   read <- function(equal) jbrowse_alignments(bam, locus,
     display = list(filter = list(list(field = "svSignal", equal = equal))))
   all <- jbrowse_alignments(bam, locus)
@@ -710,7 +710,7 @@ test_that("a chain's same-strand overlapping segments keep one row and come back
 })
 
 test_that("a read that folds back over itself puts its arms on two rows joined by elbows", {
-  folds <- jbrowse_alignments(extdata("colo829_tumor_chr3.bam"),
+  folds <- jbrowse_alignments(extdata("colo829_tumor_der3.bam"),
     "chr3:25,358,500-25,359,800",
     display = list(unit = "chain", filter = list(list(field = "split", equal = TRUE))))
   expect_equal(nrow(folds$overlaps), 0)
@@ -758,7 +758,7 @@ test_that("a paired read split by an inversion paints the tint of its junction's
 })
 
 test_that("a chain with no color field set is colored by insert size and orientation", {
-  colo <- extdata("colo829_tumor_chr3.bam")
+  colo <- extdata("colo829_tumor_der3.bam")
   locus <- "chr3:25,358,500-25,359,800"
   alone <- jbrowse_alignments(colo, locus, display = list(unit = "chain"))
   written <- jbrowse_alignments(colo, locus, display = list(unit = "chain",
@@ -771,7 +771,7 @@ test_that("a chain with no color field set is colored by insert size and orienta
 })
 
 test_that("folded reads stack in two blocks by the strand on their upper row", {
-  folds <- jbrowse_alignments(extdata("colo829_tumor_chr3.bam"),
+  folds <- jbrowse_alignments(extdata("colo829_tumor_der3.bam"),
     "chr3:25,358,500-25,359,800",
     display = list(unit = "chain", filter = list(list(field = "split", equal = TRUE))))
   reads <- folds$reads
