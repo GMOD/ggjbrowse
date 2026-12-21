@@ -121,7 +121,7 @@ test_that("a chain puts a read's mates and split segments on one row, joined by 
   expect_true(all(c$kind %in% c("straight", "curve", "bow", "loop")))
 })
 
-THROUGH_HIDDEN <- "Split read (skips parts aligned outside this view)"
+THROUGH_HIDDEN <- "Split read (skips parts out of view)"
 
 through_hidden <- function(a) {
   which(a$connectors$color ==
@@ -379,7 +379,8 @@ test_that("a split read cut to its clip chains each piece once, with no junction
   colo <- jbrowse_alignments(extdata("colo829_tumor_der3.bam"),
     "chr3:25,358,500-25,359,800", display = list(unit = "chain",
       readConnections = list(show = TRUE)))
-  expect_equal(nrow(colo$arcs), 0)
+  expect_false("duplication" %in% colo$arcs$class)
+  expect_false(any(colo$arcs$start == 25357349 | colo$arcs$end == 25357349))
   expect_setequal(round(colo$arc_ticks$position, -1), c(25359110, 25359570))
   inv <- jbrowse_alignments(extdata("hg00151_chr1_inversion.bam"),
     "chr1:197,786,900-197,789,700", display = list(unit = "chain",
@@ -387,4 +388,23 @@ test_that("a split read cut to its clip chains each piece once, with no junction
   expect_equal(unique(inv$arcs$class), "inversion")
   edges <- c(197786649, 197789950)
   expect_false(any(inv$arcs$start %in% edges | inv$arcs$end %in% edges))
+})
+
+test_that("a read that leaves for other chromosomes and comes back draws one neutral arc for its path, counted in no junction", {
+  colo <- extdata("colo829_tumor_der3.bam")
+  display <- list(unit = "chain", readConnections = list(show = TRUE))
+  chr3 <- jbrowse_alignments(colo, "chr3:25,358,500-25,359,800",
+    display = display)
+  path <- chr3$arcs[chr3$arcs$support == max(chr3$arcs$support), ]
+  expect_equal(unique(chr3$arcs$class), "throughHidden")
+  expect_equal(c(path$start, path$end), c(25359111, 25359568))
+  expect_equal(path$color, chr3$keys$arcs$color[chr3$keys$arcs$label ==
+    THROUGH_HIDDEN])
+  expect_equal(sum(chr3$keys$arcs$label == THROUGH_HIDDEN), 1)
+  expect_false(any(chr3$junctions$end_chrom == "chr3" &
+    chr3$junctions$chrom == "chr3"))
+  all_three <- jbrowse_alignments(colo, c("chr3:25,358,500-25,359,800",
+    "chr12:72,272,950-72,273,450", "chr10:58,717,300-58,717,800"),
+    display = display)
+  expect_false("throughHidden" %in% all_three$arcs$class)
 })
