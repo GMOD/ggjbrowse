@@ -25,7 +25,7 @@ width <- 1500
 dir <- "gallery"
 jb2export_version <- c(
   "It needs 5.0.0-beta.21 or later, the first to read `--trackConfigs`. The",
-  "images here were drawn at jbrowse-components commit `ad186832a6`.")
+  "images here were drawn at jbrowse-components commit `d36a64d9cf`.")
 
 # jb2export reads the checkout's copy of the data, and configs committed beside
 # the images, so each command in docs/gallery.md runs from the repo root
