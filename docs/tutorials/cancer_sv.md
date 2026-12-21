@@ -25,7 +25,7 @@ In R:
 
 ```r
 install.packages(c("remotes", "ggplot2", "dplyr", "tidyr", "readr"))
-remotes::install_github("GMOD/ggjbrowse")
+pak::pak("GMOD/ggjbrowse")
 ```
 
 Every chunk reads its files by URL, so samtools and minimap2 stay out of it.

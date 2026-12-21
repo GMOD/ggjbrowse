@@ -31,7 +31,7 @@ In R, from CRAN and Bioconductor:
 install.packages(c("remotes", "BiocManager", "ggplot2", "dplyr", "tidyr",
   "readr"))
 BiocManager::install(c("satuRn", "SummarizedExperiment", "edgeR", "limma"))
-remotes::install_github("GMOD/ggjbrowse")
+pak::pak("GMOD/ggjbrowse")
 ```
 
 htslib's `bgzip` and `tabix` index the GFF3 the analysis writes.

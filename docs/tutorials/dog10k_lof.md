@@ -27,7 +27,7 @@ In R:
 
 ```r
 install.packages(c("remotes", "ggplot2", "dplyr", "tidyr", "readr"))
-remotes::install_github("GMOD/ggjbrowse")
+pak::pak("GMOD/ggjbrowse")
 ```
 
 ## The data

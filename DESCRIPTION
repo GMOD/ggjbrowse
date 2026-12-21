@@ -22,6 +22,7 @@ Copyright: See file inst/COPYRIGHTS
 URL: https://github.com/GMOD/ggjbrowse
 BugReports: https://github.com/GMOD/ggjbrowse/issues
 Encoding: UTF-8
+biocViews:
 Roxygen: list(markdown = TRUE)
 Imports:
     curl,

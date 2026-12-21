@@ -14,8 +14,14 @@ Genome browser tracks as ggplot2 layers.
   `autoplot()` composes a track.
 
 ```r
-remotes::install_github("GMOD/ggjbrowse")
+# install.packages("pak")
+pak::pak("GMOD/ggjbrowse")
 ```
+
+pak also installs the Bioconductor packages some examples use (GenomicRanges,
+VariantAnnotation). Running it again takes in the latest bundled
+`@jbrowse/tables`, which a daily job moves to each release once R CMD check
+passes.
 
 ## Gallery
 

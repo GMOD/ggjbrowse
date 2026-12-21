@@ -27,7 +27,7 @@ In R:
 
 ```r
 install.packages(c("remotes", "ggplot2", "dplyr"))
-remotes::install_github("GMOD/ggjbrowse")
+pak::pak("GMOD/ggjbrowse")
 ```
 
 To rebuild the scans from the VCF, which the code below skips by reading the

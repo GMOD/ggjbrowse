@@ -22,7 +22,7 @@ setwd(tempdir())
 grDevices::pdf(NULL)
 for (code in unlist(lapply(pages, function(p) blocks(readLines(p))),
   recursive = FALSE)) {
-  if (any(grepl("install_github", code))) next
+  if (any(grepl("install_github|pak::pak", code))) next
   message(code[1])
   for (expr in parse(text = code)) {
     value <- withVisible(eval(expr, env))

@@ -27,7 +27,7 @@ In R:
 
 ```r
 install.packages(c("remotes", "ggplot2", "dplyr"))
-remotes::install_github("GMOD/ggjbrowse")
+pak::pak("GMOD/ggjbrowse")
 ```
 
 Every chunk that runs reads its files by URL. Only the optional `minimap2`
