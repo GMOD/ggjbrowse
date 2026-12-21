@@ -367,10 +367,24 @@ test_that("a pileup keys the connectors it draws, and the read-connection band k
   expect_false("Connector colors" %in% drawn_labels(autoplot(plain)))
 
   banded <- chain(readConnections = list(show = TRUE))
-  expect_gt(nrow(banded$arcs), 0)
+  expect_gt(nrow(banded$arc_ticks), 0)
   rows <- drawn_labels(autoplot(banded))
   expect_equal(sum(rows == hidden), 1)
   expect_equal(sum(rows == "Arc colors"), 1)
   expect_false("Connector colors" %in% rows)
   expect_equal(sum(rows == "Inter-chromosomal"), 1)
+})
+
+test_that("a split read cut to its clip chains each piece once, with no junction to the clip's edge", {
+  colo <- jbrowse_alignments(extdata("colo829_tumor_chr3.bam"),
+    "chr3:25,358,500-25,359,800", display = list(unit = "chain",
+      readConnections = list(show = TRUE)))
+  expect_equal(nrow(colo$arcs), 0)
+  expect_setequal(round(colo$arc_ticks$position, -1), c(25359110, 25359570))
+  inv <- jbrowse_alignments(extdata("hg00151_chr1_inversion.bam"),
+    "chr1:197,786,900-197,789,700", display = list(unit = "chain",
+      readConnections = list(show = TRUE)))
+  expect_equal(unique(inv$arcs$class), "inversion")
+  edges <- c(197786649, 197789950)
+  expect_false(any(inv$arcs$start %in% edges | inv$arcs$end %in% edges))
 })

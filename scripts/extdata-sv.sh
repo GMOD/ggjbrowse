@@ -1,7 +1,8 @@
 #!/bin/sh
 # inst/extdata's human structural variant clips. Each keeps the reads over its
 # view, cut to the view plus 250 bp either side by scripts/trim-window.awk and
-# given MD tags, so no reference is needed:
+# given MD tags, so no reference is needed; scripts/trim-sa.awk then points the
+# SA tags at the cut records, so a split read's pieces still chain:
 #   colo829_tumor_chr3.bam      COLO829 melanoma nanopore reads over the two chr3
 #                               breakpoints of the der(3) chain,
 #                               chr3:25,357,600-25,361,000
@@ -24,7 +25,9 @@ clip() {
   samtools view -h -T "$contig.fa" $sample "$src" "$contig:$start-$end" |
     awk -v ws=$((start - 250)) -v we=$((end + 250)) -f "$here/trim-window.awk" |
     samtools sort -O bam - |
-    samtools calmd -b - "$contig.fa" > "$out/$name.bam" 2> /dev/null
+    samtools calmd - "$contig.fa" > "$name.sam" 2> /dev/null
+  awk -f "$here/trim-sa.awk" "$name.sam" > "$name.sa.sam"
+  samtools view -b -o "$out/$name.bam" "$name.sa.sam"
   samtools index "$out/$name.bam"
 }
 

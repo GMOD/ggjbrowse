@@ -201,7 +201,7 @@ genes <- jbrowse_features(e("gapdh_gencode.gff3.gz"),
 jbrowse_stack(genes, reads)
 )-"),
   long_reads_sv = list(
-    caption = "Coverage steps down at the first breakpoint. Each read but the bottom one folds back over itself, so its segments take two rows colored by strand: the upper stops at the first breakpoint and the lower at the second, joined by an elbow along the upper row. Under the coverage, a duplication-type arc runs from each breakpoint off the left edge, to the far end of the read's other chr3 segment.",
+    caption = "Coverage steps down at the first breakpoint. Each read but the bottom one folds back over itself, so its segments take two rows colored by strand: the upper stops at the first breakpoint and the lower at the second, joined by an elbow along the upper row, keyed as skipping parts aligned outside this view: between them the read passes through pieces of chr12 and chr10. Under the coverage, each breakpoint carries a tick for its join to the other chromosome.",
     title = "COLO829 der(3) split reads chained across its two chr3 breakpoints",
     locus = "chr3:25,358,500-25,359,800",
     jbrowse = c(hg38, "--bam", inst("colo829_tumor_chr3.bam"),
