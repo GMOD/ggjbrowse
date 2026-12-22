@@ -188,9 +188,9 @@ section: Draw each strain's alignments as percent identity
 title: K-12 against each strain by identity
 level: -1
 only:
-  - "With **Display types → Marks**"
+  - "With **Display types → Custom marks display**"
 replace:
-  - from: "With **Display types → Marks** in the track menu, JBrowse draws each `ecoli_ava`\nalignment as a line at its identity, one row per strain, with nothing to\nconfigure."
+  - from: "With **Display types → Custom marks display** in the track menu, JBrowse draws\neach `ecoli_ava` alignment as a line at its identity, one row per strain, with nothing to\nconfigure."
     to: "The website's identity track draws each alignment of K-12 as a line at its\nidentity, one row per strain."
 -->
 

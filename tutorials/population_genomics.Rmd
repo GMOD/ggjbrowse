@@ -86,7 +86,6 @@ assign:
   tajd_bw: tajd_all.adapter.uri
   pi_bw: pi_all.adapter.uri
   sites_bw: sites_all.adapter.uri
-  pi_arrangements: pi_by_arrangement.adapter.subadapters
   ratio_bw: pi_ratio_in2lt.adapter.uri
   ratio_display: pi_ratio_in2lt.displayDefaults
   vcf: dgrp_In2Lt_sv.adapter.uri
@@ -248,7 +247,7 @@ ggplot(binned, aes(mb, fst)) +
 section: Compare In(2L)t genome-wide and within each arrangement
 title: false
 only:
-  - "To compare the arrangements directly"
+  - "To compare π between the arrangements"
   - "# B: bin width"
 replace:
   - from: "An `awk` step writes it from the two π\nbedGraphs:"
@@ -256,8 +255,10 @@ replace:
 -->
 
 ```{r ratio}
-pi_inverted <- read_scan(pi_arrangements[[1]]$uri, "inverted")
-pi_standard <- read_scan(pi_arrangements[[2]]$uri, "standard")
+pi_inverted <- read_scan(
+  "https://jbrowse.org/demos/popgen/pi_INV.bw", "inverted")
+pi_standard <- read_scan(
+  "https://jbrowse.org/demos/popgen/pi_STD.bw", "standard")
 
 pool <- function(d, column) d |>
   mutate(bin = start %/% 250000, length = end - start) |>

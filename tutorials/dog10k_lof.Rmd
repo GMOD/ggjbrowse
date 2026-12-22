@@ -274,7 +274,7 @@ only:
   - "The build script converts depth"
   - "CN = 2 * depth"
   - "The flanking sequence should"
-  - "a call rests on 5 kb of depth"
+  - "each 1 kb block is called from the 5 kb around it"
 -->
 
 The build script's output is a BED with one row per animal and run of equal
@@ -417,5 +417,4 @@ title: Reproducing the files with the build scripts
 section: Citations
 only:
   - "Meadows et al."
-  - "[^cert]:"
 -->

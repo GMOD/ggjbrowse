@@ -148,6 +148,7 @@ only:
   - "The CIGAR reads as"
   - "JBrowse computes the arcs on the fly"
   - "**Splice motif.**"
+  - "A junction takes the strand most"
 replace:
   - from: "JBrowse computes the arcs on the fly"
     to: "The engine computes the arcs on the fly"
@@ -155,9 +156,9 @@ replace:
     to: "so the engine combines it"
   - from: "so JBrowse reads the first"
     to: "so the engine reads the first"
-  - from: "JBrowse draws a junction in the neutral color"
-    to: "The engine draws a junction in the neutral color"
-  - from: "Hovering an arc shows the motif beside the\n  read count."
+  - from: "JBrowse draws it in\nthe neutral color"
+    to: "The engine draws it in\nthe neutral color"
+  - from: "Hovering an arc shows the motif beside the read count."
     to: "The junction table's `motif` column holds the motif beside the read count."
 -->
 
