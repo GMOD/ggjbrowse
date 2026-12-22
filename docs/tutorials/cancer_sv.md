@@ -177,8 +177,8 @@ A breakpoint split view stacks the loci a rearrangement visits, one panel per
 locus, and draws the reads that leave one panel and arrive in another.
 
 A breakend (BND) record names one partner, so opening the view from one record
-gives two panels. The dialog's **Follow further breakends at each end** adds the rest of the
-chain by this search, which `walk()` below repeats in R:
+gives two panels. The dialog's **Follow further breakends at each end** adds the
+rest of the chain by this search, which `walk()` below repeats in R:
 
 - The dialog searches the callset at each end for another junction leaving from
   the same place and adds it when exactly one exists.

@@ -199,15 +199,6 @@ ratio_display <- list(
     )
   )
 )
-vcf <- "https://jbrowse.org/demos/popgen/dgrp_In2Lt_sv.vcf.gz"
-karyotypes <- "https://jbrowse.org/demos/popgen/dgrp_In2Lt_samples.tsv"
-vcf_displays <- list(
-  list(
-    type = "LinearVariantDisplay",
-    facet = list(field = "karyotype", sort = c("Standard", "In(2L)t")),
-    rows = list(color = "karyotype")
-  )
-)
 inversion_adapter <- list(
   type = "FromConfigAdapter",
   features = list(
@@ -355,27 +346,31 @@ vapply(stats, function(s) mean(tiles[[s]] <= swept[[s]]), 0)
 
 ## The In(2L)t inversion in Fst and π
 
-The inversion is one `<INV>` record spanning the published
-breakpoints, genotyped `1/1` in the inverted lines and `0/0` in the standard
-ones, with the far breakpoint in `END`:
+The inversion is one `<INV>` record spanning the published breakpoints,
+genotyped `1/1` in the inverted lines and `0/0` in the standard ones, with the
+far breakpoint in `END`:
 
 ```text
 #CHROM  POS      ID     REF  ALT    QUAL  FILTER  INFO                     FORMAT  DGRP-026  DGRP-032
 2L      2225744  In2Lt  N    <INV>  .     PASS    SVTYPE=INV;END=13154180  GT      1/1       0/0
 ```
 
-The VCF holds that record, so R can read the inversion's extent and each line's
-genotype from it. The samples file names each line's karyotype, which the
-website's track facets by. Reading the record with that file gives one row per
+The hosted VCF holds that record, so R can read the inversion's extent and each
+line's genotype from it. The samples file names each line's karyotype, which
+`facet` splits the rows by. Reading the record with that file gives one row per
 line:
 
 
 ``` r
+vcf <- "https://jbrowse.org/demos/popgen/dgrp_In2Lt_sv.vcf.gz"
+karyotypes <- "https://jbrowse.org/demos/popgen/dgrp_In2Lt_samples.tsv"
 inversion <- jbrowse_variants(vcf,
   data.frame(chrom = "2L", start = 0, end = arms$end[1]),
   samples = karyotypes,
-  display = c(vcf_displays[[1]][c("facet", "rows")],
-    list(genotypes = list(reference = list(show = TRUE)))))
+  display = list(
+    facet = list(field = "karyotype", sort = list("Standard", "In(2L)t")),
+    rows = list(color = "karyotype"),
+    genotypes = list(reference = list(show = TRUE))))
 inversion$variants[c("name", "alt", "start", "end")]
 #>    name   alt   start      end
 #> 1 In2Lt <INV> 2225743 13154180

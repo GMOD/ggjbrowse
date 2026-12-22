@@ -1,6 +1,6 @@
 ---
 title: A loss-of-function allele across breeds (Dog10K) in R
-jbrowse_tutorial: dog10k_lof
+jbrowse_tutorial: false
 ---
 
 Some dogs are poor metabolizers of the drugs the liver enzyme CYP1A2 clears,
@@ -19,9 +19,6 @@ the gene's expansion across the same animals.
 - **The check:** the callset's own allele count at the stop site, which the
   genotypes we read have to add up to, and the Boxers, who stay at two copies.
 
-The same analysis in the JBrowse app is the
-[Dog10K loss-of-function tutorial](https://jbrowse.org/jb2/docs/tutorials/dog10k_lof/).
-
 ## Prerequisites
 
 In R:
@@ -31,34 +28,37 @@ install.packages(c("remotes", "ggplot2", "dplyr", "tidyr", "readr"))
 pak::pak("GMOD/ggjbrowse")
 ```
 
-<!-- jbrowse
-section: The data
-drop_lines:
-  - "The published CRAMs that callset depth"
-replace:
-  - from: "The tracks below read local files that the\n[build script](#reproduce-it-end-to-end) writes from these, so run it first, or\nrun the slicing steps on any tabix-indexed VCF of your own."
-    to: "The code below reads each of these files by URL, so there is nothing to\ndownload by hand."
--->
+## The data
 
-<!-- jbrowse
-section: Derive the stop codon's coordinate from the reference
-title: The CYP1A2 nonsense variant
-only:
-  - "_CYP1A2_ is a drug-metabolizing cytochrome P450"
--->
+The Dog10K consortium's public share
+([Meadows et al. 2023](https://doi.org/10.1186/s13059-023-03023-7)), read
+directly over HTTP with no local copy of the callset.
+
+The code below reads each of these files by URL, so there is nothing to
+download by hand.
+
+| What it is                                                                          | File                                                                                                                                                            |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The SNV/indel callset the gene is sliced from, over every sequenced canid           | [AutoAndXPAR.SNPs.vqsr99.vcf.gz](https://kiddlabshare.med.umich.edu/dog10K/SNP_and_indel_calls_2021-10-17/AutoAndXPAR.SNPs.vqsr99.vcf.gz)                       |
+| The sample table, breed and category per animal                                     | [dog10K-alignment-sample-table.2022-02-23-v7.txt](https://kiddlabshare.med.umich.edu/dog10K/sample-information/dog10K-alignment-sample-table.2022-02-23-v7.txt) |
+| The reference sequence the stop codon is derived from, over UCSC's canFam4 REST API | [sequence](https://api.genome.ucsc.edu/getData/sequence?genome=canFam4;chrom=chr30;start=38258000;end=38265000)                                                 |
+| The RefSeq gene structure that same derivation reads exon boundaries from           | [track](https://api.genome.ucsc.edu/getData/track?genome=canFam4;track=ncbiRefSeqCurated;chrom=chr30;start=38258000;end=38265000)                               |
+
+## The CYP1A2 nonsense variant
+
+_CYP1A2_ is a drug-metabolizing cytochrome P450 in which dogs have a nonsense
+variant. The truncating allele acts recessively: liver microsomes from dogs
+homozygous for it have no CYP1A2 protein and those dogs are poor metabolizers of
+drugs the enzyme clears, while heterozygotes express the enzyme normally
+([Mise et al. 2004](https://pubmed.ncbi.nlm.nih.gov/15564884/)).
 
 We'll ask which breeds have the allele and whether wild canids do, with the
 wolves as the control.
 
-<!-- jbrowse
-section: Derive the stop codon's coordinate from the reference
-title: Deriving the stop codon's coordinate in R
-only:
-  - "The variant is p.Arg373Ter."
-replace:
-  - from: "The build script rebuilds _CYP1A2_'s coding sequence\nfrom the reference and the RefSeq exon structure, translates it, and reports\ncodon 373:"
-    to: "We'll translate _CYP1A2_'s RefSeq model over the reference to find\ncodon 373."
--->
+## Deriving the stop codon's coordinate in R
+
+The variant is p.Arg373Ter. We'll translate _CYP1A2_'s RefSeq model over the
+reference to find codon 373.
 
 `jbrowse_features()` reads _CYP1A2_ from the RefSeq genes JBrowse hosts for
 canFam4. Given the 2bit as `assembly` and a base a pixel, it translates the
@@ -88,15 +88,8 @@ cat(sprintf("%s: %d codons\ncodon 373 = %s (%s) at chr30:%d\n",
   residue$amino_acid, stop_site))
 ```
 
-<!-- jbrowse
-section: Derive the stop codon's coordinate from the reference
-title: false
-only:
-  - "The C>T at chr30:38,261,635"
-replace:
-  - from: "passing every filter:"
-    to: "passing every filter."
--->
+The C>T at chr30:38,261,635 truncates the protein at residue 373 of 513. The
+callset has a record at exactly that position, passing every filter.
 
 The callset's host, kiddlabshare.med.umich.edu, serves an expired TLS
 certificate, so R reads JBrowse's hosted copy of the callset's record at the
@@ -114,9 +107,22 @@ everyone$variants |> select(start, ref, alt, filter, AC, AN)
 everyone
 ```
 
-<!-- jbrowse
-section: Slice the CYP1A2 locus out of the Dog10K SNV callset
--->
+## Slice the CYP1A2 locus out of the Dog10K SNV callset
+
+The Dog10K SNV callset is a single large VCF over every sequenced canid with a
+tabix index, so `bcftools` fetches one gene over HTTP:
+
+```bash
+SNVS=https://kiddlabshare.med.umich.edu/dog10K/SNP_and_indel_calls_2021-10-17/AutoAndXPAR.SNPs.vqsr99.vcf.gz
+# --force-samples: proceed even if a name in cyp.samples isn't in the VCF's
+# sample list, instead of exiting
+bcftools view -r chr30:38258000-38265000 -S cyp.samples --force-samples \
+  -Oz -o dog10k_cyp1a2_snvs.vcf.gz "$SNVS"
+tabix -C -p vcf dog10k_cyp1a2_snvs.vcf.gz
+```
+
+`cyp.samples` holds breeds that have the allele, two that do not, and four Greek
+gray wolves.
 
 The figures below read a hosted copy of that slice, which JBrowse keeps beside its
 test data:
@@ -145,15 +151,8 @@ panel <- meta |>
     ave(seq_along(name), breed, FUN = seq_along)))
 ```
 
-<!-- jbrowse
-section: Filter the track to the stop site
-title: false
-only:
-  - "Other variants lie near the stop site"
-replace:
-  - from: "and the config below, which replaces the\ntrack above, filters them out so the stop site is the one column drawn. Dropping\nthe filter shows them."
-    to: "and the filter below drops them so\nthe stop site is the one column drawn. Dropping the filter shows them."
--->
+Other variants lie near the stop site, and the filter below drops them so
+the stop site is the one column drawn. Dropping the filter shows them.
 
 ```{r neighbours}
 nearby <- jbrowse_variants(slice, "chr30:38,261,590-38,261,690")
@@ -266,16 +265,79 @@ tibble(
     frequency$animals[frequency$group == "Shetland Sheepdog"]))
 ```
 
-<!-- jbrowse
-section: Cluster per-animal copy number at CYP1A2
-only:
-  - "The Dog10K paper reports"
-  - "bcftools view -r chr30:38205000"
-  - "The build script converts depth"
-  - "CN = 2 * depth"
-  - "The flanking sequence should"
-  - "each 1 kb block is called from the 5 kb around it"
--->
+## Cluster per-animal copy number at CYP1A2
+
+The Dog10K paper reports half the collection at three or more copies of
+_CYP1A2_. The per-animal estimates are unpublished, but the SNV callset holds a
+per-sample read depth (`DP`) at every site, so one slice of it, stripped to that
+field, covers every canid in the collection:
+
+```bash
+# -r reads only the locus over HTTP; -x keeps FORMAT/DP and drops the rest
+bcftools view -r chr30:38205000-38400000 -Ou "$SNVS" |
+  bcftools annotate -x 'INFO,^FORMAT/DP' -Oz -o dp.vcf.gz
+bcftools query -l dp.vcf.gz > cohort.samples
+bcftools query -f '%POS[\t%DP]\n' dp.vcf.gz > cohort.dp
+```
+
+The build script converts depth to copy number within each dog, taking the
+sequence around the element in that dog as two copies:
+
+```text
+CN = 2 * depth over the element / depth over the sequence around it
+```
+
+The flanking sequence should come back at two copies in every dog, which checks
+the ratio. For a locus of your own, this takes the two files above and the
+coordinates where the flanks end (`38245000` and `38275000` here), and writes
+the BED that R reads below, one row per run of equal copy number per animal:
+
+```python
+# python3 depth_to_cn.py chr30 FLANK_LEFT_END FLANK_RIGHT_START > cohort_cn.bed
+import statistics, sys
+from bisect import bisect_left
+
+chrom, left, right = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+# each 1 kb block is called from the 5 kb around it (2 kb more on each side); a
+# window needs 10 called sites in a dog before its median depth counts
+STEP, PAD, MINSITES = 1000, 2000, 10
+# loss in blue, two copies grey, gain in red, six and up sharing the last red
+COLORS = ['33,102,172', '146,197,222', '224,224,224',
+          '244,165,130', '214,96,77', '178,24,43', '103,0,31']
+
+samples = [line.strip() for line in open('cohort.samples')]
+sites = []
+for line in open('cohort.dp'):
+    pos, *depths = line.rstrip('\n').split('\t')
+    sites.append((int(pos), [None if d == '.' else int(d) for d in depths]))
+
+positions = [pos for pos, _ in sites]
+
+def depths(i, start, end):
+    inside = sites[bisect_left(positions, start):bisect_left(positions, end)]
+    return [d[i] for _, d in inside if d[i] is not None]
+
+def emit(sample, start, end, cn):
+    print(chrom, start, end, 'CN %d' % cn, 0, '.', start, end,
+          COLORS[min(cn, 6)], sample, cn, sep='\t')
+
+for i, sample in enumerate(samples):
+    flank = depths(i, 0, left) + depths(i, right, positions[-1] + 1)
+    two_copies = statistics.median(flank) if flank else 0
+    run = None
+    for start in range(sites[0][0] // STEP * STEP, sites[-1][0], STEP):
+        values = depths(i, start - PAD, start + STEP + PAD)
+        if len(values) >= MINSITES and two_copies > 0:
+            cn = min(10, round(2 * statistics.median(values) / two_copies))
+            if run and run[1] == start and run[2] == cn:
+                run[1] = start + STEP
+            else:
+                if run:
+                    emit(sample, *run)
+                run = [start, start + STEP, cn]
+    if run:
+        emit(sample, *run)
+```
 
 The build script's output is a BED with one row per animal and run of equal
 copy number, the color in `itemRgb` and the rounded call in `copyNumber`. R
@@ -358,18 +420,24 @@ cohort |>
     share = mean(copyNumber >= 3))
 ```
 
+That is about four animals in five, where the paper reports half. The paper
+counted k-mers with QuicK-mer2, and this reads depth at called sites alone, so
+trust the contrast between animals more than the share.
+
 ## The check
 
 Two numbers test the figures' reading. The first is the callset's own count of
 alleles at the stop site, which `bcftools query` prints from the callset:
 
-<!-- jbrowse
-section: Derive the stop codon's coordinate from the reference
-title: false
-only:
-  - "bcftools query -r chr30:38261635"
-  - "38261635  C  T  PASS"
--->
+```bash
+SNVS=https://kiddlabshare.med.umich.edu/dog10K/SNP_and_indel_calls_2021-10-17/AutoAndXPAR.SNPs.vqsr99.vcf.gz
+bcftools query -r chr30:38261635 -f '%CHROM\t%POS\t%REF\t%ALT\t%FILTER\t%AC\t%AN\n' \
+  "$SNVS"
+```
+
+```text output
+chr30  38261635  C  T  PASS  174  3974
+```
 
 `AC` counts the alt alleles and `AN` the alleles called. R read the same record's
 INFO above, and the genotypes it counted per animal have to add up to both:
@@ -389,10 +457,41 @@ copies where the Golden Retrievers sit at four or five:
 at_gene |> filter(row %in% c("Boxer", "Golden Retriever"))
 ```
 
-<!-- jbrowse
-section: Reproduce it end to end
-title: Reproducing the files with the build scripts
--->
+## Reproducing the files with the build scripts
+
+[`build_dog10k_cyp1a2.sh`](https://github.com/GMOD/jbrowse-components/blob/main/scripts/build_dog10k_cyp1a2.sh)
+builds the genotype track. It:
+
+- derives the stop codon's position from the reference
+- builds the sample list from the Dog10K sample table and slices the gene out of
+  the callset
+- prints the genotypes at the stop
+- genotypes that one site over every canid and prints the breeds and wild canids
+  that have the allele
+
+```bash
+curl -fO https://raw.githubusercontent.com/GMOD/jbrowse-components/main/scripts/build_dog10k_cyp1a2.sh
+bash build_dog10k_cyp1a2.sh   # writes ./dog10k_cyp1a2_build/
+```
+
+[`build_dog10k_cyp1a2_cn.sh`](https://github.com/GMOD/jbrowse-components/blob/main/scripts/build_dog10k_cyp1a2_cn.sh)
+builds the copy-number tracks. It:
+
+- reads depth over the gene and the sequence around it from each of the
+  published CRAMs, counting only positions RepeatMasker leaves unmasked, the
+  same restriction QuicK-mer2's unique k-mers make
+- scales each window against that dog's own flanks, taken as two copies, and
+  prints each dog's copy number over the element beside the spread of its flanks
+  around two
+- takes the same ratio from the callset's per-sample depth for every canid, and
+  prints how closely it agrees with the CRAM estimate in those dogs
+- drops any flanking window whose median across the animals is off two, rounds
+  the rest to whole copies, and writes one painted row per animal
+
+```bash
+curl -fO https://raw.githubusercontent.com/GMOD/jbrowse-components/main/scripts/build_dog10k_cyp1a2_cn.sh
+bash build_dog10k_cyp1a2_cn.sh   # writes ./dog10k_cyp1a2_cn_build/
+```
 
 ## Your own data
 
@@ -409,12 +508,11 @@ title: Reproducing the files with the build scripts
 
 ## See also
 
-- [Dog10K loss-of-function tutorial](https://jbrowse.org/jb2/docs/tutorials/dog10k_lof/),
-  the same analysis in the JBrowse app
 - [Variant matrices](../variants.md)
 
-<!-- jbrowse
-section: Citations
-only:
-  - "Meadows et al."
--->
+## Citations
+
+- Meadows et al. (2023).
+  [Genome sequencing of 2000 canids by the Dog10K consortium advances the understanding of demography, genome function and architecture](https://doi.org/10.1186/s13059-023-03023-7)
+- Court (2013).
+  [Canine cytochrome P450 pharmacogenetics](https://doi.org/10.1016/j.cvsm.2013.05.001)

@@ -41,7 +41,9 @@ drop_lines:
   - "file by path, [Web]"
   - "`node`, for the"
 replace:
-  - from: "to index the VCF built\n  in the per-sample section"
+  - from:
+      - "to index the VCF built\n  in the per-sample section"
+      - "for the\n  [build script](#reproduce-it-end-to-end)"
     to: "to index a VCF"
 -->
 
@@ -54,15 +56,17 @@ replace:
 
 ## The two signals
 
-<!-- jbrowse
-section: intro
-only:
-  - "In _Drosophila melanogaster_"
-  - "Starting from a multi-sample VCF of inbred lines"
-replace:
-  - from: "Starting from a multi-sample VCF of inbred lines and vcftools' windowed\nstatistics, packed into bigWigs, we:"
-    to: "Starting from a multi-sample VCF of inbred lines, vcftools computes the three\nstatistics per window, and the code below reads each scan and draws it beside\nthe genes."
--->
+In _Drosophila melanogaster_, a selective sweep at the insecticide-resistance
+gene _Cyp6g1_ ([Daborn et al. 2002](https://doi.org/10.1126/science.1074170))
+and the `In(2L)t` inversion on chromosome 2L can each be read from windowed
+population-genetic statistics: π (diversity within a group), Tajima's D and Fst
+(the distance between two groups' allele frequencies). The inversion flips a
+stretch of 2L end to end and suppresses recombination between the inverted and
+standard arrangements in a heterozygote
+([Corbett-Detig & Hartl 2012](https://doi.org/10.1371/journal.pgen.1003056)).
+Starting from a multi-sample VCF of inbred lines, vcftools computes the three
+statistics per window, and the code below reads each scan and draws it beside
+the genes.
 
 <!-- jbrowse
 section: Build Fst, π and Tajima's D bigWigs with vcftools
@@ -88,9 +92,6 @@ assign:
   sites_bw: sites_all.adapter.uri
   ratio_bw: pi_ratio_in2lt.adapter.uri
   ratio_display: pi_ratio_in2lt.displayDefaults
-  vcf: dgrp_In2Lt_sv.adapter.uri
-  karyotypes: dgrp_In2Lt_sv.adapter.samplesTsvLocation.uri
-  vcf_displays: dgrp_In2Lt_sv.displays
   inversion_adapter: in2lt_inversion.adapter
 -->
 
@@ -193,28 +194,30 @@ vapply(stats, function(s) mean(tiles[[s]] <= swept[[s]]), 0)
 
 ## The In(2L)t inversion in Fst and π
 
-<!-- jbrowse
-section: Genotype the inversion in each line
-title: false
-only:
-  - "The inversion is one `<INV>` record"
-  - "#CHROM"
-replace:
-  - from: "The karyotype that split the lines into two groups also loads as a track, one\nrow per line. "
-    to: ""
--->
+The inversion is one `<INV>` record spanning the published breakpoints,
+genotyped `1/1` in the inverted lines and `0/0` in the standard ones, with the
+far breakpoint in `END`:
 
-The VCF holds that record, so R can read the inversion's extent and each line's
-genotype from it. The samples file names each line's karyotype, which the
-website's track facets by. Reading the record with that file gives one row per
+```text
+#CHROM  POS      ID     REF  ALT    QUAL  FILTER  INFO                     FORMAT  DGRP-026  DGRP-032
+2L      2225744  In2Lt  N    <INV>  .     PASS    SVTYPE=INV;END=13154180  GT      1/1       0/0
+```
+
+The hosted VCF holds that record, so R can read the inversion's extent and each
+line's genotype from it. The samples file names each line's karyotype, which
+`facet` splits the rows by. Reading the record with that file gives one row per
 line:
 
 ```{r inversion}
+vcf <- "https://jbrowse.org/demos/popgen/dgrp_In2Lt_sv.vcf.gz"
+karyotypes <- "https://jbrowse.org/demos/popgen/dgrp_In2Lt_samples.tsv"
 inversion <- jbrowse_variants(vcf,
   data.frame(chrom = "2L", start = 0, end = arms$end[1]),
   samples = karyotypes,
-  display = c(vcf_displays[[1]][c("facet", "rows")],
-    list(genotypes = list(reference = list(show = TRUE)))))
+  display = list(
+    facet = list(field = "karyotype", sort = list("Standard", "In(2L)t")),
+    rows = list(color = "karyotype"),
+    genotypes = list(reference = list(show = TRUE))))
 inversion$variants[c("name", "alt", "start", "end")]
 calls <- inversion$rows |>
   left_join(select(inversion$cells, row, genotype), by = c(name = "row"))
