@@ -61,7 +61,7 @@ the JBrowse authors) with the packages below, minified.
 - @gmod/cram 14.7.1
   License: MIT
   Copyright: Copyright (c) 2017 Robert Buels, 2026 Colin Diesh
-- @gmod/gff-nostream 5.6.6
+- @gmod/gff-nostream 5.7.0
   License: MIT
   Copyright: Copyright (c) 2017 Robert Buels
 - @gmod/hclust 6.0.1
@@ -112,6 +112,9 @@ the JBrowse authors) with the packages below, minified.
 - @jbrowse/jexl 8.0.1
   License: MIT
   Copyright: Copyright (c) 2025 Colin Diesh; Copyright (c) 2020 Tom Shawver
+- @jbrowse/ld-core 5.0.0-rc.2
+  License: Apache-2.0
+  Copyright: JBrowse Team
 - @jbrowse/mobx-state-tree 6.10.1
   License: MIT
   Copyright: Copyright (c) 2016 Michel Weststrate
@@ -211,7 +214,7 @@ the JBrowse authors) with the packages below, minified.
 - crypt 0.0.2
   License: BSD-3-Clause
   Copyright: Copyright (c) 2011, Paul Vorbach. All rights reserved.; Copyright (c) 2009, Jeff Mott. All rights reserved.
-- dompurify 3.5.1
+- dompurify 3.5.2
   License: (MPL-2.0 OR Apache-2.0)
   Copyright: Dr.-Ing. Mario Heiderich, Cure53
 - generic-filehandle2 2.7.3

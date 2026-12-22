@@ -946,11 +946,11 @@ test_that("junctions come in the order the band paints them, so the better suppo
   expect_equal(twins$count, c(10, 10))
 })
 
-test_that("a foot stops at the edge of its region, one on the edge draws nothing, and a junction with a foot on no region of several is not drawn", {
-  feet_at <- function(cut) {
+test_that("a foot stops at the edge of its region, one where two regions meet hangs from the region it runs into, one at a gap draws nothing, and a junction with a foot on no region of several is not drawn", {
+  feet_at <- function(cut, resume = cut + 1) {
     a <- on_axis(jbrowse_alignments(extdata("hg00151_chr1_inversion.bam"),
       c(sprintf("chr1:197,786,900-%d", cut), sprintf("chr1:%d-197,789,700",
-        cut + 1)), display = list(unit = "chain")))
+        resume)), display = list(unit = "chain")))
     j <- shown_junctions(a)
     f <- breakend_feet(a, j, 1400)
     starts <- f[abs(f$id - f$arc - 1 / 3) < 1e-9, ]
@@ -969,7 +969,12 @@ test_that("a foot stops at the edge of its region, one on the edge draws nothing
   expect_true(all(edge - f$from[cut_short] < f$reach))
   expect_equal((f$tip - f$from)[!cut_short],
     (f$j$start_foot * f$reach)[!cut_short])
-  on_edge <- feet_at(197787658)
+  meeting <- feet_at(197787658)
+  twins <- meeting$j[meeting$j$count == 10, ]
+  expect_setequal(twins$start_foot, c(-1, 1))
+  expect_equal(twins$start_region, ifelse(twins$start_foot < 0, 1, 2))
+  expect_equal(meeting$arc, seq_len(nrow(meeting$j)))
+  on_edge <- feet_at(197787658, 197788001)
   at_edge <- on_edge$j$start == on_edge$a$regions$cum_end[1] &
     on_edge$j$start_foot > 0
   expect_gt(sum(at_edge), 0)
