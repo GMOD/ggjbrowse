@@ -1,6 +1,6 @@
 ---
 title: Synteny from an all-vs-all minimap2 alignment (E. coli strains) in R
-jbrowse_tutorial: allvsall_synteny
+jbrowse_tutorial: synteny_visualization
 ---
 
 Strains of one bacterial species share most of their chromosome and differ by
@@ -20,7 +20,7 @@ IAI39's inversions.
   records between two strains against the pair tables.
 
 The same analysis in the JBrowse app is the
-[all-vs-all synteny tutorial](https://jbrowse.org/jb2/docs/tutorials/allvsall_synteny/).
+[_E. coli_ synteny tutorial](https://jbrowse.org/jb2/docs/tutorials/synteny_visualization/).
 
 ## Prerequisites
 
@@ -38,17 +38,21 @@ needs minimap2 and the five strain FASTAs.
 <!-- jbrowse
 section: The data
 replace:
-  - from: "The page's commands build local files from these, so run the\n[build script](#reproduce-it-end-to-end) first, or follow the same commands on\nassemblies of your own. The tracks with a hosted URL, such as the identity\ntrack, read jbrowse.org's copy."
+  - from: "The sessions read a hosted copy, so you need no files to follow them. The\ncommands run on assemblies of your own, and the\n[build script](#reproduce-it-end-to-end) runs them on these."
     to: "The code below reads jbrowse.org's copies of the PAF, of each strain's FASTA\nindex and of each strain's RefSeq genes by URL, so there is nothing to download\nby hand."
 -->
 
 <!-- jbrowse
-section: Align the strains into one all-vs-all PAF
+section: Align every strain in one run
+title: Align the strains into one all-vs-all PAF
 drop:
   - "minimap2 -c -x asm20 -X all.fa all.fa"
+  - "samtools faidx"
+  - "The assemblies keep the plain names"
+  - "An all-vs-all file of only two strains"
 replace:
-  - from: "The JBrowse assemblies use the strain FASTAs as they are; only the concatenated copy minimap2 aligns has PanSN names, with haplotype `1`\nthroughout. The loop keeps each record's name as the contig, so a strain FASTA\nwith several contigs works the same way, and its assembly keeps those names:"
-    to: "The FASTA indexes and gene files on jbrowse.org name that record `chr`; only\nthe concatenated copy minimap2 aligns has PanSN names, with haplotype `1`\nthroughout. The R below writes that copy and runs minimap2 on it. It keeps each\nrecord's name as the contig, so a strain FASTA with several contigs works the\nsame way."
+  - from: "so the combined FASTA gets those names:"
+    to: "so the combined FASTA gets those names. The R below writes it, keeping each\nrecord's name as the contig, and runs minimap2 on it."
 -->
 
 ```{r minimap2, eval = FALSE}
@@ -61,7 +65,7 @@ system2("minimap2", c("-c", "-x", "asm20", "-X", "all.fa", "all.fa"),
   stdout = "all_vs_all.paf")
 ```
 
-- **`-x asm20`** presets minimap2 for assemblies up to about 20% divergent.
+- **`-x asm20`** presets minimap2 for assemblies up to about 5% divergent.
 - **`-c`** writes each alignment's base-level CIGAR, which the synteny view
   draws its indels from.
 - **`-X`** skips each sequence's alignment to itself and aligns each pair of
@@ -73,15 +77,21 @@ hosted PAF record for record.
 
 ## Reading the PAF in R
 
-The website's identity track reads jbrowse.org's copy of the PAF through
-`PAFAdapter`, listing the five strains:
+The website's all-vs-all track reads the PAF through `PAFAdapter`, listing the
+five strains:
 
 <!-- jbrowse
 chunk: track
 assign:
-  ava: ecoli_ava_identity.adapter
-  strains: ecoli_ava_identity.assemblyNames
+  ava: ecoli_ava.adapter
+  strains: ecoli_ava.assemblyNames
 -->
+
+The page's config names a local file, so we'll point it at jbrowse.org's copy:
+
+```{r hosted}
+ava$uri <- "https://jbrowse.org/demos/ecoli_pangenome/all_vs_all.paf.gz"
+```
 
 Given that adapter config, ggjbrowse's readers name each sequence by its PanSN
 sample, so `K12#1#chr` is contig `chr` of assembly `K12`, and a record serves
@@ -112,13 +122,10 @@ genes <- function(strain, locus, display = NULL) {
 bind_rows(lapply(strains, function(strain) mutate(whole(strain), strain)))
 ```
 
-<!-- jbrowse
-section: Stack the strains in a defaultSession
-title: The five strains stacked
-level: -1
-only:
-  - "Row order is a free choice"
--->
+## The five strains stacked
+
+The PAF has an alignment for every pair of strains, so they can be stacked in any
+order.
 
 `jbrowse_multiway()` draws the stack as JBrowse's multi-way synteny display
 does. K-12's chromosome is the anchor lane, each other strain takes a lane
@@ -183,19 +190,13 @@ per_pair |>
 K-12 and NCTC86 align over most of their chromosomes at 99.7% identity. Every
 other pair aligns over 62% to 84% of each chromosome, at 97.3% to 98.3%.
 
-<!-- jbrowse
-section: Draw each strain's alignments as percent identity
-title: K-12 against each strain by identity
-level: -1
-only:
-  - "With **Display types → Custom marks display**"
-replace:
-  - from: "With **Display types → Custom marks display** in the track menu, JBrowse draws\neach `ecoli_ava` alignment as a line at its identity, one row per strain, with nothing to\nconfigure."
-    to: "The website's identity track draws each alignment of K-12 as a line at its\nidentity, one row per strain."
--->
+## K-12 against each strain by identity
 
-From the table, ggplot draws the same plot, each K-12 alignment on its
-strain's row:
+A percent identity plot draws each alignment of K-12 as a line at its identity,
+the picture [PipMaker](https://doi.org/10.1101/gr.10.4.577) drew for a pair of
+genomes.
+
+From the table, ggplot draws one with a row per strain:
 
 ```{r identity-plot, fig.height = 4.5, fig.cap = "K-12 against each other strain, each alignment a line at its identity along K-12: NCTC86's lines sit near 100% across the chromosome, and the other strains' lines spread from about 90% to 100%"}
 alignments |>
@@ -211,12 +212,12 @@ alignments |>
 ```
 
 <!-- jbrowse
-section: Add gene tracks to see what a gap holds
+section: Open the Shiga toxin island
 title: The Shiga-toxin island in Sakai
 only:
-  - "Navigate the K-12 row to"
+  - "Open a third view, of K-12 over Sakai"
 replace:
-  - from: "Navigate the K-12 row to `chr:1,026,000-1,146,000` and the Sakai row to\n`chr:1,205,000-1,325,000`."
+  - from: "Open a third view, of K-12 over Sakai, which are the two strains **Add → Linear\nsynteny view** starts with ticked. Turn on the gene track in both rows, and type\n`chr:1,026,000-1,146,000` into the K-12 row's location box and\n`chr:1,205,000-1,325,000` into the Sakai row's."
     to: "The website reads the K-12 row at `chr:1,026,000-1,146,000` and the Sakai row\nat `chr:1,205,000-1,325,000`."
 -->
 
@@ -371,7 +372,7 @@ PAF has between two strains.
 <!-- jbrowse
 section: Reproduce it end to end
 replace:
-  - from: "runs everything on this page, download and preparation included, and needs the\ntools under [Prerequisites](#prerequisites):"
+  - from: "builds the five-strain set:"
     to: "runs the website tutorial's steps, download and preparation included, with\nNCBI's `datasets` CLI, minimap2, samtools, htslib and the JBrowse CLI:"
 -->
 
@@ -391,7 +392,7 @@ replace:
 
 ## See also
 
-- [Synteny from an all-vs-all minimap2 alignment](https://jbrowse.org/jb2/docs/tutorials/allvsall_synteny/),
+- [Synteny from genome assemblies, or a PAF you have](https://jbrowse.org/jb2/docs/tutorials/synteny_visualization/),
   the same analysis in the JBrowse app
 - [Synteny](../synteny.md), the comparative readers
 - [TP53 in four primates](../gallery.md#multiway), the gallery's multi-way
