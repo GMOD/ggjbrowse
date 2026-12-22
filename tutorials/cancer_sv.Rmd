@@ -146,7 +146,9 @@ only:
 replace:
   - from: " There are\ntwo ways to open one:"
     to: ""
-  - from: "Check **Follow further breakends at each end** to add the rest of the chain:"
+  - from:
+      - "Check **Follow further breakends at each end** to add the rest of the chain:"
+      - "**Follow further breakends at each end**, ticked unless you\nturn it off, adds the rest of the chain:"
     to: "The dialog's **Follow further breakends at each end** adds the rest of the\nchain by this search, which `walk()` below repeats in R:"
 -->
 
