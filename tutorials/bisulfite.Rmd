@@ -51,18 +51,14 @@ replace:
 
 ## What bisulfite data looks like
 
-<!-- jbrowse
-section: intro
-only:
-  - "A chemical (sodium bisulfite)"
-replace:
-  - from: "Whole-genome bisulfite sequencing (WGBS) and enzymatic methyl sequencing\n(EM-seq) measure DNA methylation with short reads. "
-    to: ""
-  - from: "JBrowse\ncompares each read to the reference as it draws, a C→T change meaning\nunmethylated and a retained C methylated, so an aligned BAM is all it needs."
-    to: "JBrowse's\nengine compares each read to the reference, in the browser and in ggjbrowse\nalike, a C→T change meaning unmethylated and a retained C methylated."
-  - from: "methylated. With an\n_Arabidopsis thaliana_ WGBS run we:"
-    to: "methylated. The engine names the\ncontext of each cytosine it calls."
--->
+A chemical (sodium bisulfite)
+or enzymatic (APOBEC, in EM-seq) step converts every unmethylated cytosine to
+uracil, which reads as T, and a methylated cytosine still reads as C. JBrowse's
+engine compares each read to the reference, in the browser and in ggjbrowse
+alike, a C→T change meaning unmethylated and a retained C methylated.
+Plants methylate in three sequence contexts, CpG, CHG and CHH (H is A, C or T),
+and gene bodies and transposons differ in which of those are methylated. The engine names the
+context of each cytosine it calls.
 
 <!-- jbrowse
 section: Align the reads into a BAM
@@ -110,11 +106,16 @@ cg <- jbrowse_alignments(cram, locus, assembly = tair10,
     filter = list(list(field = "context", oneOf = "CG"))))))
 ```
 
+JBrowse describes a track in
+[grammar-of-graphics](https://jbrowse.org/jb2/docs/config_guides/mark_display) terms: data fields map
+to visual channels. Here `pileup.bases` is the color channel for each base, set
+from the `bisulfite` field, and its
+[`filter`](https://jbrowse.org/jb2/docs/config/pileupbases/#slot-filter) picks the cytosine contexts:
+
 <!-- jbrowse
 section: Load the TAIR10 assembly and the WGBS BAM
 title: false
 only:
-  - "JBrowse describes a track in [grammar-of-graphics](/docs/config_guides/mark_display) terms"
   - "paints all three"
 -->
 
@@ -136,11 +137,9 @@ head(cg$modifications[, c("position", "read", "name", "unmodified",
 
 <!-- jbrowse
 section: Compare a gene with a transposon by context
-drop:
-  - "**Color by → Bisulfite / EM-seq**"
-  - "**Color by → Cytosine context**"
-  - "Type `chr1:4,398,000-4,412,000` into the location box"
-  - "**Filter by...** in the RepeatMasker track menu"
+only:
+  - "Plants methylate genes and transposons in different contexts"
+  - "Gene body methylation (gbM)"
 -->
 
 ### The three contexts over genes and repeats

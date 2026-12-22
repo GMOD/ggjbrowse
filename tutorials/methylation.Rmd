@@ -95,15 +95,10 @@ mixed until the alleles come apart.
 
 ## Splitting the alleles apart
 
-<!-- jbrowse
-section: Split the alleles apart
-title: false
-only:
-  - "Each long read is one DNA molecule"
-replace:
-  - from: "In\n[grammar-of-graphics](/docs/config_guides/mark_display) terms, **Group by** sets\na `facet`, which splits the display into stacked sections, one per value of a\nfield."
-    to: "In\n[grammar-of-graphics](/docs/config_guides/mark_display) terms, `facet` splits the display into stacked\nsections, one per value of a field, as **Group by** does in the browser."
--->
+Each long read is one DNA molecule, so reads with an `HP` haplotype tag (from
+WhatsHap, HiPhase or ONT's `wf-human-variation`) separate by allele. In
+[grammar-of-graphics](https://jbrowse.org/jb2/docs/config_guides/mark_display) terms, `facet` splits the display into stacked
+sections, one per value of a field, as **Group by** does in the browser.
 
 We'll facet on the `HP` tag, which `tags.HP` names:
 
@@ -157,7 +152,7 @@ replace:
 <!-- jbrowse
 section: Tally the calls into a bedMethyl track with modkit
 replace:
-  - from: "The file is much smaller than\nthe reads.[^dmr]"
+  - from: ["The file is much smaller than\nthe reads.[^dmr]", "The file is much smaller than\nthe reads."]
     to: "The file is much smaller than\nthe reads."
 -->
 

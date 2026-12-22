@@ -260,11 +260,18 @@ atp5f1c |>
   labs(x = "isoform fraction", y = NULL, fill = NULL)
 ```
 
+## Coloring each isoform by its usage change
+
+In [grammar-of-graphics](https://jbrowse.org/jb2/docs/config_guides/mark_display) terms,
+`encoding.color` is a color scale: its `field`, `dif_called` (a called
+transcript's isoform-fraction change), goes through the `threshold` cuts in
+`scale.domain` to the colors in `scale.range`, liver-preferred below zero and
+muscle-preferred above. A value on a cut falls in the interval above it.
+
 <!-- jbrowse
 section: Color each isoform by its usage change
-title: Coloring each isoform by its usage change
+title: false
 only:
-  - "In [grammar-of-graphics](/docs/config_guides/mark_display) terms,\n`encoding.color` is a color scale"
   - "- The key lists every interval"
 drop_lines:
   - "Clicking an isoform opens its numbers"
@@ -286,15 +293,11 @@ genes <- jbrowse_features(gff, locus, display = display, width = 1200)
 autoplot(genes)
 ```
 
-<!-- jbrowse
-section: Color each isoform by its usage change
-title: Coverage as the check
-only:
-  - "Add the four coverage tracks below"
-replace:
-  - from: "Add the four coverage tracks below, then open `chr10:7,787,600-7,812,400` with\nthe transcript track. That is the whole of _ATP5F1C_, an ATP synthase subunit on\nthe plus strand, so the two plus-strand tracks hold its reads."
-    to: "We'll read each tissue's RNA-seq coverage over the same window,\n`chr10:7,787,600-7,812,400`, the whole of _ATP5F1C_, an ATP synthase subunit\non the plus strand."
--->
+## Coverage as the check
+
+We'll read each tissue's RNA-seq coverage over the same window,
+`chr10:7,787,600-7,812,400`, the whole of _ATP5F1C_, an ATP synthase subunit
+on the plus strand.
 
 `jbrowse_wiggle()` reads the two plus-strand bigWigs as one track with a row
 per tissue on a shared axis, and `jbrowse_stack()` puts it under the
