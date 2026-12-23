@@ -350,3 +350,51 @@ test_that("a refusal raises from the engine's measures, not its wording", {
     "ctgA:30,000-40,000 need 12,345 bytes of alignments in total, past",
     "`byte_limit` \\(1,000 bytes\\)"), class = "ggjbrowse_too_large")
 })
+
+# Serves the package's data as https://host/<file>, but for what `fails()` names
+local_host <- function(fails, env = parent.frame()) {
+  range <- NULL
+  local_mocked_bindings(
+    handle_setheaders = function(handle, ...) range <<- list(...)$Range,
+    curl_fetch_memory = function(url, handle) {
+      asked <- range
+      range <<- NULL
+      reply <- function(status, content, headers = "") list(
+        status_code = status, content = content, headers = charToRaw(paste0(
+          "HTTP/1.1 ", status, "\r\n", headers, "\r\n")))
+      if (fails(url)) return(reply(503L, charToRaw("busy")))
+      path <- extdata(basename(url))
+      bytes <- readBin(path, "raw", file.size(path))
+      if (is.null(asked)) return(reply(200L, bytes))
+      at <- as.numeric(strsplit(sub("bytes=", "", asked), "-")[[1]])
+      last <- min(at[2], length(bytes) - 1, na.rm = TRUE)
+      reply(206L, bytes[(at[1] + 1):(last + 1)], sprintf(
+        "Content-Range: bytes %.0f-%.0f/%d\r\n", at[1], last, length(bytes)))
+    }, .package = "curl", .env = env)
+}
+
+test_that("a failed read of a range does not state the error page's length as the file's size", {
+  local_host(function(url) TRUE)
+  read <- read_range("https://host/gapdh_hg38.fa.gz", 24249, 89784)
+  expect_equal(read$status, 503L)
+  expect_gt(read$size, 89784)
+})
+
+test_that("a reference the server fails stops the read, and reads once it recovers", {
+  down <- TRUE
+  local_host(function(url) down && grepl("\\.fa\\.gz$", url))
+  withr::defer(jbrowse_reset())
+  fasta <- "https://host/gapdh_hg38.fa.gz"
+  locus <- "chr12:6,534,501-6,534,520"
+  cram <- function() jbrowse_alignments(extdata("gapdh_direct_rna.cram"),
+    "chr12:6,534,201-6,538,700", assembly = fasta)
+  expect_error(jbrowse_sequence(fasta, locus), "HTTP 503")
+  expect_error(cram(), "HTTP 503")
+  down <- FALSE
+  expect_equal(jbrowse_sequence(fasta, locus),
+    jbrowse_sequence(extdata("gapdh_hg38.fa.gz"), locus))
+  expect_equal(nrow(cram()$mismatches),
+    nrow(jbrowse_alignments(extdata("gapdh_direct_rna.cram"),
+      "chr12:6,534,201-6,538,700",
+      assembly = extdata("gapdh_hg38.fa.gz"))$mismatches))
+})

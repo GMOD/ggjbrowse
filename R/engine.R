@@ -23,8 +23,12 @@ read_range <- function(url, start, end) {
   }
   r <- curl::curl_fetch_memory(url, handle = h)
   range <- curl::parse_headers_list(r$headers)[["content-range"]]
-  size <- if (is.null(range)) length(r$content) else
-    as.numeric(sub(".*/", "", range))
+  # The body of a failed read is an error page, whose length says nothing of the
+  # file's size, and the engine reads a range starting past `size` as the
+  # file's end, so a failure with no range is given a size no read is past
+  size <- if (!is.null(range)) as.numeric(sub(".*/", "", range))
+    else if (r$status_code >= 400) 2^53
+    else length(r$content)
   list(status = r$status_code, size = size, bytes = r$content)
 }
 

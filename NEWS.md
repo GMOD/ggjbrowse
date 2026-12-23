@@ -1,5 +1,11 @@
 # ggjbrowse (development version)
 
+- A remote FASTA the server fails to send, with a 503 or a 404, stops the read
+  with that status. It read as a reference with no bases, so a CRAM's reads
+  came back mismatched at nearly every base and bisulfite calls came back
+  empty, and later reads repeated that until `jbrowse_reset()`. A BAM, CRAM or
+  VCF that fails partway names the status too, where it said the file changed
+  on the server.
 - Docs, examples and tests spell `display` settings as jbrowse-components'
   v5 config does, once the engine bundle follows it: `compactness` and
   `collapsed` for `displayMode`, `transcripts = list(mode = )` for
