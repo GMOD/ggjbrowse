@@ -106,7 +106,7 @@ test_that("a star of pairwise files lists its shared assembly's contigs and its 
   pif <- function(f, mate) list(type = "PIFAdapter",
     pifGzLocation = local(f), index = list(location = local(paste0(f, ".csi")),
       indexType = "CSI"), assemblyNames = c(mate, "hg38"))
-  star <- list(type = "MultiPairwiseSyntenyAdapter", adapters = list(
+  star <- list(type = "MultiPairwiseSyntenyAdapter", subadapters = list(
     pif("hg38ToPanTro6.over.pif.gz", "panTro6"),
     pif("hg38ToGorGor6.over.pif.gz", "gorGor6")))
   contigs <- jbrowse_contigs(star)

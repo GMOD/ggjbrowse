@@ -155,7 +155,7 @@ multiway_args <- function(genomes) {
         indexType = "CSI"),
       assemblyNames = c(assembly, "hg38"))
   }
-  adapter <- list(type = "MultiPairwiseSyntenyAdapter", adapters = list(
+  adapter <- list(type = "MultiPairwiseSyntenyAdapter", subadapters = list(
     liftover("PanTro6", "panTro6"), liftover("GorGor6", "gorGor6"),
     liftover("PonAbe3", "ponAbe3")))
   config <- json_file(list(assemblies = assemblies, tracks = list(list(
@@ -551,7 +551,7 @@ liftover <- function(genome, assembly) list(type = "PIFAdapter",
     location = list(uri = e(sprintf("hg38To%s.over.pif.gz.csi", genome))),
     indexType = "CSI"),
   assemblyNames = c(assembly, "hg38"))
-primates <- list(type = "MultiPairwiseSyntenyAdapter", adapters = list(
+primates <- list(type = "MultiPairwiseSyntenyAdapter", subadapters = list(
   liftover("PanTro6", "panTro6"), liftover("GorGor6", "gorGor6"),
   liftover("PonAbe3", "ponAbe3")))
 autoplot(jbrowse_multiway(primates, "chr17:7,400,001-7,700,000", "hg38",

@@ -1,5 +1,9 @@
 # ggjbrowse (development version)
 
+- A `MultiPairwiseSyntenyAdapter` lists its files under `subadapters`, as a
+  `MultiWiggleAdapter` does, following jbrowse-components. A config that still
+  says `adapters` is refused
+
 - `jbrowse_multiway()` takes `genes`, a gene file for each lane by its
   assembly, and draws each genome's own genes on its own lane, as JBrowse's
   multi-way display does. The new `geom_jbrowse_lane_genes()` draws them, and
