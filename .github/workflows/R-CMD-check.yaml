@@ -13,6 +13,9 @@ jobs:
   check:
     name: ${{ matrix.os }} (R ${{ matrix.r }})
     runs-on: ${{ matrix.os }}
+    # GitHub runs short of macOS machines and cancels the job unstarted, so
+    # macOS reports its result without failing the run
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     strategy:
       fail-fast: false
       matrix:
