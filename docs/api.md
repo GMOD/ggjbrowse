@@ -18,7 +18,7 @@
 | `jbrowse_variants()` | VCF | `variants`, `cells`, `rows`, `bands`, `annotations` |
 | `jbrowse_synteny()` | PAF, PIF, delta, chain, MashMap | `alignments`, `ribbons`, `offscreen*` |
 | `jbrowse_dotplot()` | the same | `alignments`, `segments` |
-| `jbrowse_multiway()` | an all-vs-all PAF | `lanes`, `segments`, `blocks`, `ribbons`, `alignments` |
+| `jbrowse_multiway()` | an all-vs-all PAF | `lanes`, `segments`, `blocks`, `genes`, `gene_parts`, `ribbons`, `alignments` |
 
 - `file` takes a path, a URL, or a JBrowse track's adapter config, including
   a `FromConfigAdapter` that lists its features inline.

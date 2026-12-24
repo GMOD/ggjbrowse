@@ -45,6 +45,19 @@ lane_pin <- function(locus) {
   list(refName = m[2], at = (from + to) / 2)
 }
 
+# `genes`, each a gene file's adapter by the assembly of the lane it is of
+lane_genes <- function(genes) {
+  if (is.null(genes)) return(NULL)
+  if (is.null(names(genes)) || !all(nzchar(names(genes))) ||
+    anyDuplicated(names(genes))) {
+    stop("`genes` names each gene file by its lane's assembly: ",
+      "list(hg38 = \"genes.gff3.gz\", panTro6 = \"chimp.gff3.gz\")",
+      call. = FALSE)
+  }
+  lapply(as.list(genes), function(file) adapter_of(file, function()
+    features_adapter(file, NULL)))
+}
+
 #' Read a multi-genome alignment as JBrowse's multi-way synteny display stacks
 #' it
 #'
@@ -92,6 +105,12 @@ lane_pin <- function(locus) {
 #'   assembly config, or a list of them, each named by its lane's assembly
 #'   name. The anchor's frames its window in its contig, and a lane's line
 #'   stops at its contig's ends, where with none it runs to the view's edge
+#' @param genes each lane's genes: a named list or character vector whose
+#'   names are the lanes' assemblies, each value a GFF3, GTF, BED or BigBed
+#'   file, a path or a URL, or an adapter config, as [jbrowse_features()]
+#'   takes. A file's contigs are its lane's own, so a haplotype's genes are
+#'   placed on that haplotype's sequence. A lane left out draws none, and one
+#'   whose file lacks its contig warns. `display$encoding$color` colors them
 #' @return a `jbrowse_multiway` list, beside the slots [jbrowse_result] lists:
 #'   * `lanes`: one row per lane, top to bottom: `lane`, `assembly`,
 #'     `label`, `anchor`, `chrom`, `flipped` (the lane runs right to left),
@@ -120,6 +139,15 @@ lane_pin <- function(locus) {
 #'     joins `upper_x1` to `lower_x1`, so a reversed pair crosses; `y_top`
 #'     and `y_bottom`, its gutter; `color`, `alpha`, `thin` and `bridge`, a
 #'     ribbon that skips a lane placing nothing for its group
+#'   * `genes`: with `genes`, one row per gene drawn on a lane: `lane`,
+#'     `name`, `type`, `chrom`, `start`, `end`, `strand`, `dir` (the way it
+#'     reads on screen, `-1` leftwards and `0` with no strand), `x1`, `x2`,
+#'     `y_top` and `y_bottom`, the sub-row it draws in where genes overlap,
+#'     `color`, `utr_color` and `region`. A gene draws the one transcript the
+#'     display does, whose `start` and `end` these are
+#'   * `gene_parts`: each gene's glyph: `gene`, its row in `genes`, `part`,
+#'     `"full"` for a coding box, `"thin"` for a UTR's and `"intron"` for the
+#'     line between, and its pixels `x1` and `x2`
 #'   * `alignments`: the records the ribbons draw: `alignment`, the key
 #'     assigning `alignments` drops the ribbons of, `id`, `group`, `name`,
 #'     `assembly`, `chrom`, `start`, `end`, `strand`, `mate_assembly`,
@@ -150,7 +178,7 @@ lane_pin <- function(locus) {
 #' head(m$ribbons)
 jbrowse_multiway <- function(file, region, anchor = NULL, lanes = NULL,
                              display = NULL, width = DEFAULT_WIDTH,
-                             index = NULL, genomes = NULL) {
+                             index = NULL, genomes = NULL, genes = NULL) {
   if (is.null(anchor) && !is.list(file)) {
     stop("name the anchor lane's assembly, the PanSN sample its sequences ",
       "are named after", call. = FALSE)
@@ -170,6 +198,7 @@ jbrowse_multiway <- function(file, region, anchor = NULL, lanes = NULL,
     genomes <- list(genomes)
   }
   if (length(genomes)) args$assemblies <- lapply(genomes, assembly_config)
+  args$laneGenes <- lane_genes(genes)
   read <- warned_call("multiway", args)
   r <- read$value
   missing <- check_missing(as.list(unlist(r$missingContigs)), regions$chrom)
@@ -195,9 +224,19 @@ jbrowse_multiway <- function(file, region, anchor = NULL, lanes = NULL,
   ribbons$alignment <- as.integer(ribbons$alignment)
   ribbons$upper_region <- in_layout(ribbons$upper_lane, ribbons$upper_region)
   ribbons$lower_region <- in_layout(ribbons$lower_lane, ribbons$lower_region)
+  gene_frame <- one_based(snake_frame(r$genes), "lane")
+  gene_frame$region <- in_layout(gene_frame$lane, gene_frame$region)
+  parts <- one_based(snake_frame(r$geneParts), "gene")
+  lacking <- as.character(unlist(r$genesMissing))
+  if (length(lacking)) {
+    warning(sprintf("no genes drawn on %s: the gene file has no contig %s",
+      lacking, lane_frame$chrom[match(lacking, lane_frame$assembly)]),
+      call. = FALSE)
+  }
   comparative_result("jbrowse_multiway", "ribbons",
     list(lanes = lane_frame, segments = segments, holes = holes,
-      blocks = blocks, ribbons = ribbons, alignments = keyed_alignments(r$alignments)),
+      blocks = blocks, genes = gene_frame, gene_parts = parts,
+      ribbons = ribbons, alignments = keyed_alignments(r$alignments)),
     layout, width, r$config, list(ribbons = legend_key(r, r$legendAlpha)),
     ramp_frames(r$ramps),
     unique(c(attr(missing, "warning"), read$warnings)),
@@ -278,6 +317,10 @@ multiway_on_axis <- function(x) {
   x$blocks$y <- lane_y[x$blocks$lane]
   x$blocks$box_top <- l$box_top[x$blocks$lane]
   x$blocks$box_bottom <- l$box_bottom[x$blocks$lane]
+  g <- x$genes
+  g$y_top <- up(g$y_top)
+  g$y_bottom <- up(g$y_bottom)
+  x$genes <- g
   x$ticks <- lane_ticks(x$segments, x$tick_interval)
   x$lane_y <- lane_y
   x
@@ -353,7 +396,6 @@ geom_jbrowse_lane_ribbons <- function(mapping = NULL, data = NULL,
 geom_jbrowse_lanes <- function(data = NULL, ...) {
   data <- replacing(data, NULL, "geom_jbrowse_lanes")
   named <- function(x) x$blocks[!is.na(x$blocks$name), , drop = FALSE]
-  tick_px <- 4
   list(
     jbrowse_layer(ggplot2::GeomRect, data, named, NULL,
       ggplot2::aes(xmin = pmin(x1, x2), xmax = pmax(x1, x2),
@@ -368,14 +410,106 @@ geom_jbrowse_lanes <- function(data = NULL, ...) {
         ymax = ymax, fill = I(color)),
       list(colour = NA, ...)),
     jbrowse_layer(ggplot2::GeomSegment, data, function(x) x$ticks, NULL,
-      ggplot2::aes(x = x, xend = x, y = y, yend = y + tick_px),
+      ggplot2::aes(x = x, xend = x, y = y, yend = y + TICK_PX),
       list(colour = "grey35", linewidth = 0.3, ...)),
     jbrowse_layer(ggplot2::GeomText, data, tick_labels, NULL,
-      ggplot2::aes(x = x, y = y + tick_px + 2, label = label),
+      ggplot2::aes(x = x, y = label_y, label = label),
       list(size = TICK_LABEL_MM, vjust = 0, colour = "grey30", ...)))
 }
 
 TICK_LABEL_MM <- 2.2
+TICK_PX <- 4
+
+#' A multi-way stack's genes as ggplot layers
+#'
+#' Draws the genes [jbrowse_multiway()] read on each lane, each in the color
+#' the display gives it. A gene of one box, as a BED line is, draws as a block
+#' that points the way it reads; one with exons draws its coding boxes, its
+#' thinner UTR boxes and a line through its introns, with an arrowhead at its
+#' end. A gene with no strand points nowhere. The names stand in a row under
+#' the lane's genes, the wider gene's kept where two would meet.
+#' @param data a [jbrowse_multiway()] result, `NULL` for the plot's
+#' @param labels write each gene's name
+#' @param ... passed to every layer's params
+#' @return a list of ggplot layers
+#' @export
+#' @examples
+#' e <- function(f) system.file("extdata", f, package = "ggjbrowse")
+#' m <- jbrowse_multiway(e("volvox_all_vs_all.paf"), "ctgA:1-50,001", "volvox",
+#'   genes = list(volvox = e("volvox.sort.gff3.gz")))
+#' library(ggplot2)
+#' ggplot(m) + geom_jbrowse_lane_ribbons() + geom_jbrowse_lanes() +
+#'   geom_jbrowse_lane_genes()
+geom_jbrowse_lane_genes <- function(data = NULL, labels = TRUE, ...) {
+  data <- replacing(data, NULL, "geom_jbrowse_lane_genes")
+  list(
+    jbrowse_layer(ggplot2::GeomSegment, data, gene_introns, NULL,
+      ggplot2::aes(x = x1, xend = x2, y = y, yend = y),
+      list(colour = "grey30", linewidth = 0.3, ...)),
+    jbrowse_layer(ggplot2::GeomPolygon, data, gene_shapes, NULL,
+      ggplot2::aes(x = x, y = y, group = shape, fill = I(color)),
+      list(colour = NA, ...)),
+    if (labels) jbrowse_layer(ggplot2::GeomText, data,
+      gene_names, NULL,
+      ggplot2::aes(x = (x1 + x2) / 2, y = y, label = name),
+      list(size = TICK_LABEL_MM, vjust = 1, fontface = "italic",
+        check_overlap = TRUE, ...)))
+}
+
+GENE_POINT_PX <- 8
+
+# Each named gene in a row under its lane's genes, the widest first, whose
+# name is kept where two would meet
+gene_names <- function(x) {
+  g <- x$genes[!is.na(x$genes$name), , drop = FALSE]
+  g$y <- x$lanes$box_bottom[g$lane] - 2
+  g[order(g$x1 - g$x2), , drop = FALSE]
+}
+
+gene_introns <- function(x) {
+  p <- x$gene_parts[x$gene_parts$part == "intron", , drop = FALSE]
+  p$y <- ((x$genes$y_top + x$genes$y_bottom) / 2)[p$gene]
+  p
+}
+
+# Each box as a polygon: a gene of one box pointing the way it reads, else
+# each exon a rectangle, a UTR's half as tall, and an arrowhead past the end
+gene_shapes <- function(x) {
+  g <- x$genes
+  p <- x$gene_parts[x$gene_parts$part != "intron", , drop = FALSE]
+  boxes <- table(factor(p$gene, seq_len(nrow(g))))
+  shape <- function(x, y, color) list(x = x, y = y, color = color)
+  point <- function(x1, x2, dir, mid, half, color) {
+    if (dir == 0) {
+      return(shape(c(x1, x2, x2, x1), mid + half * c(-1, -1, 1, 1), color))
+    }
+    from <- if (dir > 0) x1 else x2
+    to <- if (dir > 0) x2 else x1
+    neck <- to - dir * min(GENE_POINT_PX, (x2 - x1) / 2)
+    shape(c(from, neck, to, neck, from), mid + half * c(-1, -1, 0, 1, 1), color)
+  }
+  drawn <- lapply(seq_len(nrow(p)), function(i) {
+    k <- p$gene[i]
+    mid <- (g$y_top[k] + g$y_bottom[k]) / 2
+    half <- (g$y_top[k] - g$y_bottom[k]) / 2
+    thin <- p$part[i] == "thin"
+    point(p$x1[i], p$x2[i], if (boxes[[k]] == 1) g$dir[k] else 0, mid,
+      if (thin) half / 2 else half, if (thin) g$utr_color[k] else g$color[k])
+  })
+  heads <- lapply(which(boxes > 1 & g$dir != 0), function(k) {
+    mid <- (g$y_top[k] + g$y_bottom[k]) / 2
+    end <- if (g$dir[k] > 0) g$x2[k] else g$x1[k]
+    reach <- GENE_POINT_PX * 0.75
+    shape(c(end, end + g$dir[k] * reach, end), mid + reach / 2 * c(-1, 0, 1),
+      "#4d4d4d")
+  })
+  all <- c(drawn, heads)
+  n <- vapply(all, function(s) length(s$x), 0L)
+  data.frame(shape = rep(seq_along(all), n),
+    x = as.numeric(unlist(lapply(all, `[[`, "x"))),
+    y = as.numeric(unlist(lapply(all, `[[`, "y"))),
+    color = rep(vapply(all, `[[`, "", "color"), n))
+}
 
 sequence_bars <- function(x) {
   cols <- c("x1", "x2", "y", "color")
@@ -388,10 +522,12 @@ sequence_bars <- function(x) {
   marks
 }
 
-# Each lane's tick labels, those whose text would cross the view's edge at
-# PX_PER_INCH left out
+# Each lane's tick labels, over its genes where it has any, those whose text
+# would cross the view's edge at PX_PER_INCH left out
 tick_labels <- function(x) {
   t <- x$ticks
+  t$label_y <- ifelse(t$lane %in% x$genes$lane, x$lanes$box_top[t$lane] + 1,
+    t$y + TICK_PX + 2)
   t$label <- scales::label_number(scale_cut = scales::cut_si("bp"))(t$bp)
   gp <- grid::gpar(fontsize = TICK_LABEL_MM * ggplot2::.pt)
   half <- vapply(t$label, function(l) grid::convertWidth(grid::grobWidth(
@@ -416,6 +552,7 @@ multiway_stack <- function(x, curves) {
   ggplot2::ggplot(x) +
     geom_jbrowse_lane_ribbons(curves = curves) +
     geom_jbrowse_lanes() +
+    (if (nrow(x$genes)) geom_jbrowse_lane_genes()) +
     guides_jbrowse(x) +
     ggplot2::scale_y_continuous(breaks = x$lane_y, labels = lane_names(x)) +
     ggplot2::coord_cartesian(xlim = c(0, x$width),
@@ -472,8 +609,8 @@ lane_band <- function(track, x, lane, where) {
 
 #' Draw a multi-genome alignment as JBrowse's multi-way synteny display
 #'
-#' The lanes top to bottom, each with its own ruler and its genome named on
-#' the left, with any other contig placing a comparable share, the ribbons
+#' The lanes top to bottom, each with its own ruler, any genes
+#' [jbrowse_multiway()] read for it, and its genome named on the left, with any other contig placing a comparable share, the ribbons
 #' between them, and any tracks over the anchor lane
 #' above the stack and over the bottom lane below it: a
 #' [jbrowse_features()], [jbrowse_wiggle()], [jbrowse_variants()] or

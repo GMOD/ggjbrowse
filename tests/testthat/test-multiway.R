@@ -225,3 +225,65 @@ test_that("a hole draws as a box in its lane's bar, and goes with the lane's seg
   expect_equal(subset(sequence_bars(on_axis(holed)), color == "#454545")$x1,
     100)
 })
+
+bed_of <- function(...) {
+  file <- tempfile(fileext = ".bed")
+  writeLines(c(...), file)
+  file
+}
+
+test_that("each lane draws the genes of its own file on its own sequence", {
+  g <- jbrowse_multiway(paf, "ctgA:1-50,001", "volvox", genes = list(
+    volvox = gff,
+    volvox_ins = bed_of("ctgA\t1000\t3000\tone\t0\t+",
+      "ctgA\t5000\t6000\ttwo\t0\t-")))
+  ins <- g$genes[g$lanes$assembly[g$genes$lane] == "volvox_ins", ]
+  expect_equal(ins$name, c("one", "two"))
+  expect_equal(ins$dir, c(1, -1))
+  seg <- g$segments[g$lanes$assembly[g$segments$lane] == "volvox_ins", ][1, ]
+  per_px <- g$lanes$bp_per_px[ins$lane[1]]
+  expect_equal(ins$x1, seg$x1 + (ins$start - seg$start) / per_px,
+    tolerance = 1e-3)
+  expect_true(all(g$gene_parts$gene %in% seq_len(nrow(g$genes))))
+  expect_true("EDEN" %in% g$genes$name)
+  expect_equal(g$regions$axis[ins$region], c("volvox_ins", "volvox_ins"))
+  shapes <- gene_shapes(on_axis(g))
+  expect_false(anyNA(shapes$y))
+  expect_s3_class(autoplot(g), "ggplot")
+  expect_gt(length(autoplot(g)$layers), length(autoplot(m)$layers))
+})
+
+test_that("a block points the way its gene reads, and one with no strand nowhere", {
+  g <- on_axis(jbrowse_multiway(paf, "ctgA:1-50,001", "volvox", genes = list(
+    volvox = bed_of("ctgA\t1000\t9000\ta\t0\t+",
+      "ctgA\t20000\t28000\tb\t0\t-", "ctgA\t40000\t48000\tc\t0\t."))))
+  tip <- function(name) {
+    s <- gene_shapes(g)
+    d <- g$genes[g$genes$name == name, ]
+    s <- s[s$x >= d$x1 - 0.01 & s$x <= d$x2 + 0.01, ]
+    mid <- (d$y_top + d$y_bottom) / 2
+    s$x[abs(s$y - mid) < 1e-6]
+  }
+  x <- function(name, column) g$genes[[column]][g$genes$name == name]
+  expect_equal(tip("a"), x("a", "x2"))
+  expect_equal(tip("b"), x("b", "x1"))
+  expect_length(tip("c"), 0)
+})
+
+test_that("genes name their lanes, and a file without the lane's contig warns", {
+  expect_error(jbrowse_multiway(paf, "ctgA:1-50,001", "volvox", genes = gff),
+    "names each gene file by its lane's assembly")
+  expect_error(jbrowse_multiway(paf, "ctgA:1-50,001", "volvox",
+    genes = c(nope = gff)), "nope")
+  expect_warning(none <- jbrowse_multiway(paf, "ctgA:1-50,001", "volvox",
+    genes = list(volvox_ins = bed_of("chr9\t1\t50\tone\t0\t+"))),
+    "no genes drawn on volvox_ins")
+  expect_equal(nrow(none$genes), 0)
+  expect_equal(length(autoplot(none)$layers), length(autoplot(m)$layers))
+})
+
+test_that("a spanned anchor's line ends at its span", {
+  s <- jbrowse_multiway(paf, "ctgA:1-50,001", "volvox", display = list(
+    rows = list(spans = list(volvox = "ctgA:1-20000"))))
+  expect_equal(s$segments$end[s$segments$lane == 1], 20000)
+})

@@ -46,21 +46,27 @@ the JBrowse authors) with the packages below, minified.
 - @emotion/weak-memoize 0.4.0
   License: MIT
   Copyright: Copyright (c) Emotion team and other contributors
-- @gmod/bam 10.3.1
+- @gmod/bam 10.3.3
   License: MIT
   Copyright: Copyright (c) 2018 Colin Diesh
 - @gmod/bbi 12.3.0
   License: MIT
   Copyright: Copyright (c) 2019 Colin Diesh
+- @gmod/bcf 2.0.0
+  License: MIT
+  Copyright: Copyright (c) 2026 Colin Diesh
 - @gmod/bed 2.3.3
   License: MIT
   Copyright: Copyright (c) 2026 Colin Diesh
 - @gmod/bgzf-filehandle 6.8.5
   License: MIT
   Copyright: Copyright (c) 2017 Robert Buels, 2026 Colin Diesh
-- @gmod/cram 14.7.1
+- @gmod/cram 15.0.0
   License: MIT
   Copyright: Copyright (c) 2017 Robert Buels, 2026 Colin Diesh
+- @gmod/genbank 1.1.0
+  License: MIT
+  Copyright: Copyright (c) 2026 Colin Diesh
 - @gmod/gff-nostream 5.7.0
   License: MIT
   Copyright: Copyright (c) 2017 Robert Buels
@@ -115,7 +121,7 @@ the JBrowse authors) with the packages below, minified.
 - @jbrowse/ld-core 5.0.0-rc.2
   License: Apache-2.0
   Copyright: JBrowse Team
-- @jbrowse/mobx-state-tree 6.10.1
+- @jbrowse/mobx-state-tree 7.0.1
   License: MIT
   Copyright: Copyright (c) 2016 Michel Weststrate
 - @jbrowse/modifications-utils 5.0.0-rc.2

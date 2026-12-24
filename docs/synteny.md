@@ -92,6 +92,15 @@ alignments' own coordinates, and the ribbons between adjacent lanes
 - `lanes` picks and orders the genomes, or pins a lane to a contig.
 - `display` takes the display's settings (`ribbons` with its `encoding`,
   `filter` and `mark`, ...).
+- `genes` draws each genome's own genes on its lane, from a gene file per
+  genome: `genes = list(hg38 = "hg38.gff3.gz", panTro6 = "chimp.gff3.gz")`.
+  A gene file's contigs are its own genome's, so a haplotype's genes stand on
+  that haplotype's sequence, copies the reference lacks included.
+  `display = list(encoding = list(color = list(field = "name")))` colors them
+  by name.
+- `display = list(rows = list(spans = list(hg38 = "chr1:103,550,001-103,800,000", ...)))`
+  fixes lanes to stretches and draws them all at the anchor's scale, so their
+  lengths compare. Widen `region` to the longest stretch.
 - `autoplot(m, above = genes)` stacks tracks over the anchor lane.
 - `region` takes the anchor's loci, a frame or a GRanges, but not a bare
   contig: a multi-genome file states no contig's length. `regions` holds the

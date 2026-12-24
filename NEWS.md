@@ -1,5 +1,13 @@
 # ggjbrowse (development version)
 
+- `jbrowse_multiway()` takes `genes`, a gene file for each lane by its
+  assembly, and draws each genome's own genes on its own lane, as JBrowse's
+  multi-way display does. The new `geom_jbrowse_lane_genes()` draws them, and
+  `autoplot()` adds it. The result has two new tables, `genes` and
+  `gene_parts`. A lane whose file lacks its contig warns
+- The anchor lane of a multi-way plot whose `rows$spans` fixes its stretch
+  ends its line there, where it ran on to the view's edge
+
 - A remote FASTA the server fails to send, with a 503 or a 404, stops the read
   with that status. It read as a reference with no bases, so a CRAM's reads
   came back mismatched at nearly every base and bisulfite calls came back

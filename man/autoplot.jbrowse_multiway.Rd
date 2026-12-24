@@ -24,8 +24,8 @@ a ggplot of the stack alone, or with tracks a patchwork, whose
 height and width \code{\link[=jbrowse_height]{jbrowse_height()}} and \code{\link[=jbrowse_width]{jbrowse_width()}} measure
 }
 \description{
-The lanes top to bottom, each with its own ruler and its genome named on
-the left, with any other contig placing a comparable share, the ribbons
+The lanes top to bottom, each with its own ruler, any genes
+\code{\link[=jbrowse_multiway]{jbrowse_multiway()}} read for it, and its genome named on the left, with any other contig placing a comparable share, the ribbons
 between them, and any tracks over the anchor lane
 above the stack and over the bottom lane below it: a
 \code{\link[=jbrowse_features]{jbrowse_features()}}, \code{\link[=jbrowse_wiggle]{jbrowse_wiggle()}}, \code{\link[=jbrowse_variants]{jbrowse_variants()}} or

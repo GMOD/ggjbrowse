@@ -13,7 +13,8 @@ jbrowse_multiway(
   display = NULL,
   width = DEFAULT_WIDTH,
   index = NULL,
-  genomes = NULL
+  genomes = NULL,
+  genes = NULL
 )
 }
 \arguments{
@@ -59,6 +60,13 @@ each lane's zoom and which ribbons are wide enough to draw}
 assembly config, or a list of them, each named by its lane's assembly
 name. The anchor's frames its window in its contig, and a lane's line
 stops at its contig's ends, where with none it runs to the view's edge}
+
+\item{genes}{each lane's genes: a named list or character vector whose
+names are the lanes' assemblies, each value a GFF3, GTF, BED or BigBed
+file, a path or a URL, or an adapter config, as \code{\link[=jbrowse_features]{jbrowse_features()}}
+takes. A file's contigs are its lane's own, so a haplotype's genes are
+placed on that haplotype's sequence. A lane left out draws none, and one
+whose file lacks its contig warns. \code{display$encoding$color} colors them}
 }
 \value{
 a \code{jbrowse_multiway} list, beside the slots \link{jbrowse_result} lists:
@@ -90,6 +98,15 @@ pixels \code{upper_x1}, \code{upper_x2}, \code{lower_x1}, \code{lower_x2}, where
 joins \code{upper_x1} to \code{lower_x1}, so a reversed pair crosses; \code{y_top}
 and \code{y_bottom}, its gutter; \code{color}, \code{alpha}, \code{thin} and \code{bridge}, a
 ribbon that skips a lane placing nothing for its group
+\item \code{genes}: with \code{genes}, one row per gene drawn on a lane: \code{lane},
+\code{name}, \code{type}, \code{chrom}, \code{start}, \code{end}, \code{strand}, \code{dir} (the way it
+reads on screen, \code{-1} leftwards and \code{0} with no strand), \code{x1}, \code{x2},
+\code{y_top} and \code{y_bottom}, the sub-row it draws in where genes overlap,
+\code{color}, \code{utr_color} and \code{region}. A gene draws the one transcript the
+display does, whose \code{start} and \code{end} these are
+\item \code{gene_parts}: each gene's glyph: \code{gene}, its row in \code{genes}, \code{part},
+\code{"full"} for a coding box, \code{"thin"} for a UTR's and \code{"intron"} for the
+line between, and its pixels \code{x1} and \code{x2}
 \item \code{alignments}: the records the ribbons draw: \code{alignment}, the key
 assigning \code{alignments} drops the ribbons of, \code{id}, \code{group}, \code{name},
 \code{assembly}, \code{chrom}, \code{start}, \code{end}, \code{strand}, \code{mate_assembly},
