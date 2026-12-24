@@ -5,6 +5,9 @@
   multi-way display does. The new `geom_jbrowse_lane_genes()` draws them, and
   `autoplot()` adds it. The result has two new tables, `genes` and
   `gene_parts`. A lane whose file lacks its contig warns
+- A multi-way plot that colors its genes by a field, as
+  `display = list(encoding = list(color = list(field = "name")))`, has a key
+  for them, `keys$genes`
 - The anchor lane of a multi-way plot whose `rows$spans` fixes its stretch
   ends its line there, where it ran on to the view's edge
 

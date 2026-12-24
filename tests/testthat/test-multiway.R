@@ -287,3 +287,18 @@ test_that("a spanned anchor's line ends at its span", {
     rows = list(spans = list(volvox = "ctgA:1-20000"))))
   expect_equal(s$segments$end[s$segments$lane == 1], 20000)
 })
+
+test_that("genes colored by a field get their own key, and one color none", {
+  bed <- bed_of("ctgA\t1000\t9000\ta\t0\t+", "ctgA\t20000\t28000\tb\t0\t-")
+  read <- function(display) jbrowse_multiway(paf, "ctgA:1-50,001", "volvox",
+    genes = list(volvox = bed), display = display)
+  expect_null(read(NULL)$keys$genes)
+  g <- read(list(encoding = list(color = list(field = "name",
+    scale = list(type = "ordinal", domain = list("b", "a"),
+      range = list("#0072b2", "#d55e00"))))))
+  expect_equal(g$keys$genes$label, c("b", "a"))
+  expect_equal(g$keys$genes$color, c("#0072b2", "#d55e00"))
+  expect_equal(attr(g$keys$genes, "title"), "Gene name")
+  expect_named(g$keys, c("genes", "ribbons"))
+  expect_s3_class(autoplot(g), "ggplot")
+})

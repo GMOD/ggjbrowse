@@ -154,7 +154,8 @@ lane_genes <- function(genes) {
 #'     `mate_chrom`, `mate_start`, `mate_end`, and the measurements and
 #'     columns the file carries
 #'
-#'   `keys$ribbons` is the ribbons' key. `regions` lays out each lane, its `axis` the lane's assembly: the
+#'   `keys$ribbons` is the ribbons' key, and `keys$genes`, where
+#'   `display$encoding$color` paints the genes more than one color, theirs. `regions` lays out each lane, its `axis` the lane's assembly: the
 #'   anchor's regions, spaced as a linear track over them spaces them, and
 #'   the window each other lane shows. `display` is the display's config as
 #'   the engine resolves it, `rows` as `lanes` writes it. `width` is the view's pixels, `height` the stack's, each `y_top`
@@ -237,8 +238,11 @@ jbrowse_multiway <- function(file, region, anchor = NULL, lanes = NULL,
     list(lanes = lane_frame, segments = segments, holes = holes,
       blocks = blocks, genes = gene_frame, gene_parts = parts,
       ribbons = ribbons, alignments = keyed_alignments(r$alignments)),
-    layout, width, r$config, list(ribbons = legend_key(r, r$legendAlpha)),
-    ramp_frames(r$ramps),
+    layout, width, r$config, c(
+      Filter(NROW, list(genes = structure(engine_key(r$geneLegend,
+        r$geneLegendTitle), alpha = 1))),
+      list(ribbons = legend_key(r, r$legendAlpha))),
+    c(ramp_frames(r$geneRamps), ramp_frames(r$ramps)),
     unique(c(attr(missing, "warning"), read$warnings)),
     list(height = r$height, tick_interval = r$tickInterval,
       rows_vs_anchor = r$rowsVsAnchor,

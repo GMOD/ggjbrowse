@@ -114,7 +114,8 @@ assigning \code{alignments} drops the ribbons of, \code{id}, \code{group}, \code
 columns the file carries
 }
 
-\code{keys$ribbons} is the ribbons' key. \code{regions} lays out each lane, its \code{axis} the lane's assembly: the
+\code{keys$ribbons} is the ribbons' key, and \code{keys$genes}, where
+\code{display$encoding$color} paints the genes more than one color, theirs. \code{regions} lays out each lane, its \code{axis} the lane's assembly: the
 anchor's regions, spaced as a linear track over them spaces them, and
 the window each other lane shows. \code{display} is the display's config as
 the engine resolves it, \code{rows} as \code{lanes} writes it. \code{width} is the view's pixels, \code{height} the stack's, each \code{y_top}
