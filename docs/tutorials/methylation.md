@@ -121,9 +121,9 @@ and whether the call is unmodified:
 reads$modifications |>
   count(name)
 #>             name    n
-#> 1           5hmC  346
-#> 2            5mC 8339
-#> 3 Unmodified 5mC 5464
+#> 1           5hmC  344
+#> 2            5mC 8190
+#> 3 Unmodified 5mC 5403
 ```
 
 The reads interleave methylated and unmethylated molecules, so the figure looks
@@ -188,7 +188,7 @@ reads_share
 #>   <fct>         <dbl> <int>
 #> 1 HP: 1        0.939   1913
 #> 2 HP: 2        0.0145  1452
-#> 3 HP: none     0.181    298
+#> 3 HP: none     0.0226   221
 ```
 
 For reads without an `HP` tag, `whatshap haplotag` writes one from a phased VCF.
