@@ -23,18 +23,37 @@
     guides in `docs/`, and fails
     if either leaves the docs changed.
 - `scripts/tutorials.R` builds `docs/tutorials/` from `tutorials/*.Rmd`.
-  - A source is R Markdown whose `<!-- jbrowse ... -->` comments pull
-    sections of the matching JBrowse website tutorial, at the
-    jbrowse-components commit `tutorials/JBROWSE_COMPONENTS` names, with the
-    options the script's header lists.
-  - Each `drop`, `keep`, `only` or `replace` has to match the website text,
-    so a website edit that removes it fails the build.
-  - A directive with `assign` writes an R chunk from a website track config
-    instead, so `display <- list(...)` is the track's own `displayDefaults`.
-  - `--status` lists the website commits since the pin. Bump the pin, rerun,
-    and fix whatever directive stops matching.
+  - A source is R Markdown that holds all of its own text. Where its
+    frontmatter has a `jbrowse_tutorial`, the JBrowse website has a tutorial on
+    the same data, and a comment `<!-- jbrowse assign: ... -->` writes an R
+    chunk from that page's track config, so `display <- list(...)` is the
+    track's own `displayDefaults`.
+  - [Syncing the tutorials](#syncing-the-tutorials-with-jbrowses) says how to
+    carry the website's corrections over.
   - `--check`, which CI runs, knits each tutorial again from the data on
     jbrowse.org and fails if its markdown changed.
+
+## Syncing the tutorials with JBrowse's
+
+`tutorials/JBROWSE_COMPONENTS` is the jbrowse-components commit the R tutorials
+were last compared with. The nightly canary warns when a matching website page
+has changed since. To sync, by hand or as an agent:
+
+1. Fetch the checkout beside this repo (`git -C ../jbrowse-components fetch`)
+   and run `Rscript scripts/tutorials.R --changes`. It prints each website
+   page's diff since the pin, and the commits behind it.
+2. Read each diff against the matching `tutorials/<name>.Rmd` and carry over
+   what makes the R page wrong or incomplete: numbers, column names, commands
+   and flags, citations, links, file URLs, what a script needs or writes, a
+   hedge added to a claim.
+3. Leave out what only concerns the app (menus, clicks, figures, track JSON) and
+   changes of wording alone. The R page keeps its own prose.
+4. Check a changed command or number against the page's build script in
+   jbrowse-components rather than trusting either page.
+5. Write the commit you compared with into `tutorials/JBROWSE_COMPONENTS`, even
+   when nothing needed to change.
+6. Rerun `Rscript scripts/tutorials.R` and read the diff of `docs/tutorials/`: an
+   R result that moved came from the data or a track config, not from your edit.
 
 ## Updating the engine
 

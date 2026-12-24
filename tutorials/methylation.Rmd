@@ -31,20 +31,48 @@ pak::pak("GMOD/ggjbrowse")
 
 For your own data:
 
-<!-- jbrowse
-section: Prerequisites
-title: false
-replace:
-  - from: "- a JBrowse instance (the [web quickstart](/docs/quickstart_web) or the\n  [desktop quickstart](/docs/quickstart_desktop))\n"
-    to: ""
--->
+- for your own data, long reads in a BAM or CRAM with `MM`/`ML` modification
+  tags. Dorado writes them when the basecalling command names a modified-base
+  model, such as `sup,5mCG_5hmCG`
+- [modkit](https://github.com/nanoporetech/modkit/releases) 0.6 or later, Oxford
+  Nanopore's single-binary tool for tallying per-read calls into per-CpG
+  methylation fractions, for the aggregate section only
+- [samtools](http://www.htslib.org/) and htslib (`bgzip`, `tabix`), for the
+  commands on your own reads
+- [WhatsHap](https://whatshap.readthedocs.io/), to haplotag reads of your own
+  that have no `HP` tag
 
-<!-- jbrowse
-section: The data
-replace:
-  - from: "the track configs below read\nslices we host, cut from them."
-    to: "every chunk below reads\nslices we host, cut from them, by URL."
--->
+```bash
+# Debian/Ubuntu
+sudo apt install samtools tabix
+# or conda
+conda install -c bioconda -c conda-forge samtools htslib
+# any platform
+pip install whatshap
+```
+
+## The data
+
+Region slices of HG002 reads and modkit output from the public
+[ONT open data](https://labs.epi2me.io/dataindex/) on the `ont-open-data` S3
+bucket.
+
+You don't need these files to follow the page: every chunk below reads
+slices we host, cut from them, by URL. Reads of your own with `MM` and `ML` tags load by
+swapping `uri`, as
+[Color each read by its methylation calls](https://jbrowse.org/jb2/docs/tutorials/methylation/#color-each-read-by-its-methylation-calls)
+shows.
+
+<details>
+<summary>Read by URL (no download needed)</summary>
+
+| What it is                                                                                                                                                                                                         | File                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The HP1 bedMethyl (per-CpG methylation fractions) from the `wf-human-variation` sup run on HG002, restricted to `m` (5mC) rows and cut to the SNRPN locus, and to chr15:22,000,000-27,000,000 for the last section | [SAMPLE.wf_mods.1.bedmethyl.gz](https://ont-open-data.s3.amazonaws.com/giab_2025.01/analysis/wf-human-variation/sup/HG002/PAW70337/output/SAMPLE.wf_mods.1.bedmethyl.gz) |
+| The HP2 bedMethyl from that same run                                                                                                                                                                               | [SAMPLE.wf_mods.2.bedmethyl.gz](https://ont-open-data.s3.amazonaws.com/giab_2025.01/analysis/wf-human-variation/sup/HG002/PAW70337/output/SAMPLE.wf_mods.2.bedmethyl.gz) |
+| The reads, from the HG002 sup basecalls, sliced to the same locus and haplotagged with `whatshap haplotag` against the phased SNP calls from that same `wf-human-variation` run                                    | [PAO83395.pass.cram](https://ont-open-data.s3.amazonaws.com/giab_2023.05/analysis/hg002/sup/PAO83395.pass.cram)                                                          |
+
+</details>
 
 ## Per-read methylation from the alignments
 
@@ -138,23 +166,57 @@ reads_share <- by_haplotype$modifications |>
 reads_share
 ```
 
-<!-- jbrowse
-section: Split the alleles apart
-title: false
-only:
-  - "For reads without an `HP` tag"
-  - "whatshap haplotag --reference"
-replace:
-  - from: "from a phased VCF.\nThe [alignments track guide](/docs/user_guides/alignments_track#grouping-reads)\ncovers the Group-by dialog:"
-    to: "from a phased VCF:"
--->
+For reads without an `HP` tag, `whatshap haplotag` writes one from a phased VCF.
+If your variant calls are not phased yet, phase them from the same reads:
 
-<!-- jbrowse
-section: Tally the calls into a bedMethyl track with modkit
-replace:
-  - from: ["The file is much smaller than\nthe reads.[^dmr]", "The file is much smaller than\nthe reads."]
-    to: "The file is much smaller than\nthe reads."
--->
+```bash
+# add --ignore-read-groups if the BAM has no read group naming the VCF's sample
+whatshap phase --reference reference.fa -o phased.vcf.gz calls.vcf.gz reads.bam
+tabix -p vcf phased.vcf.gz
+```
+
+Then tag the reads:
+
+```bash
+# add --ignore-read-groups here too if the BAM needs it
+whatshap haplotag --reference reference.fa -o haplotagged.bam phased.vcf.gz reads.bam
+samtools index haplotagged.bam
+```
+
+## Tally the calls into a bedMethyl track with modkit
+
+[modkit pileup](https://nanoporetech.github.io/modkit/) tallies the per-read
+calls into a bedMethyl file with one row per CpG per modification type, each
+holding the fraction of reads that were modified. The file is much smaller than
+the reads.
+
+```bash
+# modkit reads the reference through its .fai index
+samtools faidx reference.fa
+# --cpg: count at CpG sites only
+# --combine-strands: one row per CpG, the two strands summed
+# --combine-mods with --modified-bases C: 5mC and 5hmC summed into one fraction
+modkit pileup sample.bam output.bedmethyl --ref reference.fa \
+  --cpg --combine-strands --combine-mods --modified-bases C
+bgzip output.bedmethyl
+tabix -p bed output.bedmethyl.gz
+```
+
+Two `modkit pileup` options set the output:
+
+- `--combine-mods` combines 5mC and 5hmC into a single fraction
+  (bisulfite-equivalent). Pass `--modified-bases 5mC 5hmC` without it to keep
+  separate rows per modification type (`m` for 5mC, `h` for 5hmC)
+- `--phased` writes one file per haplotype from the reads' `HP` tags, and this
+  dataset uses it
+
+With `--phased` the output argument is a directory, which gets `hp1.bedmethyl`,
+`hp2.bedmethyl` and `combined.bedmethyl`; compress and index each as above:
+
+```bash
+modkit pileup sample.bam hp_bedmethyl/ --ref reference.fa \
+  --cpg --combine-strands --combine-mods --modified-bases C --phased
+```
 
 A bedMethyl file is a tab-separated table, so `readr` reads it into a data
 frame directly. modkit documents its 18 columns; the three we use are the
@@ -218,15 +280,11 @@ fig
 
 ## Smoothing across the imprinted domain
 
-<!-- jbrowse
-section: Smooth each haplotype around SNRPN
-title: false
-only:
-  - "A single CpG's fraction rests on the few reads"
-replace:
-  - from: "A\n`window` step averages each CpG with a fixed number of neighbouring CpGs, so a\nCpG island counts as many sites as it holds. We'll load both haplotypes around\n_SNRPN_, each in a row with its raw values under a moving average:"
-    to: "A\nmoving average over a fixed number of neighbouring CpGs fixes that, and a CpG\nisland weighs as many sites as it holds. We'll read both haplotypes around\n_SNRPN_ and compute the average in R."
--->
+A single CpG's fraction rests on the few reads covering it, so per-site values
+scatter from 0 to 100 and a difference spread over many sites is hard to see. A
+moving average over a fixed number of neighbouring CpGs fixes that, and a CpG
+island weighs as many sites as it holds. We'll read both haplotypes around
+_SNRPN_ and compute the average in R.
 
 `stats::filter()` sums a sliding window, so a coverage-weighted mean over the
 50 CpGs on either side is two of those sums divided. `group_by()` keeps each

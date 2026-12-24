@@ -1,6 +1,5 @@
 ---
 title: RNA-seq splicing and strand in R
-jbrowse_tutorial: false
 ---
 
 A spliced RNA-seq read records the introns it jumps in its CIGAR string, and a

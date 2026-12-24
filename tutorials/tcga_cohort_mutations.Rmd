@@ -33,14 +33,19 @@ pak::pak("GMOD/ggjbrowse")
 The GDC download, which this page shows without running, also needs
 `BiocManager::install("TCGAbiolinks")`.
 
-<!-- jbrowse
-section: The data
-replace:
-  - from: "the track configs below read the\nhosted results."
-    to: "the code below reads the\nhosted results by URL."
-  - from: "[Use your own cohort](#use-your-own-cohort) covers your\nown calls."
-    to: "[Your own data](#your-own-data) covers your own calls."
--->
+## The data
+
+TCGA-BRCA open-access somatic mutation calls from the GDC
+([TCGA 2012](https://doi.org/10.1038/nature11412)).
+
+You don't need these files to follow the page: the code below reads the
+hosted results by URL. The [build script](#reproduce-it-end-to-end) fetches them to
+rebuild those results. [Your own data](#your-own-data) covers your own calls.
+
+| What it is                                                                                                              | File                                      |
+| ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| Primary-tumor **Masked Somatic Mutation** MAFs (mutation annotation format), queried and downloaded through the GDC API | [files](https://api.gdc.cancer.gov/files) |
+| Per-tumor clinical annotation, from harmonized case fields and each case's clinical XML                                 | [cases](https://api.gdc.cancer.gov/cases) |
 
 ## Getting the GDC files from R
 
@@ -115,32 +120,66 @@ clinical <- tibble(name = unique(substr(maf$Tumor_Sample_Barcode, 1, 16))) |>
 readr::write_tsv(clinical, "tcga_brca_clinical.tsv")
 ```
 
-<!-- jbrowse
-section: Use your own cohort
-title: false
-only:
-  - "merges a directory of GDC MAFs"
-  - "python3 maf_to_vcf.py mafs/ cohort.vcf"
-  - "Each MAF row needs"
--->
+[`maf_to_vcf.py`](https://github.com/GMOD/jbrowse-components/blob/main/scripts/maf_to_vcf.py)
+merges a directory of GDC MAFs, one per tumor, into the cohort VCF:
+
+```bash
+curl -fO https://raw.githubusercontent.com/GMOD/jbrowse-components/main/scripts/maf_to_vcf.py
+# --sample-types 01: keep primary tumors, read off each Tumor_Sample_Barcode
+python3 maf_to_vcf.py mafs/ cohort.vcf --sample-types 01
+bgzip cohort.vcf && tabix -f -C -p vcf cohort.vcf.gz
+```
+
+Each MAF row needs `Chromosome` (`chr17`, not `17`), `Start_Position`,
+`Reference_Allele`, `Tumor_Seq_Allele2`, `Hugo_Symbol`,
+`Variant_Classification`, `Consequence`, `IMPACT`, `HGVSp_Short`,
+`Tumor_Sample_Barcode` and `CONTEXT`, the reference bases around the call. The GDC writes `CONTEXT`; [vcf2maf](https://github.com/mskcc/vcf2maf)
+and cBioPortal downloads do not, and the script drops every row that lacks it.
+The script reads `Tumor_Sample_Barcode` as a TCGA sample barcode, whose 14th and
+15th characters give the sample type that `--sample-types` keeps, so name your
+tumors in that form. A cohort with no such MAF needs a multi-sample somatic VCF,
+one column per tumor. For faceting, any TSV whose first column matches the VCF's
+sample names works as `samplesTsvLocation`.
 
 `GDCdownload()` saves the MAFs under `GDCdata/`, so that directory takes the
 place of `mafs/`. The script finds a `.maf.gz` at any depth below it.
 
-<!-- jbrowse
-section: Load the cohort VCF into JBrowse
-title: The cohort VCF and the clinical table
-only:
-  - "The VCF is the GDC's per-tumor"
-  - "#CHROM POS"
-  - "Three conventions affect how to read the matrix"
-  - "`0/0` marks a site the caller did not call"
-  - "Read counts are kept in"
-  - "The clinical TSV is one row per tumor barcode"
-  - "name              histology"
-  - "Its columns come from three places"
-  - "`histology` and `stage` are the GDC's harmonized case fields"
--->
+## The cohort VCF and the clinical table
+
+The VCF is the GDC's per-tumor **Masked Somatic Mutation** calls merged into one
+multi-sample file, one column per tumor:
+
+```text
+#CHROM POS       ID          REF ALT ... INFO                              FORMAT   TCGA-A1-A0SI-01A TCGA-A1-A0SJ-01A
+chr3   179234297 rs121913279 A   G   ... ...GENE=PIK3CA;HGVSP=p.H1047R;... GT:AD:DP 0/1:31,21:52     0/0
+```
+
+Three conventions affect how to read the matrix:
+
+- `0/0` marks a site the caller did not call, since a MAF has no coverage record
+  for one
+- every somatic call is written het, because a MAF gives no ploidy
+- the GDC's open mutation calls cover the exome only, so the matrix reads at
+  gene scale
+
+Read counts are kept in `AD`/`DP`. `INFO/CSQ` holds the VEP columns from the
+MAF, re-encoded (`Consequence`, `IMPACT`, `HGVSp_Short`, SIFT, PolyPhen), so the
+track can color cells by consequence impact without running an annotator.
+
+The clinical TSV is one row per tumor barcode and one column per attribute:
+
+```text
+name              histology  er        pr        her2      subtype    stage
+TCGA-3C-AAAU-01A  lobular    positive  positive  negative  HR+/HER2-  unknown
+```
+
+Its columns come from three places:
+
+- `histology` and `stage` are the GDC's harmonized case fields
+- `er`/`pr`/`her2` are read from each case's clinical XML, with in-situ
+  hybridization taking precedence over immunohistochemistry for HER2
+- `subtype` is derived from those three; a tumor whose receptor calls do not
+  resolve it stays `unknown`
 
 ## Reading the calls into tables
 
@@ -224,12 +263,14 @@ count(mutations, gene, tier) |>
   pivot_wider(names_from = tier, values_from = n, values_fill = 0)
 ```
 
-<!-- jbrowse
-section: Facet the rows by histology over CDH1's exons
-title: CDH1 by histology
-only:
-  - "splits the display into stacked sections"
--->
+## CDH1 by histology
+
+In [grammar-of-graphics](https://jbrowse.org/jb2/docs/config_guides/mark_display) terms,
+[`facet`](https://jbrowse.org/jb2/docs/config/linearvariantdisplay/#slot-facet) splits the display into
+stacked sections, one per value of a samples TSV column, sorted, and
+`facet.sort` pins the sections you want first.
+[`rows.color`](https://jbrowse.org/jb2/docs/config/variantrows/#slot-color) is a color scale on each
+row's label bar, so the gutter shows the matching color strip.
 
 `display` takes the same two settings. Every call in this VCF is het, which
 the display paints in the pale half-dosage shade of its impact color.
@@ -272,17 +313,12 @@ mutations |>
   mutate(percent = round(100 * truncated / tumors, 1))
 ```
 
-<!-- jbrowse
-section: Facet rows by receptor subtype
-title: PIK3CA by receptor subtype
-keep:
-  - "the rows form bands by receptor status"
-drop:
-  - "Collapse _PIK3CA_'s introns the same way."
-replace:
-  - from: "with the HR+/HER2- band first in `sort`:"
-    to: "with the HR+/HER2- band first in `sort`."
--->
+## PIK3CA by receptor subtype
+
+With `facet` and `rows.color` set to `subtype` instead, the rows form bands by
+receptor status, with the HR+/HER2- band first in `sort`.
+
+The bottom band is the tumors whose receptor calls do not resolve a subtype.
 
 The display's **Cluster rows by genotype** gathers the tumors that share a
 mutation into one block. `as.matrix()` gives the matrix it clusters, a row per
@@ -327,20 +363,30 @@ at_hotspots |>
   pivot_wider(names_from = subtype, values_from = n, values_fill = 0)
 ```
 
-<!-- jbrowse
-section: Add a track of mutation frequency per gene
-title: Mutation frequency per gene and subtype
-only:
-  - "The bands above differ in height"
-  - "python3 mutation_recurrence.py tcga_brca_mutations.vcf.gz"
-  - "#chrom  start      end        HR+/HER2-"
-  - "`--impact` sets what counts as a hit"
-replace:
-  - from: ["40.56      30.18  11.19            30.71", "41.11      31.95  11.19            31.5"]
-    to: "41.11      31.95  11.19            31.5"
-  - from: ["19.44      39.64  80.42            32.28", "20         40.83  81.82            33.07"]
-    to: "20         40.83  81.82            33.07"
--->
+## Mutation frequency per gene and subtype
+
+The bands above differ in height, so their darkness does not compare as a rate.
+[`mutation_recurrence.py`](https://github.com/GMOD/jbrowse-components/blob/main/scripts/mutation_recurrence.py)
+writes one interval per gene, valued as the percent of each group with a
+mutation. It takes a `SAMPLES.tsv:COLUMN` group spec:
+
+```bash
+curl -fO https://jbrowse.org/demos/tcga/tcga_brca_mutations.vcf.gz
+curl -fO https://jbrowse.org/demos/tcga/tcga_brca_clinical.tsv
+curl -fO https://raw.githubusercontent.com/GMOD/jbrowse-components/main/scripts/mutation_recurrence.py
+python3 mutation_recurrence.py tcga_brca_mutations.vcf.gz by_subtype.bedGraph \
+  --groups tcga_brca_clinical.tsv:subtype
+```
+
+```text
+#chrom  start      end        HR+/HER2-  HER2+  triple-negative  unknown
+chr3    179199065  179234302  41.11      31.95  11.19            31.5
+chr17   7670683    7676564    20         40.83  81.82            33.07
+```
+
+`--impact` sets what counts as a hit, defaulting to the HIGH and MODERATE tiers
+of the consequence impact that colors the matrix. A long gene such as _TTN_
+collects more hits.
 
 In R, the script's tally is a count over `mutations`. A tumor counts once per
 gene, and the denominator is every tumor of the subtype, with a call or
@@ -360,13 +406,11 @@ frequency |>
   pivot_wider(names_from = subtype, values_from = percent)
 ```
 
-<!-- jbrowse
-section: Add a track of mutation frequency per gene
-title: The frequency track across the genome
-level: 1
-only:
-  - "takes every column past `end` as a separate signal"
--->
+### The frequency track across the genome
+
+`BedGraphTabixAdapter` takes every column past `end` as a separate signal, and a
+[`MultiQuantitativeTrack`](https://jbrowse.org/jb2/docs/config_guides/quantitative_track) draws one row
+per group.
 
 The website's track config and its hg38 assembly become R values:
 
@@ -448,15 +492,43 @@ at_hotspots |>
   left_join(select(hotspots, protein, NTUMOR), by = "protein")
 ```
 
-<!-- jbrowse
-section: Reproduce it end to end
-keep:
-  - "bash build_tcga_cohort_mutations.sh TCGA-BRCA 20"
-drop:
-  - "opening on _PIK3CA_ with the recurrence rows"
-drop_lines:
-  - "npx --yes serve jbrowse2"
--->
+## Reproduce it end to end
+
+One script builds every file above for any project id,
+[`build_tcga_cohort_mutations.sh`](https://github.com/GMOD/jbrowse-components/blob/main/scripts/build_tcga_cohort_mutations.sh):
+
+- Downloads every open-access **Masked Somatic Mutation** MAF in the project,
+  the GDC's aliquot-merged ensemble calls with germline sites masked out, which
+  need no dbGaP application.
+- [`maf_to_vcf.py`](https://github.com/GMOD/jbrowse-components/blob/main/scripts/maf_to_vcf.py)
+  merges them into one VCF, a column per tumor. A GDC file query also returns
+  metastasis MAFs, so the merge keeps primary tumors (sample-type code `01` in
+  each MAF's barcode), the tumors the
+  [copy-number cohort](https://jbrowse.org/jb2/docs/tutorials/tcga_cohort_cnv) draws. It keeps one
+  aliquot per tumor, names each column by sample barcode as the copy-number rows
+  are named, and reads each deletion's anchor base from the MAF's `CONTEXT`
+  column, so it needs no reference FASTA.
+- [`tcga_clinical_tsv.py`](https://github.com/GMOD/jbrowse-components/blob/main/scripts/tcga_clinical_tsv.py)
+  builds the [clinical table](https://jbrowse.org/jb2/docs/tutorials/tcga_cohort_mutations/#load-the-cohort-vcf-into-jbrowse).
+- [`mutation_recurrence.py`](https://github.com/GMOD/jbrowse-components/blob/main/scripts/mutation_recurrence.py)
+  writes, per gene and group, the share of tumors with at least one call in the
+  `--impact` tiers. A tumor counts once however many calls it has in the gene.
+
+The scripts need `curl`, `python3`, `node`, and `bgzip` + `tabix` from
+[htslib](http://www.htslib.org/), which on Debian/Ubuntu is
+`apt install curl python3 nodejs tabix`.
+
+```bash
+curl -fO https://raw.githubusercontent.com/GMOD/jbrowse-components/main/scripts/build_tcga_cohort_mutations.sh
+bash build_tcga_cohort_mutations.sh TCGA-BRCA 20 # 20 tumors, to test the pipeline
+bash build_tcga_cohort_mutations.sh TCGA-BRCA    # the full cohort, ~10 minutes
+```
+
+Swap in any other project id (`TCGA-LUAD`, `TCGA-COAD`, ...) for a different
+cohort, with `--no-receptors` to `tcga_clinical_tsv.py` for a non-breast
+project. A third argument names the clinical column the recurrence track splits
+on. The receptor, `subtype` and `histology` labels are breast only, so the script
+splits any other project by `stage`.
 
 ## Your own data
 
@@ -478,6 +550,8 @@ drop_lines:
 - [Variant matrices](../variants.md)
 - [A loss-of-function allele across breeds (Dog10K) in R](dog10k_lof.md)
 
-<!-- jbrowse
-section: External links
--->
+## External links
+
+- [GDC Data Portal](https://portal.gdc.cancer.gov/)
+- [GDC MAF format](https://docs.gdc.cancer.gov/Data/File_Formats/MAF_Format/)
+- [TCGA publication guidelines](https://www.cancer.gov/ccg/research/genome-sequencing/tcga/using-tcga-data/citing)

@@ -33,26 +33,41 @@ pak::pak("GMOD/ggjbrowse")
 To rebuild the scans from the VCF, which the code below skips by reading the
 hosted bigWigs:
 
-<!-- jbrowse
-section: Prerequisites
-title: false
-drop_lines:
-  - "a JBrowse to open them in"
-  - "file by path, [Web]"
-  - "`node`, for the"
-replace:
-  - from:
-      - "to index the VCF built\n  in the per-sample section"
-      - "for the\n  [build script](#reproduce-it-end-to-end)"
-    to: "to index a VCF"
--->
+- `curl`
+- [vcftools](https://vcftools.github.io/), for the windowed statistics
+- [bcftools](https://samtools.github.io/bcftools/), to read the VCF header and
+  sample list
+- [`bedGraphToBigWig`](https://hgdownload.soe.ucsc.edu/admin/exe/), to pack a
+  bedGraph into a bigWig
+- [htslib](https://www.htslib.org/) (`bgzip`, `tabix`), to index a VCF
 
-<!-- jbrowse
-section: The data
-replace:
-  - from: "the track configs\nbelow read the hosted results."
-    to: "the code\nbelow reads the scans' outputs by URL."
--->
+```bash
+# Debian/Ubuntu
+sudo apt install bcftools vcftools nodejs tabix
+# or conda, which has every tool above
+conda install -c bioconda -c conda-forge bcftools vcftools nodejs \
+  ucsc-bedgraphtobigwig htslib
+# or Linux x86_64 binaries for the tools apt lacks
+wget -P ~/.local/bin \
+  https://hgdownload.soe.ucsc.edu/admin/exe/linux.x86_64/bedGraphToBigWig
+chmod +x ~/.local/bin/bedGraphToBigWig
+# any platform
+npm install -g @jbrowse/cli@next
+```
+
+## The data
+
+The [Drosophila Genetic Reference Panel](https://dgrpool.epfl.ch/) (DGRP) has
+inbred lines ([Mackay et al. 2012](https://doi.org/10.1038/nature10811)), lifted
+to dm6. You don't need these files to follow the page: the code
+below reads the scans' outputs by URL. The [build script](https://jbrowse.org/jb2/docs/tutorials/population_genomics/#reproduce-it-end-to-end) fetches
+them to rebuild those results. The vcftools steps take your own VCF and two
+sample lists.
+
+| What it is                                                                       | File                                                                                                                                             |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The DGRP freeze-2 genotype calls                                                 | [DGRP2.source_NCSU.dm6.final.SNPs_only.vcf.gz](https://resources.aertslab.org/DGRP2/NCSU/final/dm6/DGRP2.source_NCSU.dm6.final.SNPs_only.vcf.gz) |
+| The `In(2L)t` inversion karyotype for each line, from DGRPool's phenotype record | [download](https://dgrpool.epfl.ch/phenotypes/1520/download)                                                                                     |
 
 ## The two signals
 
@@ -68,14 +83,88 @@ Starting from a multi-sample VCF of inbred lines, vcftools computes the three
 statistics per window, and the code below reads each scan and draws it beside
 the genes.
 
-<!-- jbrowse
-section: Build Fst, π and Tajima's D bigWigs with vcftools
-replace:
-  - from:
-      - "[refname aliasing](/docs/developer_guides/refname_aliasing) maps one to the\nother. A mismatch with no alias draws an empty track and raises no error."
-      - "[refname aliasing](/docs/developer_guides/refname_aliasing) maps one to the\nother. With a mismatch and no alias, JBrowse draws an empty track and raises no\nerror."
-    to: "the R code below names each file's contigs the way that file spells them."
--->
+## Build Fst, π and Tajima's D bigWigs with vcftools
+
+DGRPool lists each line's `In(2L)t` arrangement
+([Gardeux et al. 2023](https://doi.org/10.7554/eLife.88981)), harmonizing the
+typing of [Huang et al. 2014](https://doi.org/10.1101/gr.171546.113): `0` for
+standard homozygotes, `2` for inverted and `1` for heterozygotes.
+[`build_dgrp_popgen.sh`](https://github.com/GMOD/jbrowse-components/blob/main/scripts/build_dgrp_popgen.sh)
+drops the heterozygotes and writes the two sample lists, one name per line, that
+[vcftools](https://vcftools.github.io/) takes for `--weir-fst-pop` and `--keep`.
+It also renames DGRPool's `DGRP_021` to the VCF's `DGRP-021`.
+
+Each scan is a vcftools run, an `awk` step that turns its table into a bedGraph,
+and a `bedGraphToBigWig` pack. Fst uses the Weir & Cockerham estimator[^hudson]
+([Weir & Cockerham 1984](https://doi.org/10.2307/2408641)):
+
+```bash
+# chrom.sizes from the VCF header, so it uses the contig names of the scans
+bcftools view -h dgrp2.vcf.gz |
+  awk -F'[=,>]' '/^##contig/{print $3"\t"$5}' > dm6.chrom.sizes
+
+# window equal to step, so windows tile the genome
+vcftools --gzvcf dgrp2.vcf.gz \
+  --weir-fst-pop In2Lt_INV.txt --weir-fst-pop In2Lt_STD.txt \
+  --fst-window-size 2000 --fst-window-step 2000 --out fst_In2Lt
+# BIN_START is 1-based here, hence -1
+# negative Fst is an estimator artifact at low-differentiation sites; floor at 0
+# $5 is WEIGHTED_FST, the ratio of summed variance components
+# $6, MEAN_FST, averages per-site ratios and swings on a few uninformative sites
+# BIN_END is the nominal window end, so the last window of a contig passes its
+# end; clamp it, or bedGraphToBigWig refuses the whole file
+awk -F'\t' 'NR==FNR{len[$1]=$2; next}
+     FNR>1 && $5!="nan" && $5!="-nan" {
+       v=$5+0; if (v<0) v=0
+       end=$3; if (end>len[$1]) end=len[$1]
+       if (end>$2-1) print $1"\t"($2-1)"\t"end"\t"v
+     }' dm6.chrom.sizes fst_In2Lt.windowed.weir.fst |
+  sort -k1,1 -k2,2n > fst_In2Lt.bedgraph
+bedGraphToBigWig fst_In2Lt.bedgraph dm6.chrom.sizes fst_In2Lt.bw
+```
+
+Diversity (π) is the same three steps with `--window-pi 2000`, on the whole panel
+and, with `--keep`, on each arrangement. Read π from the last column, `$NF`, of
+each table: its number depends on your version, since vcftools 0.1.17 added a
+column before it.
+
+```bash
+vcftools --gzvcf dgrp2.vcf.gz --window-pi 2000 --out pi_all
+vcftools --gzvcf dgrp2.vcf.gz --keep In2Lt_INV.txt --window-pi 2000 --out pi_INV
+vcftools --gzvcf dgrp2.vcf.gz --keep In2Lt_STD.txt --window-pi 2000 --out pi_STD
+```
+
+`$4` of the same table is the called-variant count that the figure below shows
+under π, packed into a bigWig by the same `awk` and `bedGraphToBigWig` pair.
+
+The vcftools Tajima's D table
+([Tajima 1989](https://doi.org/10.1093/genetics/123.3.585)) reports `BIN_START`
+0-based, so there is no `-1` shift, and has no `BIN_END`, so the `awk` builds
+the window end before the clamp:
+
+```bash
+vcftools --gzvcf dgrp2.vcf.gz --TajimaD 2000 --out tajimad_all
+# BIN_START is already 0-based, and there is no BIN_END
+# build the end here and clamp it to the contig length
+awk -F'\t' 'NR==FNR{len[$1]=$2; next}
+     FNR>1 && $4!="nan" && $4!="-nan" {
+       end=$2+2000; if (end>len[$1]) end=len[$1]
+       if (end>$2) print $1"\t"$2"\t"end"\t"$4
+     }' dm6.chrom.sizes tajimad_all.Tajima.D |
+  sort -k1,1 -k2,2n > tajimad_all.bedgraph
+bedGraphToBigWig tajimad_all.bedgraph dm6.chrom.sizes tajimad_all.bw
+```
+
+2 kb windows resolve a single-gene sweep like _Cyp6g1_; widen toward 5-10 kb for
+genome-wide overviews.
+
+The bigWigs take contig names from the VCF header (`2L`, `2R`, `X`, FlyBase
+style) while UCSC dm6 writes `chr2L`, and
+the R code below names each file's contigs the way that file spells them.
+
+The DGRP VCF holds variant sites only, so `--window-pi` counts every position
+missing from the file as invariant and callable, and a window that lost sites to
+filtering shows low diversity.[^pixy]
 
 ## Reading the scans
 
@@ -246,16 +335,26 @@ ggplot(binned, aes(mb, fst)) +
   labs(x = "position (Mb)", y = "Fst")
 ```
 
-<!-- jbrowse
-section: Compare In(2L)t genome-wide and within each arrangement
-title: false
-only:
-  - "To compare π between the arrangements"
-  - "# B: bin width"
-replace:
-  - from: "An `awk` step writes it from the two π\nbedGraphs:"
-    to: "We'll write the same step in R from the two π\nbigWigs, then compare it with the hosted bigWig:"
--->
+To compare π between the arrangements, pool it into 250 kb bins and take log2 of
+inverted over standard, a track that sits at zero where the arrangements have
+equal diversity. We'll write the same step in R from the two π
+bigWigs, then compare it with the hosted bigWig:
+
+```bash
+# B: bin width; each bin's pi is the length-weighted mean of its 2 kb windows
+awk -F'\t' -v OFS='\t' -v B=250000 '
+  NR==FNR { len[$1]=$2; next }
+  FNR==1 { g++ }
+  { k=$1 SUBSEP int($2/B); w=$3-$2; s[g,k]+=$4*w; n[g,k]+=w; seen[k] }
+  END {
+    for (k in seen) if (s[1,k]>0 && s[2,k]>0) {
+      split(k, a, SUBSEP); end=(a[2]+1)*B; if (end>len[a[1]]) end=len[a[1]]
+      print a[1], a[2]*B, end, log((s[1,k]/n[1,k])/(s[2,k]/n[2,k]))/log(2)
+    }
+  }' dm6.chrom.sizes pi_INV.bedgraph pi_STD.bedgraph |
+  sort -k1,1 -k2,2n > pi_ratio_In2Lt.bedgraph
+bedGraphToBigWig pi_ratio_In2Lt.bedgraph dm6.chrom.sizes pi_ratio_In2Lt.bw
+```
 
 ```{r ratio}
 pi_inverted <- read_scan(
@@ -280,15 +379,10 @@ c(bins = nrow(ratio), hosted = nrow(hosted), both = nrow(compared),
   max_difference = max(abs(compared$log2_ratio - compared$hosted)))
 ```
 
-<!-- jbrowse
-section: Compare In(2L)t genome-wide and within each arrangement
-title: false
-only:
-  - "In [grammar-of-graphics](/docs/config_guides/mark_display) terms,\n`encoding.color` is a color scale"
-replace:
-  - from: "pins the y scale to ±1.5:"
-    to: "pins the y scale to ±1.5."
--->
+In [grammar-of-graphics](https://jbrowse.org/jb2/docs/config_guides/mark_display) terms,
+`encoding.color` is a color scale: the score mapped through `scale.domain` to a
+`scale.range` of colors. Here a `threshold` scale colors each bin by its side of
+zero, and `encoding.y` pins the y scale to ±1.5.
 
 The website's `displayDefaults` for that track are already in `ratio_display`.
 The website's In(2L)t track writes the published extent as one feature inline
@@ -373,6 +467,38 @@ Reading the tables against the figures:
 - [Differential transcript usage in R](dtu.md)
 - [Methylation (bisulfite) in R](bisulfite.md)
 
-<!-- jbrowse
-section: Citations
--->
+## Citations
+
+- Bhatia et al. (2013).
+  [Estimating and interpreting FST: the impact of rare variants](https://doi.org/10.1101/gr.154831.113)
+- Corbett-Detig & Hartl (2012).
+  [Population genomics of inversion polymorphisms in Drosophila melanogaster](https://doi.org/10.1371/journal.pgen.1003056)
+- Daborn et al. (2002).
+  [A single P450 allele associated with insecticide resistance in Drosophila](https://doi.org/10.1126/science.1074170)
+- Danecek et al. (2011).
+  [The variant call format and VCFtools](https://doi.org/10.1093/bioinformatics/btr330)
+- Gardeux et al. (2023).
+  [DGRPool: A web tool leveraging harmonized Drosophila Genetic Reference Panel phenotyping data](https://doi.org/10.7554/eLife.88981)
+- Huang et al. (2014).
+  [Natural variation in genome architecture among 205 Drosophila melanogaster Genetic Reference Panel lines](https://doi.org/10.1101/gr.171546.113)
+- Korunes & Samuk (2021).
+  [pixy: Unbiased estimation of nucleotide diversity and divergence in the presence of missing data](https://doi.org/10.1111/1755-0998.13326)
+- Mackay et al. (2012).
+  [The Drosophila melanogaster Genetic Reference Panel](https://doi.org/10.1038/nature10811)
+- Tajima (1989).
+  [Statistical method for testing the neutral mutation hypothesis by DNA polymorphism](https://doi.org/10.1093/genetics/123.3.585)
+- Weir & Cockerham (1984).
+  [Estimating F-statistics for the analysis of population structure](https://doi.org/10.2307/2408641)
+
+[^pixy]:
+    [pixy](https://pixy.readthedocs.io/)
+    ([Korunes & Samuk 2021](https://doi.org/10.1111/1755-0998.13326)) takes an
+    allSites VCF and reports π, dxy and Fst per window without that bias, and
+    its output packs into a bigWig the same way.
+
+[^hudson]:
+    The inverted and standard groups are very unequal in size, since the
+    inverted arrangement is the rarer one. Hudson's estimator is the usual
+    recommendation where groups differ this much
+    ([Bhatia et al. 2013](https://doi.org/10.1101/gr.154831.113));
+    [A selected haplotype (Dog10K)](https://jbrowse.org/jb2/docs/tutorials/dog10k_selection) scans with that one.

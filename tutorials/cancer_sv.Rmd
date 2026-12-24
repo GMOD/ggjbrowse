@@ -33,12 +33,24 @@ Every chunk reads its files by URL, so samtools and minimap2 stay out of it.
 Only the optional `minimap2` command under
 [the derivative allele](#the-derivative-allele) needs them.
 
-<!-- jbrowse
-section: The data
-replace:
-  - from: "The read and SV call tracks read these files by URL. The derivative-allele\ntracks read local files that the [build script](#reproduce-it-end-to-end)\nwrites, so run it first, or swap the `uri` for your own sample's reads and\nfollow _Assemble the der(3) allele_ to assemble a contig from them."
-    to: "The code below reads each of these files by URL, and reads the 3 GB FASTA by\nrange request, so R fetches only the bases it needs."
--->
+## The data
+
+All but the last file come from the ONT COLO829 open-data release and its
+`wf-somatic-variation` run; the last is the multi-platform truth set
+([Valle-Inclán et al. 2022](https://doi.org/10.1016/j.xgen.2022.100139)).
+
+The code below reads each of these files by URL, and reads the 3 GB FASTA by
+range request, so R fetches only the bases it needs.
+
+| What it is                                                                                           | File                                                                                                                                                                                   |
+| ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| COLO829 tumor reads (ONT R10, haplotagged), streamed and never downloaded                            | [COLO829_tumor.ht.cram](https://ont-open-data.s3.amazonaws.com/colo829_2024.03/wf_somatic_variation/sup/COLO829_tumor.ht.cram)                                                         |
+| COLO829BL matched normal reads, streamed and never downloaded                                        | [PAU59807.d052sup4305mCG_5hmCGvHg38.bam](https://ont-open-data.s3.amazonaws.com/colo829_2024.03/basecalls/colo829bl/sup/PAU59807.d052sup4305mCG_5hmCGvHg38.bam)                        |
+| The somatic SV calls this page works from                                                            | [COLO829.wf-somatic-sv.vcf.gz](https://ont-open-data.s3.amazonaws.com/colo829_2024.03/wf_somatic_variation/sup/COLO829.wf-somatic-sv.vcf.gz)                                           |
+| Mosdepth coverage regions, tumor                                                                     | [COLO829_tumor.regions.bed.gz](https://ont-open-data.s3.amazonaws.com/colo829_2024.03/wf_somatic_variation/sup/COLO829/qc/coverage/COLO829_tumor.regions.bed.gz)                       |
+| Mosdepth coverage regions, normal                                                                    | [COLO829_normal.regions.bed.gz](https://ont-open-data.s3.amazonaws.com/colo829_2024.03/wf_somatic_variation/sup/COLO829/qc/coverage/COLO829_normal.regions.bed.gz)                     |
+| The GRCh38 build the CRAM decodes against, and the der(3) (derivative chromosome 3) contig aligns to | [GCA_000001405.15_GRCh38_no_alt_analysis_set.fasta](https://ont-open-data.s3.amazonaws.com/colo829_2024.03/wf_somatic_variation/sup/GCA_000001405.15_GRCh38_no_alt_analysis_set.fasta) |
+| The COLO829 somatic SV truth set, lifted to GRCh38                                                   | [truthset_somaticSVs_COLO829_hg38lifted.vcf](https://jbrowse.org/demos/cancer_sv/truthset_somaticSVs_COLO829_hg38lifted.vcf)                                                                             |
 
 The website page's track configs give each address above, which the code takes
 as it stands:
@@ -125,26 +137,24 @@ ggplot(passed, aes(type, fill = size)) +
   labs(x = NULL, y = "PASS calls", fill = NULL)
 ```
 
-<!-- jbrowse
-section: Load tumor and normal reads at the chr3 breakpoints
-title: The rearrangement chain across chr3, chr10 and chr12
-only:
-  - "The chain is COLO829's der(3)"
-  - "chr3:25,359,111 <-> chr12:72,273,112"
-  - "The genes at the junctions are"
--->
+## The rearrangement chain across chr3, chr10 and chr12
+
+The chain is COLO829's der(3), a derivative chromosome 3 built from pieces of
+three chromosomes, whose three junctions join chr3, chr10 and chr12[^chain]:
+
+```text
+chr3:25,359,111  <-> chr12:72,273,112
+chr3:25,359,568  <-> chr10:58,717,464
+chr10:58,717,662 <-> chr12:72,273,294
+```
+
+The genes at the junctions are _RARB_ (a tumor suppressor) on chr3, _BICC1_ on
+chr10, and _TRHDE_ on chr12.
 
 ## Walking the chain in the callset
 
-<!-- jbrowse
-section: Follow the chain across split view panels
-title: false
-only:
-  - "A breakpoint split view stacks the loci"
-replace:
-  - from: " There are\ntwo ways to open one:"
-    to: ""
--->
+A breakpoint split view stacks the loci a rearrangement visits, one panel per
+locus, and draws the reads that leave one panel and arrive in another.
 
 A breakend (BND) record names one partner, so opening the view from one record
 gives two panels. The dialog's **Follow further breakends at each end** adds the
@@ -235,17 +245,13 @@ The chr3 breakends are in _RARB_, the chr10 ones in _BICC1_ and the chr12 ones
 in _TRHDE_, with a pseudogene, _FAM133CP_, and an antisense gene,
 _TRHDE-AS1_, beside two of them.
 
-<!-- jbrowse
-section: Reproduce it end to end
-title: Coverage in the tumor and the normal
-only:
-  - "The coverage bigWigs give"
-replace:
-  - from: "The coverage bigWigs give a chromosome-wide look at where the tumor gained and\nlost."
-    to: "The demo config's tumor and normal coverage tracks give a chromosome-wide\nlook at where the tumor gained and lost."
-  - from: "converted to bigWig the same way for each sample, then\nloaded as a\ntrack:"
-    to: "converted to bigWig for the browser. `readr` reads the BED as it is.\nWe'll take the ratio of the two samples' depth per window, each over its own\nmedian, and mark the chain's breakends on it:"
--->
+## Coverage in the tumor and the normal
+
+The demo config's tumor and normal coverage tracks give a chromosome-wide
+look at where the tumor gained and lost. They are the `wf-somatic-variation` run's `mosdepth` output in 50 kb
+windows, converted to bigWig for the browser. `readr` reads the BED as it is.
+We'll take the ratio of the two samples' depth per window, each over its own
+median, and mark the chain's breakends on it:
 
 ```{r coverage, fig.height = 5.5, fig.cap = "Tumor over normal depth in 50 kb windows on chr3, chr10 and chr12, with the chain's breakends in red: chr3 rises from about -0.5 to about 1.7 at 24.5 Mb, where both chr3 breakends sit, and falls to about 0.4 past 26.65 Mb, while chr10 and chr12 stay flat across theirs"}
 mosdepth <- paste0("https://ont-open-data.s3.amazonaws.com/colo829_2024.03/",
@@ -283,19 +289,18 @@ c(start = min(chr3$start[inside]), end = max(chr3$end[inside]),
   windows = sum(inside))
 ```
 
-<!-- jbrowse
-section: Load tumor and normal reads at the chr3 breakpoints
-only:
-  - "The ONT reads are aligned to GRCh38"
-  - "Open the SV calls and the tumor and normal read tracks"
-replace:
-  - from: "Open the SV calls and the tumor and normal read tracks at"
-    to: "We'll read the SV calls and the tumor and normal reads at"
-  - from: "The ONT reads are aligned to GRCh38, so we load that assembly and the two read\ntracks. The tracks read the run's reads"
-    to: "The ONT reads are aligned to GRCh38. `tumor` and `normal` hold the\nrun's reads"
-  - from: "Each read file needs its index beside it; for your own sample, swap the `uri`:"
-    to: "Each read file needs its index beside it."
--->
+## Load tumor and normal reads at the chr3 breakpoints
+
+The ONT reads are aligned to GRCh38. `tumor` and `normal` hold the
+run's reads around the three junctions, cut from its
+tumor CRAM and normal BAM by
+[`build_colo829_ont_slices.sh`](https://github.com/GMOD/jbrowse-components/blob/main/scripts/build_colo829_ont_slices.sh).
+Each read file needs its index beside it.
+
+We'll read the SV calls and the tumor and normal reads at
+`chr3:25,357,600-25,361,000`. Every tumor read crossing the junction continues
+on another chromosome, so its end here is soft clipping, a stretch the aligner
+left unaligned. In each read track's menu:
 
 The track menu's choices are `display` settings. The pileup's
 `softclips` draws the clipped ends, and a `sort` of `"split"` lifts the
@@ -384,23 +389,34 @@ fig <- jbrowse_stack(
 fig
 ```
 
-<!-- jbrowse
-section: Assemble the der(3) allele and align it to GRCh38
-title: The derivative allele
-level: 0
-only:
-  - "the cancer SV demo config"
-  - "To build one from your own data"
-  - "The published contig aligns to the reference"
-  - "derivative       0-32732"
-keep:
-  - "minimap2 -cx asm5"
-drop_lines:
-  - "jbrowse make-pif"
-replace:
-  - from: "The split view shows each read in pieces across three panels. An assembler run\non the reads"
-    to: "An assembler run on the reads"
--->
+## The derivative allele
+
+An assembler run on the reads that span all three loci produces the der(3) allele as one contig,
+every base of it from those reads; the cancer SV demo config,
+https://jbrowse.org/demos/cancer_sv/config.json, includes the published one.
+
+To build one from your own data, pull the reads crossing the loci with
+`samtools view`, assemble them with
+[Flye](https://github.com/mikolmogorov/Flye),
+[Shasta](https://github.com/paoloshasta/shasta) or
+[hifiasm](https://github.com/chhylp123/hifiasm), and align the contigs to the
+reference:
+
+```bash
+# asm5: same-species preset; -c: base-level CIGAR, to draw junctions at base scale
+# -s 50: asm5 keeps only chains scoring 200 or more, which drops the 199 bp
+# chr10 and 183 bp chr12 inserts
+minimap2 -cx asm5 -s 50 GRCh38.fa contigs.fa > der3.vs_reference.paf
+```
+
+The published contig aligns to the reference in these blocks:
+
+```text
+    derivative       0-32732   + -> chr3:25,326,821-25,359,568
+    derivative   32732-32931   + -> chr10:58,717,463-58,717,662
+    derivative   32932-33115   - -> chr12:72,273,111-72,273,294
+    derivative   33126-39549   - -> chr3:25,352,683-25,359,111
+```
 
 `jbrowse_synteny()` reads that PAF as it is. The demo hosts the indexed PIF its
 build script makes from it, which holds the published contig's four blocks:
@@ -510,6 +526,16 @@ cat(sprintf(paste("%d breakends: %d tumor reads clipped at all of them,",
   read figure
 - [Differential transcript usage in R](dtu.md)
 
-<!-- jbrowse
-section: Citations
--->
+## Citations
+
+- Valle-Inclán et al. (2022).
+  [A multi-platform reference for somatic structural variation detection](https://doi.org/10.1016/j.xgen.2022.100139)
+- Nattestad et al. (2018).
+  [Complex rearrangements and oncogene amplifications revealed by long-read DNA and RNA sequencing of a breast cancer cell line](https://doi.org/10.1101/gr.231100.117)
+- Nattestad et al. (2021).
+  [Ribbon: intuitive visualization for complex genomic variation](https://doi.org/10.1093/bioinformatics/btaa680)
+
+[^chain]:
+    A chain of junctions can also bring two genes together into a fusion, as in
+    the KLHDC2-SNTB1 fusion of the SK-BR-3 breast cancer line
+    ([Nattestad et al. 2018](https://doi.org/10.1101/gr.231100.117)).

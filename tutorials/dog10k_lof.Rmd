@@ -1,6 +1,5 @@
 ---
 title: A loss-of-function allele across breeds (Dog10K) in R
-jbrowse_tutorial: false
 ---
 
 Some dogs are poor metabolizers of the drugs the liver enzyme CYP1A2 clears,

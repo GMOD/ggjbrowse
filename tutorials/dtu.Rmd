@@ -37,12 +37,29 @@ pak::pak("GMOD/ggjbrowse")
 
 htslib's `bgzip` and `tabix` index the GFF3 the analysis writes.
 
-<!-- jbrowse
-section: The data
-replace:
-  - from: "the track configs below read the\nhosted results."
-    to: "the code below reads the\nhosted results by URL."
--->
+## The data
+
+ENCODE's ENTEx panel, skeletal-muscle and liver donors, quantified with RSEM
+against GENCODE v29.
+
+You don't need these files to follow the page: the code below reads the
+hosted results by URL. The [build script](https://jbrowse.org/jb2/docs/tutorials/dtu/#reproduce-it-end-to-end) fetches them to
+rebuild those results. The test step takes any transcript-by-sample count matrix
+with a sample table and a transcript-to-gene table.
+
+| What it is                                                                             | File                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The RSEM per-transcript quantification tables, the muscle donors then the liver donors | [ENCFF353NZM.tsv](https://www.encodeproject.org/files/ENCFF353NZM/@@download/ENCFF353NZM.tsv)<br>[ENCFF172SLW.tsv](https://www.encodeproject.org/files/ENCFF172SLW/@@download/ENCFF172SLW.tsv)<br>[ENCFF140GJI.tsv](https://www.encodeproject.org/files/ENCFF140GJI/@@download/ENCFF140GJI.tsv)<br>[ENCFF576DOG.tsv](https://www.encodeproject.org/files/ENCFF576DOG/@@download/ENCFF576DOG.tsv)<br>[ENCFF996LRE.tsv](https://www.encodeproject.org/files/ENCFF996LRE/@@download/ENCFF996LRE.tsv)<br>[ENCFF641ADT.tsv](https://www.encodeproject.org/files/ENCFF641ADT/@@download/ENCFF641ADT.tsv)<br>[ENCFF392VYD.tsv](https://www.encodeproject.org/files/ENCFF392VYD/@@download/ENCFF392VYD.tsv)<br>[ENCFF383KWZ.tsv](https://www.encodeproject.org/files/ENCFF383KWZ/@@download/ENCFF383KWZ.tsv) |
+| The GENCODE v29 annotation those quantifications were made against                     | [gencode.v29.annotation.gff3.gz](https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_29/gencode.v29.annotation.gff3.gz)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+
+<details>
+<summary>Read by URL (no download needed)</summary>
+
+| What it is                                                                                    | File                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The four coverage bigWigs the track configs load, one donor per tissue, plus and minus strand | [ENCFF007ZBY.bigWig](https://www.encodeproject.org/files/ENCFF007ZBY/@@download/ENCFF007ZBY.bigWig)<br>[ENCFF518WGP.bigWig](https://www.encodeproject.org/files/ENCFF518WGP/@@download/ENCFF518WGP.bigWig)<br>[ENCFF565QRM.bigWig](https://www.encodeproject.org/files/ENCFF565QRM/@@download/ENCFF565QRM.bigWig)<br>[ENCFF253OSP.bigWig](https://www.encodeproject.org/files/ENCFF253OSP/@@download/ENCFF253OSP.bigWig) |
+
+</details>
 
 ## Building the matrices
 
@@ -103,17 +120,62 @@ coldata <- data.frame(tissue = samples$tissue, row.names = samples$sample)
 ENCDO793LXB gave both a muscle and a liver sample, which is why each sample
 takes its donor's name.
 
-<!-- jbrowse
-section: Build the GFF3
-title: Testing usage with satuRn
-only:
-  - "**Test usage.**"
-  - "keep <- edgeR::filterByExpr"
-  - "`res` holds, per transcript"
-replace:
-  - from: "**Test usage.** [satuRn]"
-    to: "[satuRn]"
--->
+## Testing usage with satuRn
+
+[satuRn](https://doi.org/10.12688/f1000research.51749.1) fits a
+quasi-binomial model to each transcript's share of its gene's reads and tests
+that share between the two tissues. The code takes four inputs:
+
+```r
+library(SummarizedExperiment)
+
+# the steps below look transcripts up by row name
+rownames(txinfo) <- txinfo$isoform_id
+
+# after filterByExpr, any gene left with one isoform goes too: usage is a
+# within-gene proportion, so a lone isoform is always 100%
+keep <- edgeR::filterByExpr(cnt, group = coldata$tissue)
+cnt <- cnt[keep, ]
+txinfo <- txinfo[rownames(cnt), ]
+multi <- names(which(table(txinfo$gene_id) > 1))
+txinfo <- txinfo[txinfo$gene_id %in% multi, ]
+cnt <- cnt[txinfo$isoform_id, ]
+
+# rowData has to carry isoform_id and gene_id: satuRn reads each transcript's
+# gene from there, since usage is a share of the gene's reads
+se <- SummarizedExperiment(
+  assays = list(counts = cnt),
+  colData = coldata,
+  rowData = txinfo
+)
+
+# the formula names the colData column holding the groups. 0 + tissue drops the
+# intercept, so each tissue gets its own coefficient and the contrast below is
+# the difference between two of them
+se <- satuRn::fitDTU(object = se, formula = ~ 0 + tissue, parallel = FALSE)
+
+design <- model.matrix(~ 0 + tissue, data = coldata)
+colnames(design) <- levels(factor(coldata$tissue))
+L <- limma::makeContrasts(muscle_vs_liver = muscle - liver, levels = design)
+
+# sort = FALSE leaves the result rows in the order the assay had them, which is
+# what lets the isoform fractions be indexed straight into the result
+se <- satuRn::testDTU(object = se, contrasts = L, sort = FALSE)
+res <- rowData(se)[["fitDTUResult_muscle_vs_liver"]]
+res$isoform_id <- rownames(res)
+
+# isoform fraction: a transcript's TPM over its gene's, averaged per tissue
+tp <- tpm[rownames(cnt), colnames(cnt)]
+frac <- tp / rowsum(tp, txinfo$gene_id)[txinfo$gene_id, ]
+res$dIF <- rowMeans(frac[, coldata$tissue == "muscle"], na.rm = TRUE) -
+  rowMeans(frac[, coldata$tissue == "liver"], na.rm = TRUE)
+
+write.table(res, "results.tsv", sep = "\t", quote = FALSE, row.names = FALSE)
+```
+
+`res` holds, per transcript, the p-value, the regular and empirical FDRs and the
+model estimates. `dIF`, the isoform-fraction change, comes from the TPM
+matrix.[^tpm]
 
 The calls below need three of those columns:
 
@@ -126,15 +188,8 @@ two tissues breaks, so the calls below gate on its regular FDR.
 
 ## Writing the statistics into GENCODE
 
-<!-- jbrowse
-section: Build the GFF3
-title: false
-only:
-  - "**Write the statistics into GENCODE.**"
-replace:
-  - from: "**Write the statistics into GENCODE.** The annotation"
-    to: "The annotation"
--->
+The annotation has to be the release the
+quantifications were made against:
 
 We'll append each transcript's numbers to its row of the GENCODE v29 GFF3, and
 two summaries to the row of each gene with a called transcript:
@@ -196,18 +251,40 @@ write_tsv(annotated, "dtu_muscle_vs_liver.gff3", append = TRUE,
   col_names = FALSE, escape = "none")
 ```
 
-<!-- jbrowse
-section: Build the GFF3
-title: false
-only:
-  - "The rows come out in coordinate order"
-  - "bgzip -f dtu_muscle_vs_liver.gff3"
--->
+The rows come out in coordinate order, so indexing is the ordinary pair:
 
-<!-- jbrowse
-section: Read the statistics from the attribute column
-level: -1
--->
+```bash
+bgzip -f dtu_muscle_vs_liver.gff3
+tabix -f -C -p gff dtu_muscle_vs_liver.gff3.gz
+```
+
+## Read the statistics from the attribute column
+
+The track reads each transcript's statistics from the attribute column. A
+transcript row from the hosted file, wrapped. The website's build script also
+adds the `if_` and `tpm_` keys, each tissue's mean isoform fraction and TPM:
+
+```text
+chr10  HAVANA  transcript  7788129  7807815  .  +  .
+  ID=ENST00000356708.11;Parent=ENSG00000165629.19;gene_name=ATP5F1C;
+  transcript_name=ATP5F1C-202;...;
+  dif=-0.299;fdr=0.0022;if_muscle=0.075;if_liver=0.375;
+  tpm_muscle=10.03;tpm_liver=28.88;dtu=liver;dif_called=-0.299
+```
+
+The transcript statistics sit on the transcript row, and the track applies the
+transcript's value to its exons, CDS and UTRs. The gene row has two more keys,
+which the track's `tooltip` reads:
+
+- `dtu_transcripts`, the count of called isoforms
+- `dtu_top_dif`, the largest ΔIF among them
+
+The keys are lowercase because the GFF parser lowercases them, so JBrowse finds
+no value for a color field named `dIF` and paints every transcript grey.
+
+`dtu` is `muscle`, `liver` or `ns`, as the script above calls it. `dif_called`
+is `dif` on the called transcripts and absent on the rest, so a transcript the
+test could not separate has no value to color and stays grey.
 
 ## Reading the statistics back
 
@@ -268,14 +345,11 @@ transcript's isoform-fraction change), goes through the `threshold` cuts in
 `scale.domain` to the colors in `scale.range`, liver-preferred below zero and
 muscle-preferred above. A value on a cut falls in the interval above it.
 
-<!-- jbrowse
-section: Color each isoform by its usage change
-title: false
-only:
-  - "- The key lists every interval"
-drop_lines:
-  - "Clicking an isoform opens its numbers"
--->
+- The key lists every interval under the `legend.title`, plus a `(no value)` row
+  for uncalled transcripts.
+- A UTR follows `encoding.color` unless `utrs.encoding.color` is set.
+- `labels.name` names the gene by its `gene_name`, and `labels.subfeatures`
+  names each isoform under its row by its `transcript_name`.
 
 The track config's `uri` and `displayDefaults` become R values as they stand,
 and `jbrowse_features()` reads the GFF3 with them:
@@ -388,6 +462,17 @@ dominant isoform skips it, barely covers it at all.
 - [Methylation (bisulfite) in R](bisulfite.md)
 - [Methylation (long-read) in R](methylation.md)
 
-<!-- jbrowse
-section: Citations
--->
+## Citations
+
+- Gilis et al. (2021).
+  [satuRn: Scalable analysis of differential transcript usage for bulk and single-cell RNA-sequencing applications](https://doi.org/10.12688/f1000research.51749.1),
+  the method behind the statistic drawn here.
+- Li and Dewey (2011).
+  [RSEM: accurate transcript quantification from RNA-Seq data with or without a reference genome](https://doi.org/10.1186/1471-2105-12-323),
+  the quantifier ENCODE ran.
+
+[^tpm]:
+    The script takes the isoform fraction from TPM, because read counts scale
+    with effective length and bias a count-based fraction toward long isoforms.
+    It gates on satuRn's regular FDR, because the empirical FDR assumes most
+    tests are null and this contrast breaks that assumption.
