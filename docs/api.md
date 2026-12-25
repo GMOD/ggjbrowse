@@ -154,7 +154,7 @@ ribbon's `upper_region` and `lower_region`, each a row of `regions`.
 | `ggjbrowse_bad_region` | a region is neither a locus nor a contig of the file, is empty or reversed, lacks its chrom or start, or a frame reads as 1-based |
 | `ggjbrowse_missing_file` | a local file is not there, or the index, `.fai` or `.gzi` it is read through is not beside it |
 | `ggjbrowse_parent_data` | a geom is handed a parent table as `data` |
-| `ggjbrowse_forked` | the engine was started in a forked worker |
+| `ggjbrowse_forked` | the engine was called in a forked worker |
 
 ## Helpers
 

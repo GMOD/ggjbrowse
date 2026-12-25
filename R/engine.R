@@ -32,7 +32,18 @@ read_range <- function(url, start, end) {
   list(status = r$status_code, size = size, bytes = r$content)
 }
 
+# A forked worker is refused a started engine too: V8's garbage collector waits
+# for its background threads, which a fork does not copy, so the worker hangs at
+# the first collection that needs them
 engine <- function() {
+  if (engine_forked(session$pid)) {
+    rlang::abort(paste("the engine cannot run in a forked worker",
+      "(parallel::mclapply(), future's multicore, BiocParallel's",
+      "MulticoreParam), where V8 hangs: read in a socket cluster, such",
+      "as parallel::makeCluster() or future's multisession, whose",
+      "workers load ggjbrowse afresh"), class = "ggjbrowse_forked",
+      call = NULL)
+  }
   if (is.null(session$ctx)) session$ctx <- start_engine()
   session$ctx
 }
@@ -43,14 +54,6 @@ drop_engine <- function() {
 }
 
 start_engine <- function() {
-  if (engine_forked(session$pid)) {
-    rlang::abort(paste("the engine cannot start in a forked worker",
-      "(parallel::mclapply(), future's multicore, BiocParallel's",
-      "MulticoreParam), where V8 hangs: read in a socket cluster, such",
-      "as parallel::makeCluster() or future's multisession, whose",
-      "workers load ggjbrowse afresh"), class = "ggjbrowse_forked",
-      call = NULL)
-  }
   ctx <- V8::v8()
   ctx$eval(paste(
     "var ggjbrowseRange = null;",
@@ -84,6 +87,8 @@ start_engine <- function() {
 #' @export
 jbrowse_reset <- function() {
   if (!is.null(session$ctx)) {
+    # Outside the tryCatch, so a forked worker's refusal is raised
+    engine()
     tryCatch(in_engine(function(ctx) ctx$call("jbrowse.clearCache",
       await = TRUE)), error = function(e) {
         drop_engine()
@@ -157,13 +162,12 @@ limit_json <- function(limit) {
 # the call, as it did when V8 raised it.
 #
 # The session holds the engine's V8 context, `ctx`, the cache `limit` a
-# restarted engine takes again, the `pid` it may start in, that queue's R
+# restarted engine takes again, the `pid` it may run in, that queue's R
 # side, `warnings`, and the engine's palette, `base_colors`.
 session <- new.env()
 session$warnings <- character(0)
 
-# The process that loaded ggjbrowse, the only one the engine starts in: a
-# forked child inherits a started engine, but one starting there hangs
+# The process that loaded ggjbrowse, the only one the engine runs in
 .onLoad <- function(libname, pkgname) {
   session$pid <- Sys.getpid()
 }

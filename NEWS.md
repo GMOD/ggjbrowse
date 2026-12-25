@@ -16,6 +16,9 @@
 - A multi-way plot that colors its genes by a field, as
   `display = list(encoding = list(color = list(field = "name")))`, has a key
   for them, `keys$genes`
+- A forked worker, such as `parallel::mclapply()`'s, refuses to read with a
+  `ggjbrowse_forked` error where the parent had already read too. It used the
+  parent's engine, and could hang for good
 - The ribbon key of a multi-way plot colored by a field names a value found only
   between two lower lanes. It left that color out
 - A hard-clipped read whose methylation tags come with no `MN` tag, as

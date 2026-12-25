@@ -146,21 +146,21 @@ test_that("the main process is no fork, on every platform", {
   expect_false(forked())
 })
 
-test_that("a forked worker refuses to start the engine, and inherits a started one", {
+test_that("a forked worker refuses the engine, started or not", {
   skip_on_os("windows")
   bam <- system.file("extdata", "volvox-sorted.bam", package = "ggjbrowse")
   read <- function() nrow(jbrowse_alignments(bam, "ctgA:1-5,000")$reads)
   in_fork <- function(f) parallel::mccollect(parallel::mcparallel(f()))[[1]]
-  started <- read()
-  expect_equal(in_fork(read), started)
-  expect_equal(in_fork(function() {
-    jbrowse_reset()
-    read()
-  }), started)
-  expect_equal(in_fork(function() tryCatch({
+  refusal <- function(f) {
+    in_fork(function() tryCatch(f(), ggjbrowse_forked = function(e) "refused"))
+  }
+  expect_gt(read(), 0)
+  expect_equal(refusal(read), "refused")
+  expect_equal(refusal(jbrowse_reset), "refused")
+  expect_equal(refusal(function() {
     drop_engine()
     read()
-  }, ggjbrowse_forked = function(e) "refused")), "refused")
+  }), "refused")
 })
 
 test_that("an engine error reads once, without JavaScript's prefix", {

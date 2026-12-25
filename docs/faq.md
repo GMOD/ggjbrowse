@@ -164,9 +164,8 @@ sequenceDiagram
   future's `multisession`. Each worker loads ggjbrowse and starts its own
   engine.
 - Not in forked workers (`mclapply()`, future's `multicore`, BiocParallel's
-  `MulticoreParam`): V8 hangs starting there, so the reader refuses with a
-  `ggjbrowse_forked` error. A worker forked after the parent has read
-  inherits the parent's engine.
+  `MulticoreParam`): V8 hangs there, so the reader refuses with a
+  `ggjbrowse_forked` error, also where the parent has already read.
 
 ## Which coordinates do I give?
 
