@@ -10,7 +10,9 @@
   `autoplot()` adds it. The result has two new tables, `genes` and
   `gene_parts`. A lane whose file lacks its contig warns
 - The name of a gene at the edge of a multi-way plot is drawn whole, moved in
-  from the edge. It was cut off there, and `TKTL1` read as `1`
+  from the edge. It was cut off there, and `TKTL1` read as `1`. A lane's
+  position label that could be cut off is left out, where `21.54 Mbp` read as
+  `1.54 Mbp` in a small figure
 - A multi-way plot that colors its genes by a field, as
   `display = list(encoding = list(color = list(field = "name")))`, has a key
   for them, `keys$genes`

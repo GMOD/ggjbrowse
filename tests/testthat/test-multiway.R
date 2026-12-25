@@ -259,9 +259,9 @@ test_that("a gene's name is whole at the view's edges, and else under its middle
       "ctgA\t24000\t26000\tmiddle\t0\t+",
       "ctgA\t49900\t50000\tLONGNAME2\t0\t+"))))
   names <- gene_names(g)
-  half <- half_width(names$name, "italic")
-  expect_true(all(names$label_x - half >= -1e-6))
-  expect_true(all(names$label_x + half <= g$width + 1e-6))
+  edge <- names[match(c("LONGNAME1", "LONGNAME2"), names$name), ]
+  expect_equal(edge$label_x, c(0, g$width))
+  expect_equal(edge$hjust, c(0, 1))
   middle <- names[names$name == "middle", ]
   expect_equal(middle$label_x, (middle$x1 + middle$x2) / 2)
 })

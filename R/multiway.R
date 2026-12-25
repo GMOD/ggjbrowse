@@ -455,7 +455,7 @@ geom_jbrowse_lane_genes <- function(data = NULL, labels = TRUE, ...) {
       list(colour = NA, ...)),
     if (labels) jbrowse_layer(ggplot2::GeomText, data,
       gene_names, NULL,
-      ggplot2::aes(x = label_x, y = y, label = name),
+      ggplot2::aes(x = label_x, y = y, label = name, hjust = hjust),
       list(size = TICK_LABEL_MM, vjust = 1, fontface = "italic",
         check_overlap = TRUE, ...)))
 }
@@ -464,12 +464,14 @@ GENE_POINT_PX <- 8
 
 # Each named gene in a row under its lane's genes, the widest first, whose
 # name is kept where two would meet. A name stands under its gene's middle, or
-# as near it as keeps the whole name in view: cut off, it reads as another
+# from the view's edge where it would cross it: cut off, it reads as another
 gene_names <- function(x) {
   g <- x$genes[!is.na(x$genes$name), , drop = FALSE]
   g$y <- x$lanes$box_bottom[g$lane] - 2
   half <- half_width(g$name, "italic")
-  g$label_x <- pmax(half, pmin(x$width - half, (g$x1 + g$x2) / 2))
+  middle <- (g$x1 + g$x2) / 2
+  g$hjust <- ifelse(middle < half, 0, ifelse(middle > x$width - half, 1, 0.5))
+  g$label_x <- ifelse(g$hjust == 0.5, middle, g$hjust * x$width)
   g[order(g$x1 - g$x2), , drop = FALSE]
 }
 
@@ -540,13 +542,14 @@ tick_labels <- function(x) {
   t[t$x - half >= 0 & t$x + half <= x$width, , drop = FALSE]
 }
 
-# Half the width of each label in px, at PX_PER_INCH
+# Half the width of each label in px, at PX_PER_INCH, with room to spare: a
+# figure saved narrower than the view has wider text on it
 half_width <- function(labels, fontface = "plain") {
   gp <- grid::gpar(fontsize = TICK_LABEL_MM * ggplot2::.pt,
     fontface = fontface)
   vapply(labels, function(l) grid::convertWidth(grid::grobWidth(
     grid::textGrob(l, gp = gp)), "inches", valueOnly = TRUE), 0,
-    USE.NAMES = FALSE) * PX_PER_INCH / 2
+    USE.NAMES = FALSE) * PX_PER_INCH / 2 * 1.5
 }
 
 # Each lane's name on the y axis: its assembly, the contig it shows, and
