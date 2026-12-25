@@ -253,6 +253,19 @@ test_that("each lane draws the genes of its own file on its own sequence", {
   expect_gt(length(autoplot(g)$layers), length(autoplot(m)$layers))
 })
 
+test_that("a gene's name is whole at the view's edges, and else under its middle", {
+  g <- on_axis(jbrowse_multiway(paf, "ctgA:1-50,001", "volvox", genes = list(
+    volvox = bed_of("ctgA\t0\t100\tLONGNAME1\t0\t+",
+      "ctgA\t24000\t26000\tmiddle\t0\t+",
+      "ctgA\t49900\t50000\tLONGNAME2\t0\t+"))))
+  names <- gene_names(g)
+  half <- half_width(names$name, "italic")
+  expect_true(all(names$label_x - half >= -1e-6))
+  expect_true(all(names$label_x + half <= g$width + 1e-6))
+  middle <- names[names$name == "middle", ]
+  expect_equal(middle$label_x, (middle$x1 + middle$x2) / 2)
+})
+
 test_that("a block points the way its gene reads, and one with no strand nowhere", {
   g <- on_axis(jbrowse_multiway(paf, "ctgA:1-50,001", "volvox", genes = list(
     volvox = bed_of("ctgA\t1000\t9000\ta\t0\t+",

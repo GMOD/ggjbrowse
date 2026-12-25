@@ -455,7 +455,7 @@ geom_jbrowse_lane_genes <- function(data = NULL, labels = TRUE, ...) {
       list(colour = NA, ...)),
     if (labels) jbrowse_layer(ggplot2::GeomText, data,
       gene_names, NULL,
-      ggplot2::aes(x = (x1 + x2) / 2, y = y, label = name),
+      ggplot2::aes(x = label_x, y = y, label = name),
       list(size = TICK_LABEL_MM, vjust = 1, fontface = "italic",
         check_overlap = TRUE, ...)))
 }
@@ -463,10 +463,13 @@ geom_jbrowse_lane_genes <- function(data = NULL, labels = TRUE, ...) {
 GENE_POINT_PX <- 8
 
 # Each named gene in a row under its lane's genes, the widest first, whose
-# name is kept where two would meet
+# name is kept where two would meet. A name stands under its gene's middle, or
+# as near it as keeps the whole name in view: cut off, it reads as another
 gene_names <- function(x) {
   g <- x$genes[!is.na(x$genes$name), , drop = FALSE]
   g$y <- x$lanes$box_bottom[g$lane] - 2
+  half <- half_width(g$name, "italic")
+  g$label_x <- pmax(half, pmin(x$width - half, (g$x1 + g$x2) / 2))
   g[order(g$x1 - g$x2), , drop = FALSE]
 }
 
@@ -533,11 +536,17 @@ tick_labels <- function(x) {
   t$label_y <- ifelse(t$lane %in% x$genes$lane, x$lanes$box_top[t$lane] + 1,
     t$y + TICK_PX + 2)
   t$label <- scales::label_number(scale_cut = scales::cut_si("bp"))(t$bp)
-  gp <- grid::gpar(fontsize = TICK_LABEL_MM * ggplot2::.pt)
-  half <- vapply(t$label, function(l) grid::convertWidth(grid::grobWidth(
-    grid::textGrob(l, gp = gp)), "inches", valueOnly = TRUE), 0) *
-    PX_PER_INCH / 2
+  half <- half_width(t$label)
   t[t$x - half >= 0 & t$x + half <= x$width, , drop = FALSE]
+}
+
+# Half the width of each label in px, at PX_PER_INCH
+half_width <- function(labels, fontface = "plain") {
+  gp <- grid::gpar(fontsize = TICK_LABEL_MM * ggplot2::.pt,
+    fontface = fontface)
+  vapply(labels, function(l) grid::convertWidth(grid::grobWidth(
+    grid::textGrob(l, gp = gp)), "inches", valueOnly = TRUE), 0,
+    USE.NAMES = FALSE) * PX_PER_INCH / 2
 }
 
 # Each lane's name on the y axis: its assembly, the contig it shows, and
