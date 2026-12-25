@@ -15,7 +15,7 @@ blocks <- function(lines) {
 
 pages <- c("README.md", file.path("docs",
   paste0(c("alignments", "grammar", "features", "wiggle", "variants", "stack",
-    "synteny"), ".md")))
+    "synteny", "faq"), ".md")))
 pages <- normalizePath(pages)
 env <- new.env()
 setwd(tempdir())

@@ -23,7 +23,7 @@
 #'   out several axes, stops the stack: `autoplot(<synteny result>, above =,
 #'   below =)` stacks tracks over its rows. A data frame in your own plot
 #'   with a `chrom` column and `start` and `end`, or `position`, lands in the
-#'   region it falls in
+#'   region it falls in, as does `as.data.frame()` of a GRanges
 #' @param width the pixels the stack draws its regions across, which
 #'   [jbrowse_width()] sizes the figure by; `NULL` takes the widest `width`
 #'   its tracks were read at
@@ -98,7 +98,13 @@ titled <- function(band, name) {
 listed_tracks <- function(tracks) {
   if (inherits(tracks, "jbrowse_result") || ggplot2::is_ggplot(tracks)) {
     list(tracks)
-  } else as.list(tracks)
+  } else if (is.null(tracks) || is.list(tracks) && !is.data.frame(tracks)) {
+    as.list(tracks)
+  } else {
+    stop("a track is a reader's result or a ggplot, not a ", class(tracks)[1],
+      ": read a GRanges or a data frame with jbrowse_features() or ",
+      "jbrowse_wiggle()", call. = FALSE)
+  }
 }
 
 # The tracks with each key title that several results key under one key,

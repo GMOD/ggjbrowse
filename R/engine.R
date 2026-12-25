@@ -283,7 +283,7 @@ as_engine_json <- function(args) {
     x
   }
   as.character(jsonlite::toJSON(objects(args), auto_unbox = TRUE,
-    digits = I(17)))
+    digits = I(17), json_verbatim = TRUE))
 }
 
 # The config slots that are arrays, at any depth: those the config schema
@@ -466,7 +466,9 @@ index_beside <- function(file, type) {
 # arrays written as json_arrays() writes a display's, or else the one `guess`
 # makes of a path or URL
 adapter_of <- function(file, guess) {
-  if (is.list(file)) return(json_arrays(readable(file)))
+  if (is.list(file) && !is.data.frame(file)) {
+    return(json_arrays(readable(file)))
+  }
   if (!is.character(file)) {
     stop("`file` is a path, a URL or an adapter config, not a ",
       class(file)[1], call. = FALSE)

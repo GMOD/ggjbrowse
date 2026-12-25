@@ -1,5 +1,17 @@
 # ggjbrowse (development version)
 
+- `jbrowse_features()` and `jbrowse_wiggle()` take features held in R, a
+  GRanges or a data frame of `chrom`, `start` and `end`, and hand its other
+  columns back as they are, a number a number and a factor a factor. The new
+  `jbrowse_granges()` gives any table with coordinates back as a GRanges,
+  1-based, its strand `+`, `-` or `*`
+- `as.data.frame()` of a GRanges in a layer over several regions draws in the
+  region it falls in. It drew at its own coordinates, which over
+  `c("ctgA:1,001-9,000", "ctgB:1-6,000")` put a range on ctgB inside ctgA; over
+  one region it was a base off
+- `jbrowse_wiggle()` of a whole bedGraph ends each contig at its last score. No
+  file states the contig's length, and the axis ran to 9e15 bp
+
 - A `MultiPairwiseSyntenyAdapter` lists its files under `subadapters`, as a
   `MultiWiggleAdapter` does, following jbrowse-components. A config that still
   says `adapters` is refused

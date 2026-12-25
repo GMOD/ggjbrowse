@@ -174,6 +174,33 @@ sequenceDiagram
   writes it. A frame that reads as 1-based, with `seqnames` or a `width` of
   `end - start + 1`, is refused: pass a GRanges as it is.
 
+## How do I use it with Bioconductor?
+
+- **A GRanges as the region:** any reader's `region` takes one.
+- **A GRanges as a track:** `jbrowse_features(peaks, region)` draws one, and
+  `jbrowse_wiggle()` draws its `score`. Its metadata columns come back as they
+  are, so `geom_jbrowse_glyphs(aes(fill = log2FC))` takes a continuous scale.
+  - Every row crosses into the engine whatever the region, so cut a large one
+    down first with `subsetByOverlaps(peaks, region)`.
+  - A `name` or `Name` column, or the GRanges' names, labels each range.
+  - Each row is one feature. A gene model reads from its GFF3 or GTF, not from
+    what `rtracklayer::import()` makes of it.
+- **A table as a GRanges:** `jbrowse_granges(a$reads)`. By hand, a table is
+  0-based with a `strand` of 1 or -1, so `GRanges(a$reads)` stops, and
+  mending the strand alone leaves every start one base short.
+- **A GRanges in a layer of your own:** `geom_rect(data = as.data.frame(peaks),
+  aes(xmin = start, xmax = end))` over a result draws each range in the region
+  it falls in.
+
+```r
+library(GenomicRanges)
+
+peaks <- GRanges("chr12", IRanges(c(6534500, 6537000), width = 300),
+  log2FC = c(2.1, -1.4))
+p <- jbrowse_features(peaks, "chr12:6,534,201-6,538,700")
+subsetByOverlaps(jbrowse_granges(p$features), GRanges("chr12:6537000-6538000"))
+```
+
 ## Can I restyle a figure?
 
 - Yes. `autoplot()` returns an ordinary ggplot, so `+` adds layers, scales and

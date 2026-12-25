@@ -18,10 +18,14 @@ jbrowse_features(
 }
 \arguments{
 \item{file}{a GFF3, GTF, BED or VCF file (plain, or bgzipped with a tabix
-or CSI index beside it) or a BigBed, a path or a URL; a VariantAnnotation
-\code{VCF} or a \code{vcfR} object; or a JBrowse track's \code{adapter} config, as a
-list, for an adapter's own settings, or a \code{FromConfigAdapter} whose
-\code{features} list them inline}
+or CSI index beside it) or a BigBed, a path or a URL; features held in R,
+a GRanges or a data frame of \code{chrom}, \code{start} and \code{end} (0-based,
+half-open), with any other columns, up to 200,000 rows, each labelled by
+its \code{name} or \code{Name}, or a GRanges' names; a
+VariantAnnotation \code{VCF} or a \code{vcfR} object; or a JBrowse track's \code{adapter}
+config, as a list, for an adapter's own settings. Each row held in R is one
+feature, so a gene model reads from its GFF3 or GTF, not from what
+\code{rtracklayer::import()} makes of it}
 
 \item{region}{the regions to read, read as one view and drawn end to end
 on one axis as a JBrowse view lays them out: loci as JBrowse's location
@@ -127,7 +131,9 @@ of the table's own columns takes \verb{attr_<key>}, as an INFO key takes
 several of, is a list column. A BED or BigBed field takes the type its
 autoSql declares. A GFF3 has no header, so its columns are the keys the
 region's records use, and a region lacking one reads \code{NA} there when
-regions bind. \code{fields$attributes} declares each field: its \code{key},
+regions bind. Features held in R keep their own columns as they are, a
+factor a factor, and \code{id} is each one's row. \code{fields$attributes} declares
+each field of a file: its \code{key},
 \code{type}, \code{number} (\code{"1"}, or \code{"."} for a list column), \code{description} and
 the \code{column} it takes. \code{keys$features} is the key the display shows for
 a color field.

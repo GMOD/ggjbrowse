@@ -116,6 +116,9 @@ ggplot(a) +
 - **Whole files:** leave out the region and a reader reads every contig the file
   lists.
 - **Files:** a path or a URL. CRAM needs its FASTA as `assembly`.
+- **Bioconductor:** `jbrowse_features()` and `jbrowse_wiggle()` draw a GRanges
+  or a data frame held in R, and `jbrowse_granges(a$reads)` gives a table back
+  as one.
 - **Filters:** `a$reads <- subset(a$reads, mapq >= 20)` drops their mismatches,
   gaps and clips too.
 - **Colors and keys:** the geoms paint the display's colors; `guides_jbrowse(a)`

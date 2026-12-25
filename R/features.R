@@ -25,10 +25,14 @@ features_adapter <- function(file, index) {
 #' are the display's pixels, down from the track's top.
 #'
 #' @param file a GFF3, GTF, BED or VCF file (plain, or bgzipped with a tabix
-#'   or CSI index beside it) or a BigBed, a path or a URL; a VariantAnnotation
-#'   `VCF` or a `vcfR` object; or a JBrowse track's `adapter` config, as a
-#'   list, for an adapter's own settings, or a `FromConfigAdapter` whose
-#'   `features` list them inline
+#'   or CSI index beside it) or a BigBed, a path or a URL; features held in R,
+#'   a GRanges or a data frame of `chrom`, `start` and `end` (0-based,
+#'   half-open), with any other columns, up to 200,000 rows, each labelled by
+#'   its `name` or `Name`, or a GRanges' names; a
+#'   VariantAnnotation `VCF` or a `vcfR` object; or a JBrowse track's `adapter`
+#'   config, as a list, for an adapter's own settings. Each row held in R is one
+#'   feature, so a gene model reads from its GFF3 or GTF, not from what
+#'   `rtracklayer::import()` makes of it
 #' @param region the regions to read, read as one view and drawn end to end
 #'   on one axis as a JBrowse view lays them out: loci as JBrowse's location
 #'   box writes them (`"ctgA:1,001-9,000"`, 1-based and inclusive), contig
@@ -123,7 +127,9 @@ features_adapter <- function(file, index) {
 #'   several of, is a list column. A BED or BigBed field takes the type its
 #'   autoSql declares. A GFF3 has no header, so its columns are the keys the
 #'   region's records use, and a region lacking one reads `NA` there when
-#'   regions bind. `fields$attributes` declares each field: its `key`,
+#'   regions bind. Features held in R keep their own columns as they are, a
+#'   factor a factor, and `id` is each one's row. `fields$attributes` declares
+#'   each field of a file: its `key`,
 #'   `type`, `number` (`"1"`, or `"."` for a list column), `description` and
 #'   the `column` it takes. `keys$features` is the key the display shows for
 #'   a color field.
@@ -166,8 +172,13 @@ jbrowse_features <- function(file, region = NULL, display = NULL,
                              width = DEFAULT_WIDTH, assembly = NULL,
                              color_by_cds = FALSE, amino_acids = TRUE,
                              index = NULL, byte_limit = 2e8) {
-  adapter <- adapter_of(written_vcf(file), function()
-    features_adapter(file, index))
+  held <- held_features(file)
+  if (any(held$own[["type"]] %in% c("exon", "CDS"))) {
+    warning("each exon and CDS held in R draws as a feature of its own: read ",
+      "the GFF3 or GTF itself to draw gene models", call. = FALSE)
+  }
+  adapter <- if (!is.null(held)) held_adapter(held)
+    else adapter_of(written_vcf(file), function() features_adapter(file, index))
   assembly <- assembly_config(assembly)
   regions <- to_record_ends(reader_regions(adapter, region, assembly),
     adapter, assembly, byte_limit)
@@ -186,8 +197,10 @@ jbrowse_features <- function(file, region = NULL, display = NULL,
   sections <- table_of(t, "sections")
   vcf <- vcf_columns(t$vcf, features$feature, names(features))
   taken <- c(names(features), names(subfeatures))
-  attributes <- typed_columns(t$attributes, t$attributeFields,
-    nrow(features), taken, "attr")
+  attributes <- if (!is.null(held)) {
+    list(frame = held_columns(held, features$id, taken), fields = data.frame())
+  } else typed_columns(t$attributes, t$attributeFields, nrow(features), taken,
+    "attr")
   subfeature_attributes <- typed_columns(t$subfeatureAttributes,
     t$attributeFields, nrow(subfeatures), taken, "attr")$frame
   features$section <- factor(features$section, levels = sections$label)

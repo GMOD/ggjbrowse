@@ -15,8 +15,10 @@ wiggle_adapter <- function(file, index) {
 #' half-open, on the reference.
 #'
 #' @param file a BigWig, a `.bedGraph`, or a bgzipped `.bedGraph.gz` with its
-#'   tabix index, a path or a URL; or a JBrowse track's `adapter` config, as a
-#'   list, such as a `MultiWiggleAdapter`'s
+#'   tabix index, a path or a URL; scores held in R, a GRanges or a data frame
+#'   of `chrom`, `start` and `end` (0-based, half-open) with a `score`, or the
+#'   column `encoding$y$field` names, up to 200,000 rows; or a JBrowse track's
+#'   `adapter` config, as a list, such as a `MultiWiggleAdapter`'s
 #' @param region the regions to read, read as one view and drawn end to end
 #'   on one axis as a JBrowse view lays them out: loci as JBrowse's location
 #'   box writes them (`"ctgA:1,001-9,000"`, 1-based and inclusive), contig
@@ -94,9 +96,21 @@ wiggle_adapter <- function(file, index) {
 jbrowse_wiggle <- function(file, region = NULL, display = NULL,
                            width = DEFAULT_WIDTH, assembly = NULL,
                            index = NULL) {
-  adapter <- adapter_of(file, function() wiggle_adapter(file, index))
+  held <- held_features(file)
+  if (!is.null(held)) {
+    y <- display$encoding$y
+    field <- (if (is.character(y)) y else y$field) %||% "score"
+    if (!is.numeric(held$own[[field]])) {
+      stop("a quantitative track plots a numeric `", field, "` column, which ",
+        "these features lack: name another in `display`, as ",
+        "list(encoding = list(y = \"signal\"))", call. = FALSE)
+    }
+  }
+  adapter <- if (!is.null(held)) held_adapter(held)
+    else adapter_of(file, function() wiggle_adapter(file, index))
   assembly <- assembly_config(assembly)
-  regions <- reader_regions(adapter, region, assembly)
+  regions <- to_record_ends(reader_regions(adapter, region, assembly),
+    adapter, assembly)
   bp_per_px <- sum(regions$end - regions$start) / width
   t <- read_regions("wiggle", adapter, regions, assembly, display,
     bpPerPx = bp_per_px)

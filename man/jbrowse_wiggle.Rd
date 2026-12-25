@@ -15,8 +15,10 @@ jbrowse_wiggle(
 }
 \arguments{
 \item{file}{a BigWig, a \code{.bedGraph}, or a bgzipped \code{.bedGraph.gz} with its
-tabix index, a path or a URL; or a JBrowse track's \code{adapter} config, as a
-list, such as a \code{MultiWiggleAdapter}'s}
+tabix index, a path or a URL; scores held in R, a GRanges or a data frame
+of \code{chrom}, \code{start} and \code{end} (0-based, half-open) with a \code{score}, or the
+column \code{encoding$y$field} names, up to 200,000 rows; or a JBrowse track's
+\code{adapter} config, as a list, such as a \code{MultiWiggleAdapter}'s}
 
 \item{region}{the regions to read, read as one view and drawn end to end
 on one axis as a JBrowse view lays them out: loci as JBrowse's location

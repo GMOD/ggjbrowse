@@ -33,12 +33,12 @@ WHOLE_CONTIG_END <- 2^53
 # A file's regions read to WHOLE_CONTIG_END cut where their records end, so a
 # contig of unknown length lays out over what it holds. The engine finds the
 # ends without decoding a sample
-to_record_ends <- function(regions, adapter, assembly, byte_limit) {
+to_record_ends <- function(regions, adapter, assembly, byte_limit = NULL) {
   open <- which(regions$end >= WHOLE_CONTIG_END)
   if (!length(open)) return(regions)
   args <- list(adapterConfig = adapter,
-    regions = engine_regions(regions[open, , drop = FALSE]),
-    byteLimit = byte_limit)
+    regions = engine_regions(regions[open, , drop = FALSE]))
+  args$byteLimit <- byte_limit
   args$assembly <- assembly
   ends <- vapply(call_engine("recordEnds", args)$end,
     function(end) as.numeric(end %||% NA), 0)
@@ -175,11 +175,7 @@ regions_of <- function(region, contigs = NULL, canonical = NULL) {
 }
 
 parsed_regions <- function(region, contigs = NULL, canonical = NULL) {
-  if (inherits(region, "GRanges")) {
-    d <- as.data.frame(region)
-    return(data.frame(chrom = as.character(d$seqnames), start = d$start - 1,
-      end = as.numeric(d$end)))
-  }
+  if (inherits(region, "GRanges")) return(granges_spans(region))
   if (is.data.frame(region)) return(region_table(region))
   if (is.factor(region)) region <- as.character(region)
   if (is.character(region)) region <- unlist(strsplit(trimws(region), "\\s+"))
@@ -229,13 +225,14 @@ contig_index <- function(names, known, canonical = NULL) {
 }
 
 # A data frame of regions as `chrom`, `start` and `end`, refused where it
-# reads as 1-based: a GRanges' `seqnames`, or a `width` of end - start + 1
-region_table <- function(region) {
+# reads as 1-based: a GRanges' `seqnames`, or a `width` of end - start + 1.
+# `what` names the frame in the error
+region_table <- function(region, what = "a region frame") {
   width <- if ("width" %in% names(region)) region[["width"]]
   closed <- !is.null(width) && nrow(region) &&
     isTRUE(all(width == region[["end"]] - region[["start"]] + 1))
   if ("seqnames" %in% names(region) || closed) {
-    rlang::abort(paste0("a region frame is 0-based and half-open, chrom, ",
+    rlang::abort(paste0(what, " is 0-based and half-open, chrom, ",
       "start and end, as BED writes it, but this one reads as 1-based (",
       if (closed) "its width is end - start + 1" else "it has seqnames",
       "): pass the GRanges itself, or subtract 1 from start"),
@@ -244,7 +241,7 @@ region_table <- function(region) {
   }
   missing <- setdiff(c("chrom", "start", "end"), names(region))
   if (length(missing)) {
-    rlang::abort(paste0("a region frame names chrom, start and end, ",
+    rlang::abort(paste0(what, " names chrom, start and end, ",
       "0-based and half-open; this one lacks ", paste(missing,
         collapse = ", ")), class = "ggjbrowse_bad_region",
       call = NULL)
@@ -420,9 +417,10 @@ on_offsets <- function(r, i, at) at - r$start[i] + r$offset[i]
 # A table's rows on the axis `regions` lays end to end: each moved by its
 # region's offset, a span cut to its region and a mark outside it dropped, so
 # nothing draws over the gap into the next region. A frame naming no region
-# but a `chrom` takes each region its rows overlap.
+# but a `chrom`, or a GRanges' `seqnames`, takes each region its rows overlap.
 frame_on_axis <- function(d, regions) {
   if (is_on_axis(d)) return(d)
+  d <- from_granges_frame(d)
   if (!has_regions(d, regions)) {
     if (is.null(d[["chrom"]]) || is.null(d[["start"]] %||% d[["position"]])) {
       return(d)

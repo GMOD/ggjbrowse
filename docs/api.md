@@ -22,6 +22,10 @@
 
 - `file` takes a path, a URL, or a JBrowse track's adapter config, including
   a `FromConfigAdapter` that lists its features inline.
+- `jbrowse_features()` and `jbrowse_wiggle()` also take features held in R, a
+  GRanges or a data frame of `chrom`, `start` and `end` (0-based, half-open),
+  up to 200,000 rows. See
+  [Bioconductor objects](faq.md#how-do-i-use-it-with-bioconductor).
 - `region` takes:
   - `NULL`, the default: the whole file, every contig it lists but those its
     index shows empty, each to the length the file or `assembly` states
@@ -104,7 +108,8 @@ read in, and a table with coordinates of its own has `chrom`. A record read
 in two regions is listed in each, its copies sharing its key. The contig is
 `chrom`, as in a BED file and the `regions` frame, where JBrowse's configs
 say `refName`; a junction's other end is `end_chrom`. A `strand` is 1, -1, or 0
-where none is known, as a display's config writes it, not `+` and `-`.
+where none is known, as a display's config writes it, not `+` and `-`;
+`jbrowse_granges()` converts both it and the 0-based coordinates.
 
 A comparative table names a region per axis: a ribbon's `query_region` and
 `target_region`, a segment's `x_region` and `y_region`, a multi-way
@@ -148,7 +153,7 @@ ribbon's `upper_region` and `lower_region`, each a row of `regions`.
 
 | Class | When |
 |---|---|
-| `ggjbrowse_too_large` | the regions pass `span_limit` or `byte_limit`, a whole file or contig passes 5 million rows in a table, or a VCF's records would fill the engine's heap |
+| `ggjbrowse_too_large` | the regions pass `span_limit` or `byte_limit`, a whole file or contig passes 5 million rows in a table, features held in R pass 200,000 rows, or a VCF's records would fill the engine's heap |
 | `ggjbrowse_missing_contig` | no region's contig is one the file lists; a region on a missing contig beside others warns and reads empty |
 | `ggjbrowse_bad_display` | a `display` slot holds a value the config schema refuses, which the error names |
 | `ggjbrowse_bad_region` | a region is neither a locus nor a contig of the file, is empty or reversed, lacks its chrom or start, or a frame reads as 1-based |
@@ -168,6 +173,8 @@ ribbon's `upper_region` and `lower_region`, each a row of `regions`.
   any reader takes; a linear file adds `has_data`
 - `jbrowse_sequence(assembly, region)`: each region's reference bases as a
   string
+- `jbrowse_granges(table)`: a table of a result as a GRanges, 1-based, with its
+  other columns as metadata
 - `jbrowse_cache(limit)`: what the engine's caches hold, and the bound in
   bytes on its decoded records and on what its open files parsed, `Inf` for
   none
