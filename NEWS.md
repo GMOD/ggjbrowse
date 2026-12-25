@@ -16,6 +16,8 @@
 - A multi-way plot that colors its genes by a field, as
   `display = list(encoding = list(color = list(field = "name")))`, has a key
   for them, `keys$genes`
+- The ribbon key of a multi-way plot colored by a field names a value found only
+  between two lower lanes. It left that color out
 - A hard-clipped read whose methylation tags come with no `MN` tag, as
   `minimap2 -y` writes a supplementary alignment, has no `modifications`: its
   calls are of another part of the read, and stood at the wrong bases

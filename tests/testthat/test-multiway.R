@@ -315,3 +315,25 @@ test_that("genes colored by a field get their own key, and one color none", {
   expect_named(g$keys, c("genes", "ribbons"))
   expect_s3_class(autoplot(g), "ggplot")
 })
+
+test_that("the ribbon key names a value only two lower lanes' alignment has", {
+  file <- withr::local_tempfile(fileext = ".paf")
+  row <- function(query, target, kind) {
+    paste(query, 1000, 0, 1000, "+", target, 1000, 0, 1000, 1000, 1000, 60,
+      paste0("kd:Z:", kind), sep = "\t")
+  }
+  writeLines(c(row("B#1#c", "A#1#c", "first"), row("C#1#c", "B#1#c", "lower")),
+    file)
+  lanes <- c("A", "B", "C")
+  stacked <- jbrowse_multiway(
+    list(type = "PAFAdapter", pafLocation = list(uri = file),
+      assemblyNames = as.list(lanes), attributeColumns = list("kd")),
+    "c:1-1,000", "A", lanes = lanes[-1],
+    display = list(
+      rows = list(spans = as.list(setNames(rep("c:1-1000", 3), lanes))),
+      ribbons = list(encoding = list(color = list(field = "kd",
+        scale = list(type = "ordinal", domain = list("first", "lower"),
+          range = list("#ff0000", "#0000ff")))))))
+  expect_equal(stacked$ribbons$color, c("#ff0000", "#0000ff"))
+  expect_equal(stacked$keys$ribbons$label[1:2], c("first", "lower"))
+})
