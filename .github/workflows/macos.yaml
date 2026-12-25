@@ -1,0 +1,42 @@
+# GitHub runs short of macOS machines and cancels a job it finds none for, which
+# turned pushes red with nothing tested, so macOS is checked once a week. To
+# check it sooner, as before a release: gh workflow run macos.yaml
+name: macOS
+
+on:
+  schedule:
+    - cron: '41 9 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: macos-latest (R release)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+        with:
+          r-version: release
+          use-public-rspm: true
+      # pak takes the Bioconductor version from R's built-in default, fixed
+      # when that R shipped (R 4.6.2 says 3.23), so it keeps an out-of-date
+      # Bioconductor once the next one is out, and with it packages that no
+      # longer build against current CRAN. BiocManager reads Bioconductor's
+      # own config and names the current release for this R.
+      - name: Use Bioconductor's current release for this R
+        shell: Rscript {0}
+        run: |
+          install.packages("BiocManager")
+          cat(sprintf("R_BIOC_VERSION=%s\n", BiocManager::version()),
+            file = Sys.getenv("GITHUB_ENV"), append = TRUE)
+      - uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+        with:
+          extra-packages: any::rcmdcheck
+          needs: check
+      - uses: r-lib/actions/check-r-package@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+        with:
+          args: 'c("--no-manual")'
+          error-on: '"note"'

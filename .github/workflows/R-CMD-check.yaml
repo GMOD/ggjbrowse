@@ -1,3 +1,4 @@
+# macOS is checked weekly, in macos.yaml
 name: R-CMD-check
 
 on:
@@ -13,15 +14,11 @@ jobs:
   check:
     name: ${{ matrix.os }} (R ${{ matrix.r }})
     runs-on: ${{ matrix.os }}
-    # GitHub runs short of macOS machines and cancels the job unstarted, so
-    # macOS reports its result without failing the run
-    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - { os: ubuntu-latest, r: release }
-          - { os: macos-latest, r: release }
           - { os: windows-latest, r: release }
           - { os: ubuntu-latest, r: oldrel-1 }
     steps:

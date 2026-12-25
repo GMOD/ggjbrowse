@@ -83,11 +83,13 @@ scripts/build-js.sh
 
 ## CI
 
-- **R-CMD-check:** runs on push, pull request and by hand, on Linux, macOS and
-  Windows with R release, and Linux with oldrel.
+- **R-CMD-check:** runs on push, pull request and by hand, on Linux and Windows
+  with R release, and Linux with oldrel.
+- **macOS:** runs weekly and by hand, with `gh workflow run macos.yaml`. GitHub is
+  short of macOS machines, and a push it found none for went red.
 - **Bundle:** runs nightly. It takes each new `@jbrowse/tables` release from
   npm, runs R CMD check on it, then commits the bundle to `main` and starts
-  R-CMD-check for every platform. A failed check leaves `main` alone and the
+  R-CMD-check on Linux and Windows. A failed check leaves `main` alone and the
   next run tries again.
 - **Standalone files:** runs `scripts/check-standalone.sh` on every push, and
   with `--latest` weekly.
@@ -97,6 +99,7 @@ scripts/build-js.sh
 A release is a git tag and a GitHub release, for reference; nothing goes to
 CRAN yet. On a green `main`:
 
+- Check macOS with `gh workflow run macos.yaml`.
 - Set DESCRIPTION's `Version` to the release, and head `NEWS.md`'s top section
   `# ggjbrowse <version>`, naming the bundled `@jbrowse/tables` from the first
   line of `inst/js/jbrowse-tables.js`.

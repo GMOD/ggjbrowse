@@ -3,7 +3,7 @@ name: Bundle
 # inst/js/jbrowse-tables.js is @jbrowse/tables' dist/jbrowse-tables.js,
 # committed so installing needs no JavaScript toolchain; its first line names
 # the release. This takes each new release from npm into main once R CMD check
-# passes on it, then asks R-CMD-check for the full platform matrix, since a
+# passes on it, then asks R-CMD-check for Linux and Windows, since a
 # push made with the workflow's own token starts no workflow. A failing check
 # leaves main alone and fails the run, so the next run tries again.
 #
@@ -73,7 +73,7 @@ jobs:
           args: 'c("--no-manual")'
           error-on: '"note"'
       - if: steps.release.outputs.version
-        name: Commit to main and check every platform
+        name: Commit to main and check it on Linux and Windows
         env:
           VERSION: ${{ steps.release.outputs.version }}
           GH_TOKEN: ${{ github.token }}
