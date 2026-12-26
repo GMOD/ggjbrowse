@@ -504,7 +504,9 @@ test_that("a grouped track draws a row per group, its sources overlaid in paint 
   expect_equal(each$coordinates$limits$y, c(0, 12))
   expect_setequal(drawn_rows(each), 0:11)
 
-  cells <- ggplot2::layer_data(autoplot(dnase_by_tissue(by_group, "rect")), 3)
+  expect_warning(heatmap <- dnase_by_tissue(by_group, "rect"),
+    "draws its sources on one strip")
+  cells <- ggplot2::layer_data(autoplot(heatmap), 3)
   expect_setequal(cells$ymin, 0:3)
   lines <- ggplot2::layer_data(autoplot(dnase_by_tissue(by_group, "line")), 5)
   expect_equal(length(unique(lines$group)), 12)

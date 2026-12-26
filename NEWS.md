@@ -1,5 +1,9 @@
 # ggjbrowse (development version)
 
+- `jbrowse_wiggle()` warns where JBrowse's own track does: a `rows` field no
+  subtrack carries, which leaves every subtrack on one row, and a heatmap whose
+  rows hold several sources, where the last covers the rest
+
 - `jbrowse_features()` and `jbrowse_wiggle()` take features held in R, a
   GRanges or a data frame of `chrom`, `start` and `end`, and hand its other
   columns back as they are, a number a number and a factor a factor. The new
